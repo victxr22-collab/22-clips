@@ -1,0 +1,46 @@
+{
+  "name": "22-clips",
+  "productName": "22-clips",
+  "version": "1.0.0",
+  "description": "22-clips video editor",
+  "main": "main.js",
+  "author": "22-clips",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "build": {
+    "appId": "com.twentytwoclips.editor",
+    "productName": "22-clips",
+    "files": [
+      "main.js",
+      "app/**",
+      "build/icon.ico",
+      "build/icon-256.png"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "22-clips",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "artifactName": "22-clips-Setup-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0"
+  }
+}
