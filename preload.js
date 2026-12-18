@@ -24,5 +24,19 @@ contextBridge.exposeInMainWorld('native', {
     ipcRenderer.on('convert-progress', h);
     return ipcRenderer.invoke('convert-media', path, mode).finally(() => ipcRenderer.removeListener('convert-progress', h));
   },
-  cancelConvert: () => ipcRenderer.invoke('convert-cancel')
+  cancelConvert: () => ipcRenderer.invoke('convert-cancel'),
+  // Small grayscale frames of a short clip (teaching the home run graphic).
+  exampleFrames: path => ipcRenderer.invoke('example-frames', path),
+  // How much each moment of a video looks like the learned graphic.
+  scanGraphic: (path, proxyId, profile, onProgress) => {
+    const h = (_e, sec) => onProgress && onProgress(sec);
+    ipcRenderer.on('scan-progress', h);
+    return ipcRenderer.invoke('scan-graphic', path, proxyId, profile).finally(() => ipcRenderer.removeListener('scan-progress', h));
+  },
+  // Low-res preview copy for smooth scrubbing (runs in the background).
+  makeProxy: (path, onProgress) => {
+    const h = (_e, sec) => onProgress && onProgress(sec);
+    ipcRenderer.on('proxy-progress', h);
+    return ipcRenderer.invoke('convert-media', path, 'proxy').finally(() => ipcRenderer.removeListener('proxy-progress', h));
+  }
 });

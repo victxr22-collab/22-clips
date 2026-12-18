@@ -9,12 +9,14 @@
 ## What it does
 - **Edit:** import videos, photos and music. Split (press **S**), trim, reorder, delete, undo. Works with huge files (2 GB+ recordings) and almost any format: MP4, MOV, MKV, iPhone/GoPro HEVC, camcorder .MTS, AVI, WMV… (formats the editor can't play are converted once, automatically).
 - **Tracks:** add as many text, music/sound and overlay tracks as you need. Overlays can be full-screen B-roll or a picture-in-picture box.
+- **Smooth preview:** scrub and play through long, high-res recordings frame by frame. The desktop app makes a small preview copy in the background (exports still use your original).
 - **Timeline:** zoom in and out (**Ctrl + scroll**, **=** and **−**, or **Fit**), and drag the bar above the timeline to make it taller or shorter.
 - **Text and music:** titles, background music, fades, volume per clip.
 - **Brand kit:** save your logo, vertical frames, intro, outro and sounds once. Click **Use** to drop them into any edit (logos and frames cover the whole video), or let Auto Clips add them to every clip.
 - **Twitch VODs and long streams:** open multi-hour VODs (.mp4 or .ts) and find clips in them without running out of memory.
 - **Captions:** bold word-by-word captions like the big Shorts channels use, made automatically from your voice. You can also download a `.srt` subtitle file for YouTube Studio.
 - **✨ Auto Clips:** give it a long video and it finds the best moments, then turns them into vertical Shorts with captions. Watch each clip in the built-in preview, add your brand kit automatically, nudge the start and end, then export them one at a time or all at once.
+  - **🎯 Teach it your home runs:** give it a few home run clips and box the "HOME RUN!" graphic your game or broadcast shows. It then finds every home run in a whole VOD by that graphic, and frames each clip the way you frame yours.
   - **⚾ Baseball mode:** listens for the crack of the bat followed by the crowd going wild, and for the announcer's calls ("it's gone!", "home run", "way back"), so you get the big hits and home runs, not just loud parts.
   - **🎙 Talking mode:** finds strong hooks and complete thoughts in podcasts and vlogs. The crop follows the speaker's face.
   - **🔊 Loudest moments:** for any sport or gaming video.

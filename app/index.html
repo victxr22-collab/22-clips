@@ -43,6 +43,7 @@ h3{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute
 .mi:hover{background:var(--panel2);border-color:var(--line)}
 .mi .th{width:64px;height:36px;border-radius:4px;background:#000 center/cover no-repeat;flex:none;display:flex;align-items:center;justify-content:center;font-size:18px}
 .mi .info{flex:1;min-width:0}
+.mi .pp{display:block;font-size:10.5px;color:#8fb8ff}
 .mi .info b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mi button{padding:3px 9px;font-weight:700}
 .bk-head{display:flex;align-items:center;justify-content:space-between;margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
@@ -111,6 +112,24 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 #busy[hidden]{display:none}
 #busy .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;width:400px;text-align:center}
 button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:transparent;color:#fff;font-weight:600}
+/* teach the home run graphic */
+#teach{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:90;display:flex;align-items:center;justify-content:center}
+#teach[hidden]{display:none}
+.t-win{width:min(1300px,96vw);height:min(860px,94vh);background:var(--bg);border:1px solid var(--line);border-radius:12px;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+.t-body{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:0}
+.t-steps{padding:14px;overflow:auto;background:var(--panel);border-right:1px solid var(--line)}
+.t-steps p{margin:0 0 10px;line-height:1.45}
+.t-actions{display:flex;gap:8px;margin:12px 0}
+.t-main{padding:12px;overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
+#t-cv{width:100%;max-width:960px;aspect-ratio:16/9;background:#000;border-radius:8px;cursor:crosshair;image-rendering:auto}
+#t-tabs{display:flex;gap:6px;flex-wrap:wrap}
+#t-tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#t-strip{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px;flex:none}
+#t-strip canvas{flex:none;width:112px;height:63px;border-radius:4px;cursor:pointer;border:2px solid transparent}
+#t-strip canvas.on{border-color:var(--accent)}
+#t-res .ok{color:#7be0a0}#t-res .bad{color:#ff8a7a}
+#ac-hrbox{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:12.5px}
+#ac-hrbox button{margin-top:6px;margin-right:4px}
 /* auto clips */
 #ac{position:fixed;inset:0;background:var(--bg);z-index:80;display:grid;grid-template-rows:auto minmax(0,1fr)}
 #ac[hidden]{display:none}
@@ -251,6 +270,33 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
   </div>
 </div>
 
+<div id="teach" hidden>
+  <div class="t-win">
+    <div class="ac-head"><b style="font-size:15px">🎯 Teach it your home runs</b>
+      <span class="muted">Show it the graphic your game or broadcast puts on screen for a home run. It then finds every one in your videos.</span>
+      <div class="spacer"></div><button id="t-close">✕ Close</button></div>
+    <div class="t-body">
+      <div class="t-steps">
+        <p><b>1.</b> Choose 2–10 of your home run clips (clips you already made are perfect).</p>
+        <button id="t-pick" class="primary">Choose home run clips</button>
+        <input type="file" id="t-file" multiple accept="video/*,.mp4,.mov,.mkv,.webm,.ts,.mts" hidden>
+        <p id="t-n" class="muted"></p>
+        <p><b>2.</b> In the strip below, click the moment the home run graphic (like <i>HOME RUN!</i>) is on screen.</p>
+        <p><b>3.</b> Drag a box around the graphic's words. Keep it tight and leave out things that change, like the distance.</p>
+        <p><b>4.</b> Click <b>Check my clips</b>. If a clip shows the graphic somewhere else, open that clip and box it there too.</p>
+        <div class="t-actions"><button id="t-check" class="magic">✓ Check my clips</button><button id="t-save" class="primary" disabled>Save</button></div>
+        <div id="t-res"></div>
+      </div>
+      <div class="t-main">
+        <div id="t-tabs"></div>
+        <canvas id="t-cv" width="960" height="540"></canvas>
+        <div id="t-boxes" class="muted"></div>
+        <div id="t-strip"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="ac" hidden>
   <div class="ac-head">
     <b style="font-size:15px">✨ Auto Clips</b>
@@ -270,6 +316,7 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
         <option value="loud">🔊 Loudest moments (any sport, gaming)</option>
       </select>
       <p id="ac-modehelp" class="muted" style="margin:6px 0 0"></p>
+      <div id="ac-hrbox"></div>
       <h3>3 · Transcribe <span id="ac-txopt" class="muted" style="font-weight:400">(optional)</span></h3>
       <div class="row">
         <label class="f"><span>Language</span><select id="ac-lang"><option value="en">English</option><option value="">Other (auto-detect)</option></select></label>
@@ -312,6 +359,7 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
   </div>
 </div>
 
+<script src="match.js"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -412,6 +460,9 @@ function convertPlan(f, type, info) {
   if (!info.video) return 'audio-only';
   const vOk = OK_V.includes(info.video) && !/10le|12le|422|444/.test(info.pix || ''), aOk = !info.audio || OK_A.includes(info.audio);
   if (vOk && aOk && OK_BOX.test(f.name)) return null;
+  // HEVC (Twitch, iPhone, GoPro): most Windows PCs play it with the graphics card, so try it as-is first;
+  // the import falls back to converting if no picture comes out.
+  if (info.video === 'hevc' && aOk && OK_BOX.test(f.name) && !/422|444|12le/.test(info.pix || '')) return null;
   if (info.video === 'h264' && !/10le|12le|422|444/.test(info.pix || '')) return aOk ? 'remux' : 'audio';
   return 'full';
 }
@@ -471,6 +522,11 @@ async function importFiles(files, opts = {}) {
         m.duration = el.duration;
         if (type === 'video') {
           el.currentTime = Math.min(0.5, el.duration / 2); await once(el, 'seeked');
+          if (el.readyState < 2) await Promise.race([once(el, 'loadeddata'), sleep(3000)]);
+          if ((el.readyState < 2 || !el.videoWidth) && path && !cors) {   // no picture comes out (e.g. HEVC without hardware support)
+            el.remove(); url = await convertForEditing(f, path, 'full', el.duration); cors = true; el = await loadEl(type, url, cors);
+            el.currentTime = Math.min(0.5, el.duration / 2); await once(el, 'seeked');
+          }
           m.thumb = makeThumb(el, el.videoWidth, el.videoHeight);
         }
         if (cors) { URL.revokeObjectURL(m.url); m.url = url; m.cors = true; }
@@ -484,11 +540,34 @@ async function importFiles(files, opts = {}) {
     }
     if (opts.brandId) m.brandId = opts.brandId;
     S.media.push(m); made.push(m);
+    if (type === 'video' && path && m.duration >= 8) queueProxy(m, path);
     const hadNothing = !S.clips.length && !S.audios.length;
     renderBin(); renderACSource();
     if (!opts.noAuto && hadNothing && type !== 'audio' && $('#ac').hidden) addMedia(m); // first clip goes straight on the timeline
   }
   return made;
+}
+// Smooth-preview copies, made one at a time in the background (desktop app).
+const proxyQ = []; let proxyBusy = false;
+function queueProxy(m, path) { m.proxyPct = 0; proxyQ.push([m, path]); runProxies(); }
+async function runProxies() {
+  if (proxyBusy) return; proxyBusy = true;
+  while (proxyQ.length) {
+    const [m, path] = proxyQ.shift();
+    if (!S.media.includes(m)) continue;
+    try {
+      const id = await window.native.makeProxy(path, sec => { m.proxyPct = Math.round(clamp(sec / m.duration, 0, 1) * 100); updProxyLabel(m); });
+      const el = await loadEl('video', 'clips://media/' + id, true);
+      el.muted = false; hookAudio(el);
+      m.pel = el; m.pelReady = true; m.proxyPct = 100;
+    } catch (e) { console.warn('preview copy failed', e); m.proxyPct = -1; }
+    updProxyLabel(m);
+  }
+  proxyBusy = false;
+}
+function updProxyLabel(m) {
+  const el = document.querySelector(`#binlist [data-pp="${m.id}"]`); if (!el) return;
+  el.textContent = m.pelReady ? '⚡ smooth preview' : m.proxyPct >= 0 ? `preparing smooth preview ${m.proxyPct}%` : '';
 }
 function ovEl(m) {
   if (m.type === 'image') return m.el;
@@ -630,21 +709,31 @@ function drawOverlay(o, t) {
   } else drawFit(el, sw, sh, o.fit, W, H);
   ctx.restore();
 }
+const lastFrame = document.createElement('canvas'), lastCtx = lastFrame.getContext('2d');
+function keepFrame(W, H) {
+  const w = Math.round(W / 2), h = Math.round(H / 2);
+  if (lastFrame.width !== w || lastFrame.height !== h) { lastFrame.width = w; lastFrame.height = h; }
+  lastCtx.drawImage(cv, 0, 0, w, h);
+}
 function draw() {
   const W = cv.width, H = cv.height, t = S.time;
   ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   const c = clipAt(t);
   if (c) {
-    const m = mediaById(c.mediaId), el = m && m.el;
+    const m = mediaById(c.mediaId), el = m && (m.type === 'video' ? pv(m) : m.el);
+    let drawn = false;
     if (el) {
       const sw = m.type === 'image' ? el.naturalWidth : el.videoWidth;
       const sh = m.type === 'image' ? el.naturalHeight : el.videoHeight;
       if (sw && (m.type === 'image' || el.readyState >= 2)) {
         ctx.globalAlpha = fade(t - c.start, c.out - c.in, c.fadeIn, c.fadeOut);
         drawFit(el, sw, sh, c.fit, W, H, c.fit === 'face' ? faceX(m, c.in + t - c.start) : null);
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = 1; drawn = true;
       }
     }
+    // While the video is still finding the new spot, keep showing the last picture instead of black.
+    if (drawn) keepFrame(W, H);
+    else if (lastFrame.width === Math.round(W / 2) && lastFrame.height === Math.round(H / 2)) ctx.drawImage(lastFrame, 0, 0, W, H);
   }
   for (const o of [...S.overlays].sort((a, b) => a.track - b.track)) drawOverlay(o, t);
   if (c && S.cap.on) drawCaptions(c, t);
@@ -652,12 +741,14 @@ function draw() {
 }
 
 /* ---------------- media sync ---------------- */
+// The element the preview uses for a video: the smooth preview copy when it's ready, the original for export.
+const pv = m => (!S.exporting && m.pel && m.pelReady) ? m.pel : m.el;
 function syncMedia() {
   const t = S.time, active = new Map();
   const c = clipAt(t);
   if (c) {
     const m = mediaById(c.mediaId), lt = t - c.start;
-    if (m && m.type === 'video') active.set(m.el, { local: c.in + lt, gain: c.volume * fade(lt, c.out - c.in, c.fadeIn, c.fadeOut) });
+    if (m && m.type === 'video') active.set(pv(m), { local: c.in + lt, gain: c.volume * fade(lt, c.out - c.in, c.fadeIn, c.fadeOut) });
   }
   for (const a of S.audios) {
     const d = a.out - a.in, lt = t - a.start;
@@ -674,9 +765,9 @@ function syncMedia() {
   let next = null;
   if (S.playing && c) {
     const nc = S.clips[S.clips.indexOf(c) + 1];
-    if (nc && nc.start - t < 1.2) { const nm = mediaById(nc.mediaId); if (nm && nm.type === 'video' && !active.has(nm.el)) next = { el: nm.el, local: nc.in }; }
+    if (nc && nc.start - t < 1.2) { const nm = mediaById(nc.mediaId); if (nm && nm.type === 'video' && !active.has(pv(nm))) next = { el: pv(nm), local: nc.in }; }
   }
-  for (const el of S.media.flatMap(m => m.type === 'image' ? [] : [m.el, m.ovEl]).filter(Boolean)) {
+  for (const el of S.media.flatMap(m => m.type === 'image' ? [] : [m.el, m.ovEl, m.pel]).filter(Boolean)) {
     const a = active.get(el);
     if (a) {
       if (el._gain) el._gain.gain.value = a.gain;
@@ -709,9 +800,19 @@ function togglePlay() { S.playing ? pause() : play(); }
 function seek(t) { S.time = clamp(t, 0, total()); if (S.playing) { wall0 = performance.now(); t0 = S.time; } }
 function updPlayBtn() { $('#play').textContent = S.playing ? '❚❚ Pause' : '▶ Play'; }
 
+// While playing, time follows the video itself, so a slow file makes playback wait instead of
+// running ahead and forcing jump after jump. Gaps, photos and stalls fall back to the wall clock.
+let lastTick = 0, heldFor = 0;
 function loop() {
+  const now = performance.now(), dt = Math.min(0.25, (now - (lastTick || now)) / 1000); lastTick = now;
   if (S.playing) {
-    S.time = t0 + (performance.now() - wall0) / 1000;
+    const c = clipAt(S.time), m = c && mediaById(c.mediaId), el = m && m.type === 'video' ? pv(m) : null;
+    if (el && !el.paused && !el.seeking && el.readyState >= 3) {
+      const tv = c.start + (el.currentTime - c.in);
+      S.time = Math.abs(tv - S.time) < 0.5 ? Math.max(S.time, tv) : S.time + dt; heldFor = 0;
+    } else if (el && heldFor < 1.5) heldFor += dt;     // video is catching up: wait for it
+    else S.time += dt;
+    t0 = S.time; wall0 = now;
     const T = total();
     if (S.time >= T) { S.time = T; pause(); if (S.exporting) finishExport(); }
   }
@@ -736,7 +837,7 @@ function renderBin() {
   el.innerHTML = S.media.map(m => `
     <div class="mi" draggable="true" data-drag="${m.id}" title="Drag onto a timeline track">
       <div class="th" style="${m.thumb ? `background-image:url(${m.thumb})` : ''}">${m.type === 'audio' ? '♪' : ''}</div>
-      <div class="info"><b title="${esc(m.name)}">${esc(m.name)}</b><span class="muted">${m.type}${m.type !== 'image' ? ' · ' + fmt(m.duration) : ''}</span></div>
+      <div class="info"><b title="${esc(m.name)}">${esc(m.name)}</b><span class="muted">${m.type}${m.type !== 'image' ? ' · ' + fmt(m.duration) : ''}</span>${m.proxyPct != null ? `<span class="muted pp" data-pp="${m.id}" title="A small copy of the video used only for smooth scrubbing and playback. Exports use your original.">${m.pelReady ? '⚡ smooth preview' : m.proxyPct >= 0 ? `preparing smooth preview ${m.proxyPct}%` : ''}</span>` : ''}</div>
       ${m.type !== 'audio' ? `<button data-ov="${m.id}" title="Add as overlay (B-roll / picture-in-picture) at the playhead">⧉</button>` : ''}
       <button data-add="${m.id}" title="${m.type === 'audio' ? 'Add to music track at playhead' : 'Add to end of video track'}">+</button>
     </div>`).join('');
@@ -1493,8 +1594,9 @@ function windowAt(m, a, L, pre, minL, maxL) {
   if (s < 0) { e = Math.min(dur, e - s); s = 0; }
   return [s, e];
 }
-function sportEvents(m, mode) {
+function sportEvents(m, mode, prof) {
   const an = analyzeAudio(m), ev = [];
+  if (mode === 'baseball' && prof) ev.push(...bannerEvents(m, prof));
   if (mode === 'baseball') {
     for (const c of an.cracks) {
       const r = reaction(an, c.t);
@@ -1517,11 +1619,11 @@ function sportEvents(m, mode) {
   return groups.map(g => {
     const sc = g.items.map(x => x.score).sort((x, y) => y - x);
     const score = sc[0] + 0.5 * sc.slice(1, 4).reduce((p, x) => p + x, 0);
-    const hits = g.items.filter(x => x.crack).sort((x, y) => y.score - x.score);
-    const a = hits.length ? hits[0].a : Math.min(...g.items.map(x => x.a));
+    const hits = g.items.filter(x => x.crack).sort((x, y) => y.score - x.score), ban = g.items.find(x => x.banner);
+    const a = ban ? ban.a : hits.length ? hits[0].a : Math.min(...g.items.map(x => x.a));
     let tag = g.items.reduce((best, x) => (rank[x.tag] || 0) > (rank[best] || 0) ? x.tag : best, g.items[0].tag);
     if (tag === 'hr' && score < 3) tag = 'hit';
-    return { a, score, tag };
+    return { a, score, tag: ban ? 'hr' : tag, banner: !!ban };
   });
 }
 function talkCandidates(m, minL, maxL) {
@@ -1557,14 +1659,16 @@ function talkCandidates(m, minL, maxL) {
   return cands;
 }
 // Returns up to n non-overlapping clips, best first. Always fills up with the next-best stretches.
-function findClips(m, mode, minL, maxL, n) {
+function findClips(m, mode, minL, maxL, n, prof = null, onlyHR = false) {
   const dur = m.duration, target = (minL + maxL) / 2;
   let cands = [];
   if (mode === 'talk') cands = talkCandidates(m, minL, maxL);
-  else for (const ev of sportEvents(m, mode)) {
+  else for (const ev of sportEvents(m, mode, prof)) {
+    if (onlyHR && !ev.banner) continue;
     // Bigger moments get longer clips (time for the trot, the celebration, the replay).
     const L = minL + (maxL - minL) * clamp(0.25 + ev.score * 0.08, 0.25, 1);
-    const pre = clamp(L * 0.3, 2, 12);
+    // Home run graphic: place it where it sits in your own clips; otherwise start a bit before the swing.
+    const pre = ev.banner ? L * prof.pre : clamp(L * 0.3, 2, 12);
     const [s, e] = windowAt(m, ev.a, L, pre, minL, maxL);
     cands.push({ s, e, a: ev.a, score: ev.score, tag: ev.tag });
   }
@@ -1583,7 +1687,7 @@ function findClips(m, mode, minL, maxL, n) {
   }
   const nMain = picked.length;
   // Not enough standout moments: add the liveliest remaining stretches so you always get n clips.
-  if (picked.length < n && dur >= minL) {
+  if (!onlyHR && picked.length < n && dur >= minL) {
     const an = m.feat ? analyzeAudio(m) : null, W = m.transcript && m.transcript.words;
     // First try clips of the middle length; if that still isn't enough, use the shortest allowed length.
     for (const len of [target, minL]) {
@@ -1868,6 +1972,165 @@ $('#bklist').addEventListener('click', async e => {
   }
 });
 
+/* ---------- Teaching the home run graphic ---------- */
+const HRKEY = '22clips-hr-graphic';
+function hrProfile() {
+  try {
+    const p = JSON.parse(localStorage.getItem(HRKEY) || 'null'); if (!p) return null;
+    p.templates.forEach(t => t.data = Float32Array.from(t.data)); return p;
+  } catch { return null; }
+}
+const TEACH = { ex: [], cur: 0, t: 0, boxes: [], drag: null, profile: null };
+const grayToCanvas = (cv, fr) => {
+  const g = cv.getContext('2d'), im = g.createImageData(Match.FW, Match.FH);
+  for (let i = 0; i < fr.length; i++) { const v = fr[i]; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
+  if (cv.width === Match.FW) g.putImageData(im, 0, 0);
+  else { const tmp = document.createElement('canvas'); tmp.width = Match.FW; tmp.height = Match.FH; tmp.getContext('2d').putImageData(im, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(tmp, 0, 0, cv.width, cv.height); }
+};
+function openTeach() {
+  if (!(window.native && window.native.exampleFrames)) return toast('Teaching needs the 22-clips desktop app', 5000);
+  $('#teach').hidden = false; renderTeach();
+}
+function renderTeach() {
+  const ex = TEACH.ex[TEACH.cur];
+  $('#t-n').textContent = TEACH.ex.length ? `${TEACH.ex.length} clip${TEACH.ex.length > 1 ? 's' : ''} loaded.` : '';
+  $('#t-tabs').innerHTML = TEACH.ex.map((e, i) => `<button data-tab="${i}" class="${i === TEACH.cur ? 'on' : ''}" title="${esc(e.name)}">${e.found == null ? '' : e.found ? '✓ ' : '✕ '}Clip ${i + 1}</button>`).join('');
+  const strip = $('#t-strip'); strip.innerHTML = '';
+  if (ex) ex.frames.forEach((fr, k) => {
+    const c = document.createElement('canvas'); c.width = Match.FW; c.height = Match.FH; c.dataset.k = k; c.title = fmt(ex.times[k]);
+    if (k === TEACH.t) c.className = 'on';
+    grayToCanvas(c, fr); strip.appendChild(c);
+  });
+  $('#t-boxes').textContent = TEACH.boxes.length ? `${TEACH.boxes.length} graphic box${TEACH.boxes.length > 1 ? 'es' : ''} marked. Drag on the picture to mark another, or click Check my clips.` : (ex ? 'Drag a box around the graphic on the picture above.' : '');
+  drawTeach();
+}
+function drawTeach() {
+  const cv = $('#t-cv'), g = cv.getContext('2d'), ex = TEACH.ex[TEACH.cur];
+  g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
+  if (!ex) { g.fillStyle = '#888'; g.font = '22px system-ui'; g.fillText('Choose your home run clips to start', 30, 50); return; }
+  grayToCanvas(cv, ex.frames[TEACH.t]);
+  const k = cv.width / Match.FW; g.lineWidth = 3;
+  for (const b of TEACH.boxes) if (b.e === TEACH.cur && b.t === TEACH.t) { g.strokeStyle = '#4fd18b'; g.strokeRect(b.x * k, b.y * k, b.w * k, b.h * k); }
+  const d = TEACH.drag; if (d) { g.strokeStyle = '#ffcf5a'; g.strokeRect(Math.min(d.x0, d.x1) * k, Math.min(d.y0, d.y1) * k, Math.abs(d.x1 - d.x0) * k, Math.abs(d.y1 - d.y0) * k); }
+}
+const teachXY = e => { const r = $('#t-cv').getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width * Match.FW, 0, Match.FW - 1), clamp((e.clientY - r.top) / r.height * Match.FH, 0, Match.FH - 1)]; };
+$('#t-cv').addEventListener('pointerdown', e => {
+  if (!TEACH.ex[TEACH.cur]) return;
+  const [x, y] = teachXY(e); TEACH.drag = { x0: x, y0: y, x1: x, y1: y };
+  onDrag(ev => { const [a, b] = teachXY(ev); TEACH.drag.x1 = a; TEACH.drag.y1 = b; drawTeach(); }, () => {
+    const d = TEACH.drag; TEACH.drag = null;
+    const x = Math.round(Math.min(d.x0, d.x1)), y = Math.round(Math.min(d.y0, d.y1)), w = Math.round(Math.abs(d.x1 - d.x0)), h = Math.round(Math.abs(d.y1 - d.y0));
+    if (w < 10 || h < 5) { drawTeach(); return toast('Drag a bigger box around the words'); }
+    const t = Match.makeTemplate(TEACH.ex[TEACH.cur].frames[TEACH.t], x, y, w, h);
+    if (!t || t.contrast < 12) { drawTeach(); return toast("That box is too plain. Box the graphic's words."); }
+    TEACH.boxes.push({ e: TEACH.cur, t: TEACH.t, x, y, w, h }); TEACH.profile = null; $('#t-save').disabled = true;
+    renderTeach();
+  });
+});
+$('#t-strip').addEventListener('click', e => { const k = e.target.dataset.k; if (k == null) return; TEACH.t = +k; renderTeach(); });
+$('#t-tabs').addEventListener('click', e => { const i = e.target.dataset.tab; if (i == null) return; TEACH.cur = +i; TEACH.t = Math.floor(TEACH.ex[TEACH.cur].frames.length / 2); renderTeach(); });
+$('#t-close').onclick = () => { $('#teach').hidden = true; };
+$('#t-pick').onclick = () => $('#t-file').click();
+$('#t-file').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = '';
+  TEACH.ex = []; TEACH.boxes = []; TEACH.cur = 0; TEACH.profile = null; $('#t-save').disabled = true; $('#t-res').innerHTML = '';
+  for (let i = 0; i < files.length; i++) {
+    busy('Reading your clips', `Clip ${i + 1} of ${files.length}…`, i / files.length);
+    try { const r = await window.native.exampleFrames(window.native.pathFor(files[i])); if (r.frames.length) TEACH.ex.push({ name: files[i].name, frames: r.frames, times: r.times, found: null }); }
+    catch (err) { toast(`Couldn't read ${files[i].name}: ${err.message}`, 6000); }
+  }
+  busyEnd();
+  if (TEACH.ex.length) TEACH.t = Math.floor(TEACH.ex[0].frames.length / 2);
+  renderTeach();
+};
+// Finds the marked graphic(s) in every clip, adds the versions it finds elsewhere on screen, and picks a safe threshold.
+async function teachCheck() {
+  if (!TEACH.boxes.length) return toast('First drag a box around the home run graphic');
+  busy('Checking your clips', 'Looking for the graphic in every clip…', 0); await sleep(30);
+  const templates = TEACH.boxes.map(b => ({ ...Match.makeTemplate(TEACH.ex[b.e].frames[b.t], b.x, b.y, b.w, b.h), pos: [[b.x, b.y]] }));
+  const W = Match.FW, H = Match.FH;
+  const bestIn = (ex, ts) => {   // best match anywhere on screen, any frame
+    let best = { score: -1 };
+    ex.frames.forEach((fr, k) => { for (const [ti, t] of ts.entries()) { const r = Match.search(fr, t, 0, 0, W - t.w, H - t.h, 2); if (r.score > best.score) best = { ...r, k, ti }; } });
+    return best;
+  };
+  const found = [];
+  for (let i = 0; i < TEACH.ex.length; i++) {
+    busy(null, `Looking for the graphic in clip ${i + 1} of ${TEACH.ex.length}…`, i / TEACH.ex.length); await sleep(10);
+    const ex = TEACH.ex[i]; let b = bestIn(ex, templates);
+    // Seen here but drawn a bit differently or somewhere else: learn this version too.
+    if (b.score >= 0.7 && b.score < 0.93) {
+      const src = templates[b.ti], nt = Match.makeTemplate(ex.frames[b.k], b.x, b.y, src.w, src.h);
+      if (nt) { templates.push({ ...nt, pos: [[b.x, b.y]] }); b = { ...b, score: 1, ti: templates.length - 1 }; }
+    } else if (b.score >= 0.93) { const p = templates[b.ti].pos; if (!p.some(([x, y]) => Math.abs(x - b.x) <= 3 && Math.abs(y - b.y) <= 3)) p.push([b.x, b.y]); }
+    found.push(b);
+  }
+  // How high do frames *without* the graphic score? The threshold goes safely above that.
+  const prof = { templates, thr: 0.7 };
+  let noise = 0;
+  TEACH.ex.forEach((ex, i) => ex.frames.forEach((fr, k) => { if (Math.abs(ex.times[k] - ex.times[found[i].k ?? 0]) > 4) noise = Math.max(noise, Match.frameScore(fr, prof)); }));
+  const hits = found.filter(b => b.score >= 0.6), minHit = hits.length ? Math.min(...hits.map(b => b.score)) : 1;
+  prof.thr = Math.round(clamp(Math.max(noise + 0.08, 0.62), 0.62, Math.max(0.62, minHit - 0.05)) * 100) / 100;
+  // Where in the user's own clips the graphic shows up (used to place the clip around it).
+  const rel = found.map((b, i) => b.score >= prof.thr && TEACH.ex[i].times.length ? TEACH.ex[i].times[b.k] / (TEACH.ex[i].times.at(-1) + 0.5) : null).filter(v => v != null).sort((a, b) => a - b);
+  prof.pre = rel.length ? clamp(rel[rel.length >> 1], 0.2, 0.8) : 0.5;
+  busyEnd();
+  let ok = 0;
+  TEACH.ex.forEach((ex, i) => { ex.found = found[i].score >= prof.thr; if (ex.found) ok++; });
+  prof.found = `${ok}/${TEACH.ex.length}`; prof.v = Date.now();
+  TEACH.profile = prof;
+  $('#t-res').innerHTML = `<p class="${ok === TEACH.ex.length ? 'ok' : 'bad'}"><b>Found it in ${ok} of ${TEACH.ex.length} clips.</b></p>` +
+    (ok < TEACH.ex.length ? `<p class="muted">Open the clips marked ✕, find the frame with the graphic and box it there too, then check again.</p>` : `<p class="muted">Looks good. Click <b>Save</b>.</p>`) +
+    `<p class="muted" style="font-size:11px">Learned ${templates.length} version${templates.length > 1 ? 's' : ''} of the graphic · sensitivity ${prof.thr}</p>`;
+  $('#t-save').disabled = ok === 0;
+  renderTeach();
+}
+$('#t-check').onclick = teachCheck;
+$('#t-save').onclick = () => {
+  const p = TEACH.profile; if (!p) return;
+  localStorage.setItem(HRKEY, JSON.stringify({ ...p, templates: p.templates.map(t => ({ w: t.w, h: t.h, pos: t.pos, data: Array.from(t.data, v => Math.round(v * 1e5) / 1e5) })) }));
+  for (const m of S.media) delete m._hr;
+  $('#teach').hidden = true; renderHRBox(); toast('Saved. Auto Clips now looks for your home run graphic.', 4000);
+};
+function renderHRBox() {
+  const el = $('#ac-hrbox'); if (!el) return;
+  if (acMode() !== 'baseball') { el.hidden = true; return; }
+  el.hidden = false;
+  const p = hrProfile();
+  el.innerHTML = p
+    ? `<b>✓ Knows your home run graphic</b><br><span class="muted">Found in ${p.found} of your example clips.</span><br>
+       <label class="chk" style="margin:6px 0 0"><input type="checkbox" id="ac-onlyhr"${localStorage.getItem('22clips-onlyhr') === '1' ? ' checked' : ''}> Only home runs</label>
+       <button id="ac-teach">Teach again</button><button id="ac-forget" class="danger">Forget</button>`
+    : `<b>🎯 Best results:</b> teach it what a home run looks like in your game or broadcast, using a few of your home run clips.<br><button id="ac-teach" class="primary">Teach it my home runs</button>`;
+}
+$('#ac-hrbox').addEventListener('click', e => {
+  if (e.target.id === 'ac-teach') openTeach();
+  if (e.target.id === 'ac-forget' && confirm('Forget the home run graphic you taught it?')) { localStorage.removeItem(HRKEY); for (const m of S.media) delete m._hr; renderHRBox(); }
+});
+$('#ac-hrbox').addEventListener('change', e => { if (e.target.id === 'ac-onlyhr') localStorage.setItem('22clips-onlyhr', e.target.checked ? '1' : '0'); });
+// Scan a whole video for the learned graphic (cached per video).
+async function scanHR(m, prof) {
+  if (m._hr && m._hr.v === prof.v) return m._hr;
+  const path = window.native.pathFor(m.file), proxyId = m.pelReady ? m.pel.src.split('/').pop() : '';
+  busy('Finding home runs', proxyId ? 'Looking for your home run graphic…' : 'Looking for your home run graphic (faster once the smooth preview copy is ready)…', 0);
+  try {
+    const r = await window.native.scanGraphic(path, proxyId, { templates: prof.templates }, t => busy(null, null, t / m.duration));
+    return (m._hr = { v: prof.v, times: r.times, scores: r.scores });
+  } finally { busyEnd(); }
+}
+function bannerEvents(m, prof) {
+  const h = m._hr; if (!h) return [];
+  const out = []; let g = null;
+  for (let i = 0; i < h.times.length; i++) {
+    if (h.scores[i] < prof.thr) continue;
+    const t = h.times[i];
+    if (g && t - g.last < 20) { g.last = t; g.n++; g.max = Math.max(g.max, h.scores[i]); }
+    else { g = { a: t, last: t, n: 1, max: h.scores[i] }; out.push(g); }
+  }
+  // one lucky frame isn't enough unless it's a very clear match
+  return out.filter(g => g.n >= 2 || g.max >= prof.thr + 0.1).map(g => ({ a: g.a, score: 12 + g.max, tag: 'hr', banner: true }));
+}
+
 /* ---------- Auto Clips screen ---------- */
 const AC_ = { clips: [], selA: null, selB: null, cur: -1 };
 const acV = $('#ac-v');
@@ -1884,7 +2147,7 @@ function renderACSource() {
 }
 function renderACAll() {
   const m = acMedia(), mode = acMode();
-  $('#ac-modehelp').textContent = MODE_HELP[mode];
+  $('#ac-modehelp').textContent = MODE_HELP[mode]; renderHRBox();
   $('#ac-txopt').textContent = mode === 'talk' ? '' : '(optional)';
   $('#ac-txs').textContent = !m ? '' : m.transcript ? `✓ Transcribed (${m.transcript.words.length} words)` : mode === 'talk' ? 'Not transcribed yet.' : 'Not transcribed. Clips will be found from the game sound alone.';
   $('#ac-tx').textContent = m && m.transcript ? 'Transcribe again' : 'Transcribe';
@@ -2063,10 +2326,14 @@ $('#ac-find').onclick = async () => {
     busyEnd();
   }
   if (b > m.duration + 1) toast(`This video is only ${Math.round(m.duration)} s long, so the clips will be shorter.`);
-  AC_.clips = findClips(m, mode, Math.min(a, m.duration), Math.min(b, m.duration), n);
+  const prof = mode === 'baseball' && window.native && window.native.scanGraphic ? hrProfile() : null;
+  if (prof) { try { await scanHR(m, prof); } catch (e) { toast("Couldn't look for the home run graphic: " + e.message, 6000); } }
+  const onlyHR = !!prof && $('#ac-onlyhr') && $('#ac-onlyhr').checked;
+  AC_.clips = findClips(m, mode, Math.min(a, m.duration), Math.min(b, m.duration), n, prof && m._hr ? prof : null, onlyHR);
+  if (prof && m._hr) { const k = AC_.clips.filter(c => c.tag === 'hr').length; toast(k ? `Found ${k} home run${k > 1 ? 's' : ''}` + (onlyHR ? '' : ', then the next best moments') : 'No home run graphic found in this video', 5000); }
   AC_.cur = -1;
   if (!AC_.clips.length) toast('No clips found. Is the video shorter than the clip length?');
-  else if (AC_.clips.length < n) toast(`Found ${AC_.clips.length}: that's all that fits without overlapping. Try shorter clips for more.`);
+  else if (AC_.clips.length < n && !onlyHR) toast(`Found ${AC_.clips.length}: that's all that fits without overlapping. Try shorter clips for more.`);
   renderACList(); drawACGraph();
   if (AC_.clips.length) { acPreview(0, false); makeThumbs(m); }
 };

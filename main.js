@@ -70,6 +70,57 @@ ipcMain.handle('audio-features', (e, file) => new Promise((resolve, reject) => {
   });
 }));
 
+// ---------- looking at the picture (home run graphics) ----------
+const Match = require('./app/match.js');
+// Runs FFmpeg to get small grayscale frames; calls onFrame(frame, time) for each, in order.
+function grayFrames(src, { fps, keyOnly, maxSeconds }, onFrame, onProgress) {
+  return new Promise((resolve, reject) => {
+    const F = Match.FW * Match.FH;
+    const vf = (fps ? `fps=${fps},` : '') + `scale=${Match.FW}:${Match.FH},format=gray,showinfo`;
+    const args = ['-nostdin', '-hide_banner', '-nostats', ...(keyOnly ? ['-skip_frame', 'nokey'] : ['-hwaccel', 'auto']), '-i', src,
+      ...(maxSeconds ? ['-t', String(maxSeconds)] : []), '-an', '-sn', '-vf', vf, '-fps_mode', 'passthrough', '-f', 'rawvideo', 'pipe:1'];
+    const ff = spawn(FFMPEG, args, { windowsHide: true });
+    const times = []; let tail = '', err = '', buf = Buffer.alloc(0), n = 0, lastP = 0;
+    ff.stderr.on('data', d => {
+      const t = tail + d.toString(), lines = t.split('\n'); tail = lines.pop();
+      for (const l of lines) {
+        const m = l.match(/\bn:\s*\d+.*?pts_time:\s*([-\d.]+)/);
+        if (m) times.push(parseFloat(m[1])); else if (!/Parsed_showinfo|^\s*$/.test(l)) err = (err + l + '\n').slice(-3000);
+      }
+    });
+    ff.stdout.on('data', c => {
+      buf = buf.length ? Buffer.concat([buf, c]) : c;
+      while (buf.length >= F) {
+        const fr = new Uint8Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + F)); buf = buf.subarray(F);
+        onFrame(fr, n); n++;
+        const t = times[times.length - 1] || 0;
+        if (onProgress && t - lastP > 5) { lastP = t; onProgress(t); }
+      }
+    });
+    ff.on('error', er => reject(new Error("Couldn't start FFmpeg: " + er.message)));
+    // frame i was shown at times[i] (read from FFmpeg's log once it's done, so the two can't get out of step)
+    ff.on('close', code => n || code === 0 ? resolve(Array.from({ length: n }, (_, i) => times[i] ?? (times.length ? times[times.length - 1] : i / (fps || 3)))) : reject(new Error(err.split('\n').filter(Boolean).pop() || 'FFmpeg exit code ' + code)));
+  });
+}
+// Frames of a short example clip, 2 per second, for teaching.
+ipcMain.handle('example-frames', async (_e, file) => {
+  if (typeof file !== 'string' || !fs.existsSync(file)) throw new Error('File not found');
+  const frames = [];
+  const times = await grayFrames(file, { fps: 2, maxSeconds: 180 }, f => frames.push(f));
+  return { frames, times };
+});
+// Scores every sampled frame of a whole video against a learned graphic. Uses the smooth-preview
+// copy when there is one (a full picture every 1/3 s, very fast to read), else the original at 3 per second.
+ipcMain.handle('scan-graphic', async (e, file, proxyId, profile) => {
+  let src = file, keyOnly = false;
+  if (typeof proxyId === 'string' && /^[0-9a-f]{20}\.mp4$/.test(proxyId) && fs.existsSync(path.join(CACHE(), proxyId))) { src = path.join(CACHE(), proxyId); keyOnly = true; }
+  if (typeof src !== 'string' || !fs.existsSync(src)) throw new Error('File not found');
+  const scores = [];
+  const times = await grayFrames(src, { fps: keyOnly ? 0 : 3, keyOnly }, f => scores.push(Match.frameScore(f, profile)),
+    t => e.sender.send('scan-progress', t));
+  return { times: Float32Array.from(times), scores: Float32Array.from(scores) };
+});
+
 // ---------- videos the editor can't play directly ----------
 // Some formats (HEVC/H.265 from phones and GoPros, camcorder .MTS, AVI, WMV, AC-3 sound…) can't be
 // played by the editor. Those are converted once to a normal MP4 kept in a cache folder, and served
@@ -91,8 +142,9 @@ ipcMain.handle('probe-media', (_e, file) => new Promise(resolve => {
   });
 }));
 
-let converting = null;
+let converting = null, proxying = null;
 ipcMain.handle('convert-media', (e, file, mode) => new Promise((resolve, reject) => {
+  const isProxy = mode === 'proxy', channel = isProxy ? 'proxy-progress' : 'convert-progress';
   if (typeof file !== 'string' || !fs.existsSync(file)) return reject(new Error('File not found'));
   const st = fs.statSync(file), audioOnly = mode === 'audio-only';
   const id = crypto.createHash('sha1').update([file, st.size, st.mtimeMs, mode, 2].join('|')).digest('hex').slice(0, 20) + (audioOnly ? '.m4a' : '.mp4');
@@ -100,28 +152,32 @@ ipcMain.handle('convert-media', (e, file, mode) => new Promise((resolve, reject)
   fs.mkdirSync(dir, { recursive: true });
   if (fs.existsSync(out)) { try { fs.utimesSync(out, new Date(), new Date()); } catch {} return resolve(id); } // converted before
   const part = out + '.part';
-  const args = ['-nostdin', '-y', '-v', 'error', '-progress', 'pipe:2', '-nostats', '-i', file];
+  const args = ['-nostdin', '-y', '-v', 'error', '-progress', 'pipe:2', '-nostats', ...(isProxy ? ['-hwaccel', 'auto'] : []), '-i', file];
   if (audioOnly) args.push('-map', '0:a:0', '-vn', '-c:a', 'aac', '-b:a', '192k');
   else {
     args.push('-map', '0:v:0', '-map', '0:a:0?');
     if (mode === 'remux') args.push('-c', 'copy', '-avoid_negative_ts', 'make_zero');
     else if (mode === 'audio') args.push('-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k');
+    // Small preview copy for smooth scrubbing: 540p, a full picture every 10 frames, fast to decode.
+    else if (isProxy) args.push('-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'fastdecode', '-crf', '27', '-g', '10', '-bf', '0', '-pix_fmt', 'yuv420p', '-fpsmax', '30',
+      '-vf', "scale=w='min(960,iw)':h='min(540,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
+      '-c:a', 'aac', '-b:a', '128k');
     else args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p',
       '-vf', "scale=w='min(1920,iw)':h='min(1920,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
       '-c:a', 'aac', '-b:a', '192k');
   }
   args.push('-movflags', '+faststart', '-f', audioOnly ? 'ipod' : 'mp4', part);
   const ff = spawn(FFMPEG, args, { windowsHide: true });
-  converting = ff;
+  if (isProxy) proxying = ff; else converting = ff;
   let err = '', last = 0;
   ff.stderr.on('data', d => {
     const s = d.toString(); err = (err + s).slice(-4000);
     const m = s.match(/out_time_us=(\d+)/g);
-    if (m) { const sec = parseInt(m[m.length - 1].split('=')[1], 10) / 1e6; if (sec - last > 1) { last = sec; e.sender.send('convert-progress', sec); } }
+    if (m) { const sec = parseInt(m[m.length - 1].split('=')[1], 10) / 1e6; if (sec - last > 1) { last = sec; e.sender.send(channel, sec); } }
   });
   ff.on('error', er => reject(new Error("Couldn't start FFmpeg: " + er.message)));
   ff.on('close', code => {
-    converting = null;
+    if (isProxy) proxying = null; else converting = null;
     if (code === 0) { fs.renameSync(part, out); return resolve(id); }
     try { fs.unlinkSync(part); } catch {}
     if (ff.killed) return reject(new Error('Cancelled'));
@@ -129,6 +185,7 @@ ipcMain.handle('convert-media', (e, file, mode) => new Promise((resolve, reject)
   });
 }));
 ipcMain.handle('convert-cancel', () => { if (converting) converting.kill(); });
+app.on('will-quit', () => { if (proxying) proxying.kill(); if (converting) converting.kill(); });
 
 function serveConverted(req) {
   const id = decodeURIComponent(new URL(req.url).pathname.replace(/^\//, ''));
