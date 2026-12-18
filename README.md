@@ -22,6 +22,7 @@
   - **🎙 Talking mode:** finds strong hooks and complete thoughts in podcasts and vlogs. The crop follows the speaker's face.
   - **🎮 Gaming & loudest moments:** for any sport or gaming video.
   - Any clip length you want (8 seconds up to several minutes) and up to 50 clips per video.
+- **⭐ My styles:** save your whole Shorts look (format, vertical layout and camera box, caption style, logo position and size, frame, intro, outro, music and sound settings) under a name. Apply it to any video in one click, or pick it in Auto Clips so every clip comes out that way. Your camera box comes along, so a new stream needs no setup.
 - **🎚 Audio polish:** background music lowers itself while you talk and comes back up in the pauses (auto-ducking, on by default for music longer than 20 s, with an adjustable level). Add volume points to make any clip louder or quieter at certain moments; the yellow line on the timeline shows them. Exports are evened out to −14 LUFS, the loudness YouTube, TikTok and Instagram play at, so every video sounds the same volume.
 - **🔇 Remove silences:** one click cuts the pauses and dead air out of talking videos for a fast jump-cut edit. You see exactly what will be cut before you apply it; text, logos and music move along with the cuts, and Ctrl+Z undoes it.
 - **📱 Landscape + vertical from one edit:** pick Format › "16:9 + 9:16 · Both" to edit once and get two videos of exactly the same length: one for YouTube, one for Shorts / TikTok / Reels. You can also edit just one size.

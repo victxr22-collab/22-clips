@@ -46,6 +46,12 @@ h3{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute
 #cb-out{width:100%;background:#000;border-radius:6px}
 #silence{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:95;display:flex;align-items:center;justify-content:center}
 #silence[hidden]{display:none}
+#styles{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:95;display:flex;align-items:center;justify-content:center}
+#styles[hidden]{display:none}
+#styles .win{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(640px,94vw);max-height:90vh;overflow:auto}
+.st{display:flex;align-items:center;gap:10px;background:var(--panel2);border-radius:8px;padding:8px 10px;margin-bottom:6px}
+.st .nm{flex:1;min-width:0}.st .nm b{display:block}.st .nm small{color:var(--mute);font-size:11.5px}
+.st-save{display:flex;gap:8px;margin-top:10px}.st-save input{flex:1}
 #silence .win{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(940px,94vw)}
 #sl-cv{width:100%;height:70px;background:#0a0b0d;border-radius:6px;display:block}
 #cambox .tpl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
@@ -220,6 +226,7 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
     <button id="btn-import">⬆ Import media</button>
     <button id="btn-cc" title="Auto captions for this edit">💬 Captions</button>
     <button id="btn-ac" class="magic" title="Find the best moments in a long video and turn them into Shorts">✨ Auto Clips</button>
+    <button id="btn-style" title="Save your whole Shorts look and put it on any video in one click">⭐ My styles</button>
     <div class="spacer"></div>
     <label class="muted">Format</label>
     <select id="aspect">
@@ -336,6 +343,15 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
     <div class="btns" style="margin-top:6px"><button id="sl-cancel">Cancel</button><button id="sl-ok" class="primary">Remove silences</button></div>
   </div>
 </div>
+<div id="styles" hidden>
+  <div class="win">
+    <b style="font-size:15px">⭐ My styles</b>
+    <p class="muted" style="margin:4px 0 10px">A style remembers your whole look: format, vertical layout and camera box, caption style, brand kit (logo position and size, frame, intro, outro, music) and sound settings. Make one edit look right, save it here, then put it on any video in one click, or pick it in Auto Clips so every clip comes out that way.</p>
+    <div id="st-list"></div>
+    <div class="st-save"><input id="st-name" placeholder="Name, e.g. MVP Shorts" maxlength="40"><button id="st-add" class="primary">＋ Save this edit's look</button></div>
+    <div class="btns" style="margin-top:10px"><button id="st-close">Close</button></div>
+  </div>
+</div>
 <div id="cambox" hidden>
   <div class="win">
     <div>
@@ -424,6 +440,8 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
       <label class="f" style="margin-top:8px"><span>How many</span><select id="ac-n"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option><option>50</option></select></label>
       <button id="ac-find" class="magic wide" style="margin-top:8px">✨ Find clips</button>
       <h3>Clip style</h3>
+      <label class="f"><span>My style</span><select id="ac-style"></select></label>
+      <div id="ac-own">
       <label class="f"><span>Format</span><select id="ac-fmt">
         <option value="9:16">Vertical 9:16 (Shorts / TikTok / Reels)</option>
         <option value="16:9">Landscape 16:9 (YouTube)</option>
@@ -436,6 +454,7 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
       <button id="ac-layout" style="margin:-2px 0 6px">📐 Vertical layout…</button>
       <label class="chk"><input type="checkbox" id="ac-cap" checked> Word-by-word captions</label>
       <label class="chk"><input type="checkbox" id="ac-brand" checked> Add my brand kit (logo, frame, intro, outro)</label>
+      </div>
       <button id="ac-all" class="wide" style="margin-top:10px">⬇ Export all clips</button>
     </div>
     <div class="ac-col ac-mid">
@@ -2793,6 +2812,98 @@ $('#bklist').addEventListener('click', async e => {
   }
 });
 
+/* ---------- My styles (saved Shorts looks) ---------- */
+const STKEY = '22clips-styles';
+const stLoad = () => { try { return JSON.parse(localStorage.getItem(STKEY) || '[]'); } catch (e) { return []; } };
+const stSave = L => localStorage.setItem(STKEY, JSON.stringify(L));
+const VFIT_NAMES = { cover: 'Full screen gameplay', contain: 'Fit with bars', stack: 'Facecam + gameplay', cam: 'Full screen camera', face: 'Follow face' };
+// Reads the look of the current edit.
+function captureStyle(name) {
+  const main = S.clips.find(c => { const m = mediaById(c.mediaId); return m && m.type === 'video' && !m.brandId; });
+  const mm = main && mediaById(main.mediaId), brand = [];
+  S.clips.forEach((c, i) => { const m = mediaById(c.mediaId); if (m && m.brandId) brand.push({ bk: m.brandId, role: i === 0 && S.clips.length > 1 ? 'intro' : 'outro' }); });
+  for (const o of S.overlays) { const m = mediaById(o.mediaId); if (m && m.brandId) brand.push({ bk: m.brandId, role: 'overlay', set: { size: o.size, corner: o.corner, scale: o.scale, opacity: o.opacity ?? 1, fit: o.fit, volume: o.volume }, whole: o.start < 0.05 && o.start + o.out - o.in >= total() - 0.1 }); }
+  for (const a of S.audios) { const m = mediaById(a.mediaId); if (m && m.brandId) brand.push({ bk: m.brandId, role: 'audio', set: { volume: a.volume, duck: !!a.duck, duckTo: a.duckTo ?? 0.3, fadeIn: a.fadeIn, fadeOut: a.fadeOut } }); }
+  const { on, ...cap } = S.cap;
+  return { id: uid(), name: name || 'My style', fmt: S.fmt, fit: main ? main.fit : 'contain', vfit: main ? fitFor(main, 'v') : 'cover',
+    cam: mm && mm.cam ? { ...mm.cam } : null, cap: { ...cap, on: !!on }, mix: { ...S.mix }, brand };
+}
+function styleSummary(st) {
+  const fmtN = { '16:9': 'Landscape', '9:16': 'Vertical', '1:1': 'Square', both: 'Landscape + vertical' }[st.fmt] || st.fmt;
+  const bits = [fmtN];
+  if (st.fmt !== '16:9' && st.fmt !== '1:1') bits.push(VFIT_NAMES[st.vfit] || st.vfit);
+  bits.push(st.cap.on ? `${(CAP_STYLES[st.cap.style] || CAP_STYLES.pop).name} captions` : 'no captions');
+  const names = st.brand.map(b => { const it = BK.items.find(x => x.id === b.bk); return it ? it.name : null; }).filter(Boolean);
+  if (names.length) bits.push(names.join(', '));
+  if (st.brand.length > names.length) bits.push(`${st.brand.length - names.length} brand item(s) missing`);
+  return bits.join(' · ');
+}
+// Puts a saved look on the current edit. Brand items already in the edit are replaced, not doubled.
+async function applyStyle(st, quiet) {
+  pushHist();
+  const isBr = id => { const m = mediaById(id); return m && m.brandId; };
+  S.overlays = S.overlays.filter(o => !isBr(o.mediaId)); S.audios = S.audios.filter(a => !isBr(a.mediaId));
+  S.clips = S.clips.filter(c => !isBr(c.mediaId));
+  setAspect(st.fmt); $('#aspect').value = st.fmt;
+  for (const c of S.clips) {
+    const m = mediaById(c.mediaId); if (!m || m.type !== 'video') continue;
+    c.fit = st.fit || c.fit; c.vfit = st.vfit;
+    if (st.cam && isLayout(st.vfit)) m.cam = { ...st.cam };
+  }
+  if (st.vfit === 'face') for (const c of S.clips) { const m = mediaById(c.mediaId); if (m && m.type === 'video' && !m.brandId) try { await ensureFaces(m, c.in, c.out); } catch (e) {} }
+  const { on: capOn, ...capLook } = st.cap, wasOn = S.cap.on; Object.assign(S.cap, capLook); S.cap.on = quiet === 'ac' ? wasOn : capOn; saveCapStyle();
+  Object.assign(S.mix, st.mix || {});
+  let missing = 0;
+  const order = [...st.brand].sort((a, b) => (a.role === 'intro' || a.role === 'outro' ? 0 : 1) - (b.role === 'intro' || b.role === 'outro' ? 0 : 1));
+  for (const b of order) {
+    const it = BK.items.find(x => x.id === b.bk); if (!it) { missing++; continue; }
+    const m = await brandMedia(it), t0 = S.time;
+    if (b.role === 'intro' || b.role === 'outro') { placeBrand({ ...it, role: b.role }, m); continue; }
+    S.time = 0; placeBrand({ ...it, role: b.role === 'audio' ? 'sound' : b.whole ? (b.set.size === 'logo' ? 'logo' : 'frame') : it.role }, m); S.time = t0;
+    const o = find(S.sel.kind, S.sel.id);
+    Object.assign(o, b.set);
+    if (b.role === 'audio') o.out = Math.min(m.duration, Math.max(1, total()));
+  }
+  S.sel = null; renderAll(); draw();
+  if (quiet !== 'ac') {
+    if (S.cap.on && timelineVideosNeedingTranscript().length) generateCaptions();
+    toast(`Applied “${st.name}”` + (missing ? ` · ${missing} brand kit item(s) are no longer in your brand kit` : ''), 4000);
+  }
+}
+function renderStyles() {
+  const L = stLoad();
+  $('#st-list').innerHTML = L.length ? L.map(st => `<div class="st"><div class="nm"><b>${esc(st.name)}</b><small>${esc(styleSummary(st))}</small></div>
+      <button class="primary" data-stuse="${st.id}">Apply</button><button data-stren="${st.id}" title="Rename">✎</button><button class="danger" data-stdel="${st.id}" title="Delete">✕</button></div>`).join('')
+    : '<p class="muted">No styles yet. Set up an edit the way you like it (format, layout, captions, logo…), type a name below and save it.</p>';
+  const sel = $('#ac-style'), cur = localStorage.getItem('22clips-ac-style') || '';
+  sel.innerHTML = `<option value="">Pick below (no saved style)</option>` + L.map(st => `<option value="${st.id}">⭐ ${esc(st.name)}</option>`).join('');
+  sel.value = L.some(st => st.id === cur) ? cur : '';
+  $('#ac-own').hidden = !!sel.value;
+}
+$('#btn-style').onclick = () => { renderStyles(); $('#styles').hidden = false; };
+$('#st-close').onclick = () => { $('#styles').hidden = true; };
+$('#styles').addEventListener('click', e => { if (e.target.id === 'styles') $('#styles').hidden = true; });
+$('#st-add').onclick = () => {
+  if (!S.clips.length) return toast('Make an edit first: its format, layout, captions and brand items are what get saved');
+  const name = $('#st-name').value.trim() || `Style ${stLoad().length + 1}`, L = stLoad(), old = L.findIndex(x => x.name.toLowerCase() === name.toLowerCase());
+  if (old >= 0 && !confirm(`Replace your style “${L[old].name}”?`)) return;
+  const st = captureStyle(name);
+  if (old >= 0) { st.id = L[old].id; L[old] = st; } else L.push(st);
+  stSave(L); $('#st-name').value = ''; renderStyles(); toast(`Saved “${name}”`);
+};
+$('#st-list').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const L = stLoad(), id = b.dataset.stuse || b.dataset.stren || b.dataset.stdel, i = L.findIndex(x => x.id === id); if (i < 0) return;
+  if (b.dataset.stuse) {
+    if (!S.clips.length) return toast('Add a video to the timeline first');
+    $('#styles').hidden = true; await applyStyle(L[i]);
+  } else if (b.dataset.stren) {
+    const n = prompt('New name', L[i].name); if (n && n.trim()) { L[i].name = n.trim().slice(0, 40); stSave(L); renderStyles(); }
+  } else if (confirm(`Delete your style “${L[i].name}”?`)) { L.splice(i, 1); stSave(L); renderStyles(); }
+});
+$('#ac-style').addEventListener('change', e => { localStorage.setItem('22clips-ac-style', e.target.value); $('#ac-own').hidden = !!e.target.value; });
+renderStyles();
+
 /* ---------- Teaching the home run graphic ---------- */
 // One saved home run graphic per game. { games: [{ id, name, prof }], sel: id | 'all' }
 const HRKEY = '22clips-hr-graphic', GAMESKEY = '22clips-hr-games';
@@ -3190,6 +3301,16 @@ async function makeThumbs(m) {
 }
 const clipName = (i, c) => `clip-${i + 1}-` + (c.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'short');
 async function loadClipIntoEditor(m, c) {
+  const st = stLoad().find(x => x.id === $('#ac-style').value);
+  if (st) {
+    if (isLayout(st.vfit) && !st.cam && !m.cam && st.fmt !== '16:9') { const r = await openCamBox(m, c.s, st.vfit); if (!r) throw new Error('Cancelled'); }
+    pushHist();
+    S.clips = [{ id: uid(), mediaId: m.id, in: c.s, out: c.e, volume: 1, fadeIn: 0, fadeOut: 0, fit: 'contain', vfit: st.vfit }];
+    S.texts = []; S.audios = []; S.overlays = []; S.sel = null; S.time = 0;
+    S.cap.on = st.cap.on && !!m.transcript;
+    await applyStyle(st, 'ac'); S.cap.on = st.cap.on && !!m.transcript;
+    renderAll(); return;
+  }
   const fmt = $('#ac-fmt').value, vert = fmt !== '16:9'; let vfit = $('#ac-vfit').value;
   if (vert && vfit === 'face') await ensureFaces(m, c.s, c.e);
   if (vert && isLayout(vfit) && !m.cam) {
