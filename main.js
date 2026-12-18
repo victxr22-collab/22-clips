@@ -347,6 +347,7 @@ function readProject(p, remember = true) {
   if (remember) addRecent(p);
   return { path: p, project: proj, files };
 }
+ipcMain.handle('recent-list', () => recent().map(p => { const st = fs.statSync(p); return { path: p, name: path.basename(p).replace(/\.22clips$/i, ''), when: st.mtimeMs }; }));
 ipcMain.handle('project-open', async (_e, p) => {
   if (!p) {
     fs.mkdirSync(PROJ_DIR(), { recursive: true });

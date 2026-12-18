@@ -6,9 +6,10 @@
 <title>22-clips</title>
 <link rel="icon" href="icon.png">
 <style>
-:root{--bg:#111216;--panel:#1a1c21;--panel2:#24272e;--line:#2f333b;--text:#e9eaed;--mute:#9aa0aa;--accent:#4f8cff;--red:#ff4d4d}
+:root{--bg:#050507;--panel:#0c0d11;--panel2:#15161c;--panel3:#1d1f27;--line:#22242d;--line2:#30323d;--text:#f3f4f8;--mute:#aeb3c4;--accent:#7b6bff;--blue:#4f8cff;--pink:#ff5ca8;--red:#ff4d6a;
+  --grad:linear-gradient(135deg,#4f8cff 0%,#7b6bff 52%,#ff5ca8 100%)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:500 14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
 button,select,input,textarea{font:inherit;color:var(--text)}
 button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer;white-space:nowrap}
 button:hover{border-color:#4a505b}
@@ -235,18 +236,184 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
 #ac-tr .sn.in{background:#3b2f66}
 #ac-tr .ts{color:var(--accent);font-size:11px;font-variant-numeric:tabular-nums;margin-right:4px;cursor:pointer}
 #ac-selbar{position:sticky;top:-14px;background:var(--bg);padding:8px 0;display:flex;gap:8px;align-items:center;z-index:2}
+
+/* ================= 22-clips look: black, bold, logo colors ================= */
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#262833;border-radius:8px;border:2px solid var(--bg)}::-webkit-scrollbar-thumb:hover{background:#373a48}
+::selection{background:rgba(123,107,255,.45)}
+svg.i{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+button{font-weight:600;border-radius:9px;padding:7px 12px;background:var(--panel2);border-color:var(--line2);display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:background .12s,border-color .12s,box-shadow .12s}
+button:hover{background:var(--panel3);border-color:#454857}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.primary,button.magic{background:var(--grad);border-color:transparent;color:#fff;font-weight:700;box-shadow:0 2px 14px rgba(123,107,255,.28)}
+button.primary:hover,button.magic:hover{filter:brightness(1.12);box-shadow:0 2px 20px rgba(123,107,255,.45)}
+button.danger:hover{border-color:var(--red);color:#ffb3c0;background:#2a1118}
+select,input[type=number],input[type=text],textarea,#st-name{background:#101116;border:1px solid var(--line2);border-radius:8px;padding:7px 9px;font-weight:600}
+select:hover,input[type=number]:hover,input[type=text]:hover{border-color:#454857}
+input[type=range]{accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+input[type=color]{background:#101116;border-color:var(--line2);border-radius:8px}
+h3{font-size:12.5px;font-weight:800;letter-spacing:.07em;color:#cfd2e2}
+.muted{color:var(--mute);font-size:13px}
+.f>span{color:#c9ccdb;font-size:13px;font-weight:600}
+.chk{font-weight:600}
+kbd{font-size:12px;font-weight:700;background:var(--panel3);border-color:var(--line2)}
+/* top bar */
+#app{grid-template-rows:auto minmax(0,1fr) 10px var(--tlh,260px)}
+#app>header{grid-row:1;grid-column:1}#main{grid-row:2;grid-column:1}#split{grid-row:3;grid-column:1}#tl{grid-row:4;grid-column:1}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:9px 14px;gap:8px;min-width:0}
+header button{padding:7px 13px}
+.brand{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800;margin-right:10px;letter-spacing:.01em}
+.brand img{width:26px!important;height:26px!important;margin:0!important;border-radius:7px}
+.brand span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+header .gsep{width:1px;height:24px;background:var(--line2);margin:0 4px}
+header label.muted{font-weight:700;font-size:13px}
+#aspect{font-weight:700}
+#btn-export{padding:8px 18px;font-size:14.5px}
+#lenchip{font-size:13px;font-weight:700;padding:6px 12px}
+/* panels */
+#main{grid-template-columns:260px minmax(0,1fr) 300px}
+#bin,#inspector{background:var(--panel);padding:14px}
+#bin{border-right:1px solid var(--line);padding-top:0}
+#inspector{border-left:1px solid var(--line)}
+#stage{background:#000}
+#preview,#preview2{box-shadow:0 0 0 1px #1a1b22,0 10px 40px rgba(0,0,0,.6);border-radius:3px}
+#transport{background:var(--panel);border-top:1px solid var(--line);padding:8px;gap:10px}
+#transport button{padding:7px 12px}
+#play{min-width:104px;background:var(--panel3)}
+#timecode{font-weight:700;font-size:14px;color:#d8dbe8;min-width:150px}
+#split{background:var(--panel);border-color:var(--line)}
+#split::after{background:#3c3f4d;width:56px}
+#split:hover,#split.drag{background:var(--accent)}
+/* left panel tabs */
+.ptabs{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 -14px 12px;padding:10px 10px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+.ptabs button{flex-direction:column;gap:3px;padding:7px 2px;font-size:12.5px;font-weight:700;background:transparent;border-color:transparent;color:var(--mute)}
+.ptabs button svg.i{width:19px;height:19px}
+.ptabs button:hover{background:var(--panel2);color:var(--text)}
+.ptabs button.on{background:var(--panel2);border-color:var(--line2);color:#fff;box-shadow:inset 0 -2px 0 var(--accent)}
+.ptab[hidden]{display:none}
+.drop{border-color:var(--line2);border-radius:12px;padding:22px 12px;font-weight:600;background:#0a0b0f}
+.drop small{font-weight:500}
+.drop:hover{border-color:var(--accent);background:rgba(123,107,255,.07)}
+.mi .info b,.bk .info b{font-weight:700;font-size:13.5px}
+.mi .info .muted{font-size:12.5px}
+.mi:hover,.bk:hover{background:var(--panel2);border-color:var(--line2)}
+.bk-head{margin-top:0;border-top:0;padding-top:0}
+.bk select{font-size:12.5px;padding:3px 6px}
+.bk button{font-size:12.5px}
+.seg button{font-size:12.5px;font-weight:700;padding:5px 10px}
+.seg button.on{background:var(--grad)}
+.sx{font-size:12px;font-weight:600;border-radius:10px;background:var(--panel2)}
+.sx.play{background:#22204a}
+.sx:hover button{background:var(--accent)}
+/* inspector */
+.capstyles button{font-size:12px;font-weight:700}
+.capstyles button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.keys div{font-weight:600}
+.krow output,.keys-box .kh{font-size:12.5px}
+/* timeline */
+#tl{background:var(--panel)}
+#tl-bar{padding:7px 12px;gap:7px;border-bottom:1px solid var(--line);background:var(--panel)}
+#tl-bar button{padding:6px 11px}
+#tl-bar .muted{font-weight:700}
+#tl-bar .sep{background:var(--line2);height:22px}
+#scroll{background:#08080b}
+.trow{border-bottom:1px solid #17181f}
+.trow .lab{background:var(--panel);font-size:12px;font-weight:700;color:#bfc3d3;border-right:1px solid var(--line)}
+#rrow,#rrow .lab{background:#101116}
+#ruler .tick{font-size:11px;font-weight:600;color:#8c91a3;border-left-color:#2c2e39}
+.clip{border-radius:8px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.clip.video{background-color:#2a3f86}.clip.image{background-color:#6b4f22}
+.clip.text{background:linear-gradient(135deg,#5b3fd6,#9a3fd0)}.clip.audio{background:linear-gradient(135deg,#0f6e5a,#17917a)}.clip.overlay{background-color:#8a4a2a}
+.clip.sel{border-color:#fff;box-shadow:0 0 0 2px rgba(123,107,255,.85),0 0 16px rgba(123,107,255,.5)}
+.clip .name{font-size:12px;font-weight:700;text-shadow:0 1px 3px #000,0 0 2px #000}
+#playhead{background:#ff3d7f;box-shadow:0 0 8px rgba(255,61,127,.6)}
+#playhead::before{border-top-color:#ff3d7f}
+/* popups */
+#overlay .box,#busy .box,#cambox .win,#silence .win,#styles .win,.t-win,#recover{background:var(--panel);border-color:var(--line2);border-radius:16px;box-shadow:0 20px 80px rgba(0,0,0,.7)}
+#overlay,#busy,#cambox,#silence,#styles,#teach{background:rgba(0,0,0,.78)}
+.bar{background:var(--panel3);height:9px}.bar i{background:var(--grad)}
+#toast{background:#111218;border-color:var(--line2);font-weight:600;font-size:14px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.idea{font-size:13.5px;font-weight:600}
+.st{background:var(--panel2);border:1px solid var(--line)}
+.st .nm small{font-size:12.5px;font-weight:500}
+/* auto clips */
+#ac{background:var(--bg)}
+.ac-head{background:var(--panel)}
+.ac-left{background:var(--panel)}
+.ac-prev{background:#08080b}
+#ac-graph{background:#0f1015}
+.card{background:var(--panel);border-color:var(--line)}
+.card .ttl{font-weight:700;font-size:14.5px}
+.card .txt{font-size:13px}
+.card .tag{font-size:12px}
+.nudge{font-size:12px}
+/* media grid */
+#binlist{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#binlist>p{grid-column:1/-1}
+.mi{position:relative;flex-direction:column;align-items:stretch;gap:6px;padding:5px 5px 7px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;cursor:grab}
+.mi:hover{border-color:#4a4d5e;background:var(--panel3)}
+.mi .th{width:100%;height:auto;aspect-ratio:16/9;border-radius:7px;font-size:26px;background-color:#000}
+.mi .info{padding:0 3px}
+.mi .info b{font-size:13px}
+.mi .info .muted{font-size:12px;font-weight:600}
+.mi .pp{font-size:11.5px;font-weight:700;color:#a99bff;margin-top:1px}
+.mi button{position:absolute;top:9px;width:28px;height:26px;padding:0;background:rgba(5,5,8,.78);border-color:rgba(255,255,255,.18);font-size:14px}
+.mi button[data-add]{right:9px}.mi button[data-ov]{right:41px}
+.mi button:hover{background:var(--accent);border-color:var(--accent)}
+.brand b{font-weight:800}
+/* auto clips sizing */
+.ac-body{grid-template-columns:320px minmax(0,1.5fr) minmax(0,1fr)}
+.ac-head b{font-size:17px!important;font-weight:800}
+#ac-tr{font-size:14px}
+#ac-tr .ts{font-size:12px}
+#cambox .tpl button{font-size:12.5px;font-weight:700}
+/* welcome screen */
+#welcome{grid-row:2/5;grid-column:1;z-index:40;background:radial-gradient(1200px 600px at 50% -10%,rgba(123,107,255,.16),transparent 60%),radial-gradient(800px 500px at 90% 110%,rgba(255,92,168,.10),transparent 60%),var(--bg);overflow:auto;display:flex;align-items:center;justify-content:center;padding:30px}
+#welcome[hidden]{display:none}
+.wl{width:min(980px,100%)}
+.wl-top{display:flex;align-items:center;gap:16px;margin-bottom:26px}
+.wl-top img{width:64px;height:64px;border-radius:16px;box-shadow:0 8px 40px rgba(123,107,255,.45)}
+.wl-top h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.01em}
+.wl-top h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wl-top p{margin:2px 0 0;color:var(--mute);font-size:15.5px;font-weight:600}
+.wl-cards{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px}
+.wl-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;text-align:left;padding:20px;border-radius:16px;background:var(--panel);border:1px solid var(--line2);min-height:170px;white-space:normal;cursor:pointer}
+.wl-card:hover{background:var(--panel2);border-color:#4a4d5e;transform:translateY(-1px)}
+.wl-card .big{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--panel3)}
+.wl-card .big svg.i{width:24px;height:24px}
+.wl-card b{font-size:18px;font-weight:800}
+.wl-card span{color:var(--mute);font-size:14px;font-weight:500;line-height:1.4}
+.wl-card kbd{position:absolute;top:16px;right:16px}
+.wl-card.new{border:2px dashed #3b3e4d;background:#0a0b0f}
+.wl-card.new.over,.wl-card.new:hover{border-color:var(--accent);background:rgba(123,107,255,.08)}
+.wl-card.ac .big{background:var(--grad)}
+.wl-card.ac{background:linear-gradient(var(--panel),var(--panel)) padding-box,var(--grad) border-box;border:1px solid transparent}
+.wl-card.ac:hover{background:linear-gradient(var(--panel2),var(--panel2)) padding-box,var(--grad) border-box}
+.wl-recent{margin-top:26px}
+.wl-recent h3{margin-bottom:8px}
+.wl-r{display:flex;width:100%;justify-content:flex-start;gap:12px;padding:10px 14px;margin-bottom:6px;background:var(--panel);border-color:var(--line);font-size:14.5px;text-align:left}
+.wl-r .nm2{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.wl-r small{color:var(--mute);font-weight:500;font-size:13px}
+.wl-foot{margin-top:22px;display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:13.5px;font-weight:600}
+.wl-foot button{background:transparent;border-color:transparent;color:var(--mute)}
+.wl-foot button:hover{color:var(--text);background:var(--panel2)}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol><symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 15h4M14 15h3M7 11h2M12 11h5"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M21 5h-4M5 17v4M7 19H3"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol><symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol><symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></symbol><symbol id="i-text" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20" fill="currentColor"/><line x1="5" y1="19" x2="5" y2="5"/></symbol><symbol id="i-fwd" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor"/><line x1="19" y1="5" x2="19" y2="19"/></symbol><symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2.5"/><line x1="7" y1="3" x2="7" y2="21"/><line x1="17" y1="3" x2="17" y2="21"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7.5" x2="7" y2="7.5"/><line x1="2" y1="16.5" x2="7" y2="16.5"/><line x1="17" y1="16.5" x2="22" y2="16.5"/><line x1="17" y1="7.5" x2="22" y2="7.5"/></symbol><symbol id="i-brand" viewBox="0 0 24 24"><path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.4l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/><path d="M5 21h14"/></symbol><symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M6 14l1.45-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.55 6a2 2 0 0 1-1.94 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol><symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></symbol></svg>
 <div id="app">
   <header>
-    <div class="brand"><img src="icon.png" alt="" style="width:22px;height:22px;vertical-align:-5px;margin-right:6px">22<span>-clips</span></div>
-    <button id="btn-import">⬆ Import media</button>
-    <button id="btn-cc" title="Auto captions for this edit">💬 Captions</button>
-    <button id="btn-ac" class="magic" title="Find the best moments in a long video and turn them into Shorts">✨ Auto Clips</button>
-    <button id="btn-style" title="Save your whole Shorts look and put it on any video in one click">⭐ My styles</button>
+    <div class="brand"><img src="icon.png" alt=""><b>22<span>-clips</span></b></div>
+    <button id="btn-import" title="Import videos, photos and music (Ctrl+I)"><svg class="i"><use href="#i-upload"/></svg>Import</button>
+    <button id="btn-cc" title="Auto captions for this edit"><svg class="i"><use href="#i-cc"/></svg>Captions</button>
+    <button id="btn-style" title="Save your whole Shorts look and put it on any video in one click"><svg class="i"><use href="#i-star"/></svg>My styles</button>
+    <span class="gsep"></span>
+    <button id="btn-ac" class="magic" title="Find the best moments in a long video and turn them into Shorts"><svg class="i"><use href="#i-spark"/></svg>Auto Clips</button>
     <div class="spacer"></div>
-    <label class="muted">Format</label>
+    <label class="muted" for="aspect">Format</label>
     <select id="aspect">
       <option value="16:9">16:9 · YouTube (1920×1080)</option>
       <option value="9:16">9:16 · Shorts (1080×1920)</option>
@@ -254,44 +421,62 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
       <option value="both">16:9 + 9:16 · Both (same edit)</option>
     </select>
     <span id="lenchip" hidden></span>
-    <button id="btn-export" class="primary">Export video</button>
+    <button id="btn-export" class="primary" title="Export the video (Ctrl+E)"><svg class="i"><use href="#i-down"/></svg>Export</button>
   </header>
 
   <div id="main">
     <aside id="bin">
-      <h3>Media</h3>
+      <div class="ptabs" id="ptabs"><button data-ptab="media" title="Your imported files (1)"><svg class="i"><use href="#i-film"/></svg>Media</button><button data-ptab="brand" title="Logo, frames, intro, outro (2)"><svg class="i"><use href="#i-brand"/></svg>Brand kit</button><button data-ptab="sounds" title="Sound effects and your music (3)"><svg class="i"><use href="#i-music"/></svg>Sounds</button></div>
+      <div class="ptab" data-pt="media">
       <div class="drop" id="dropzone">Drop videos, photos &amp; music here<br><small>or click to browse</small></div>
       <div id="binlist"></div>
+      </div>
+      <div class="ptab" data-pt="brand">
       <div class="bk-head"><h3>Brand kit</h3><button id="bk-add" title="Add logos, frames, intros, outros or sounds">＋ Add</button></div>
       <p class="muted bk-help">Your logo, vertical frames, intro, outro and sounds. Saved in 22-clips, ready every time.</p>
       <div id="bklist"></div>
+      </div>
+      <div class="ptab" data-pt="sounds">
       <div class="bk-head"><h3>Sounds</h3><div id="snd-tabs" class="seg"><button data-tab="fx">Effects</button><button data-tab="music">My music</button></div></div>
       <div id="sndlist"></div>
+      </div>
       <input type="file" id="bk-file" multiple accept="image/*,video/*,audio/*,.png,.webp,.gif,.mp4,.mov,.webm,.mp3,.wav,.m4a" hidden>
     </aside>
     <section id="viewer">
       <div id="stage"><canvas id="preview" width="1920" height="1080"></canvas><canvas id="preview2" width="1080" height="1920" hidden></canvas></div>
       <div id="transport">
-        <button id="btn-start" title="Go to start (Home)">⏮</button>
-        <button id="play" title="Play / pause (Space)">▶ Play</button>
-        <button id="btn-end" title="Go to end (End)">⏭</button>
+        <button id="btn-start" title="Go to start (Home)"><svg class="i"><use href="#i-back"/></svg></button>
+        <button id="play" title="Play / pause (Space)"><svg class="i"><use href="#i-play"/></svg>Play</button>
+        <button id="btn-end" title="Go to end (End)"><svg class="i"><use href="#i-fwd"/></svg></button>
         <div id="timecode">00:00.0 / 00:00.0</div>
       </div>
     </section>
     <aside id="inspector"></aside>
   </div>
 
+  <div id="welcome" hidden>
+    <div class="wl">
+      <div class="wl-top"><img src="icon.png" alt=""><div><h1>Welcome to <span>22-clips</span></h1><p>Edit your videos and turn long streams into Shorts. Free, on your own computer.</p></div></div>
+      <div class="wl-cards">
+        <button class="wl-card new" id="wl-new"><span class="big"><svg class="i"><use href="#i-upload"/></svg></span><b>New edit</b><span>Drop a video here, or click to pick one. Photos and music work too.</span><kbd>Ctrl+I</kbd></button>
+        <button class="wl-card ac" id="wl-ac"><span class="big"><svg class="i"><use href="#i-spark"/></svg></span><b>Auto Clips</b><span>Give it a long video or Twitch VOD and it finds the best moments as Shorts.</span></button>
+        <button class="wl-card" id="wl-open"><span class="big"><svg class="i"><use href="#i-folder"/></svg></span><b>Open project</b><span>Pick up a saved edit (.22clips) where you left it.</span><kbd>Ctrl+O</kbd></button>
+      </div>
+      <div class="wl-recent" id="wl-recent"></div>
+      <div class="wl-foot"><span>Tip: Space plays, S splits, Delete removes. Hover any button to see its shortcut.</span><button id="wl-skip">Go to an empty editor →</button></div>
+    </div>
+  </div>
   <div id="split" title="Drag to resize the timeline (double-click to reset)"></div>
   <div id="tl">
     <div id="tl-bar">
-      <button id="btn-undo" title="Undo (Ctrl+Z)">↶ Undo</button>
-      <button id="btn-redo" title="Redo (Ctrl+Shift+Z)">↷ Redo</button>
+      <button id="btn-undo" title="Undo (Ctrl+Z)"><svg class="i"><use href="#i-undo"/></svg>Undo</button>
+      <button id="btn-redo" title="Redo (Ctrl+Shift+Z)"><svg class="i"><use href="#i-redo"/></svg>Redo</button>
       <span class="sep"></span>
-      <button id="btn-split" title="Split at playhead (S)">✂ Split</button>
-      <button id="btn-del" class="danger" title="Delete selected (Del)">🗑 Delete</button>
-      <button id="btn-sil" title="Cut out the pauses and dead air (jump cuts)">🔇 Remove silences</button>
+      <button id="btn-split" title="Split at playhead (S)"><svg class="i"><use href="#i-cut"/></svg>Split</button>
+      <button id="btn-del" class="danger" title="Delete selected (Del)"><svg class="i"><use href="#i-trash"/></svg>Delete</button>
+      <button id="btn-sil" title="Cut out the pauses and dead air (jump cuts)"><svg class="i"><use href="#i-mute"/></svg>Remove silences</button>
       <span class="sep"></span>
-      <button id="btn-text" title="Add a title at the playhead">T Add text</button>
+      <button id="btn-text" title="Add a title at the playhead (T)"><svg class="i"><use href="#i-text"/></svg>Add text</button>
       <select id="add-track" title="Add another track">
         <option value="">＋ Add track</option>
         <option value="text">Text track</option>
@@ -300,10 +485,10 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
       </select>
       <div class="spacer"></div>
       <span class="muted">Zoom</span>
-      <button id="z-out" title="Zoom out (−)">−</button>
+      <button id="z-out" title="Zoom out (−)"><svg class="i"><use href="#i-minus"/></svg></button>
       <input type="range" id="zoom" min="0" max="1000" value="500" title="Zoom (Ctrl + mouse wheel)">
-      <button id="z-in" title="Zoom in (=)">+</button>
-      <button id="z-fit" title="Fit the whole edit">Fit</button>
+      <button id="z-in" title="Zoom in (=)"><svg class="i"><use href="#i-plus"/></svg></button>
+      <button id="z-fit" title="Fit the whole edit"><svg class="i"><use href="#i-fit"/></svg>Fit</button>
     </div>
     <div id="scroll">
       <div id="inner">
@@ -334,7 +519,7 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
         <button data-soc="tiktok">TikTok</button><button data-soc="youtube">YouTube</button><button data-soc="instagram">Instagram</button><button data-soc="x">X</button><button data-soc="facebook">Facebook</button>
       </div>
       <button id="exp-show" style="margin-top:8px">📂 Show the video file</button>
-      <p class="muted" style="font-size:11.5px;margin:8px 0 0">Opens the site's own upload page in your browser. Drag your video in and post it yourself. 22-clips never posts for you or asks for your passwords.</p>
+      <p class="muted" style="font-size:12.5px;margin:8px 0 0">Opens the site's own upload page in your browser. Drag your video in and post it yourself. 22-clips never posts for you or asks for your passwords.</p>
       <div id="exp-ideas" class="ideas"></div>
     </div>
   </div>
@@ -1060,7 +1245,7 @@ function play() {
 function pause() { S.playing = false; updPlayBtn(); }
 function togglePlay() { S.playing ? pause() : play(); }
 function seek(t) { S.time = clamp(t, 0, total()); if (S.playing) { wall0 = performance.now(); t0 = S.time; } }
-function updPlayBtn() { $('#play').textContent = S.playing ? '❚❚ Pause' : '▶ Play'; }
+function updPlayBtn() { $('#play').innerHTML = S.playing ? '<svg class="i"><use href="#i-pause"/></svg>Pause' : '<svg class="i"><use href="#i-play"/></svg>Play'; }
 
 // While playing, time follows the video itself, so a slow file makes playback wait instead of
 // running ahead and forcing jump after jump. Gaps, photos and stalls fall back to the wall clock.
@@ -1491,7 +1676,8 @@ function setTimelineHeight(h, save = true) {
   document.documentElement.style.setProperty('--tlh', h + 'px');
   if (save) localStorage.setItem('22clips-tlh', h);
 }
-setTimelineHeight(+localStorage.getItem('22clips-tlh') || 260, false);
+// the preview gets most of the room; a saved timeline height is kept, but never more than about 40% of the window
+setTimelineHeight(Math.min(+localStorage.getItem('22clips-tlh') || Math.round(innerHeight * 0.3), Math.round(innerHeight * 0.42)), false);
 $('#split').addEventListener('pointerdown', e => {
   e.preventDefault(); $('#split').classList.add('drag');
   const y0 = e.clientY, h0 = $('#tl').getBoundingClientRect().height;
@@ -2851,6 +3037,43 @@ $('#bklist').addEventListener('click', async e => {
   }
 });
 
+/* ---------- left panel tabs ---------- */
+let ptab = localStorage.getItem('22clips-ptab') || 'media';
+function showPTab(t) {
+  ptab = t; localStorage.setItem('22clips-ptab', t);
+  document.querySelectorAll('#ptabs [data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === t));
+  document.querySelectorAll('#bin .ptab').forEach(p => p.hidden = p.dataset.pt !== t);
+  $('#bin').scrollTop = 0;
+}
+$('#ptabs').addEventListener('click', e => { const b = e.target.closest('[data-ptab]'); if (b) showPTab(b.dataset.ptab); });
+showPTab(ptab);
+/* ---------- welcome screen ---------- */
+async function showWelcome() {
+  $('#welcome').hidden = false;
+  const L = window.native && window.native.recentList ? await window.native.recentList().catch(() => []) : [];
+  const ago = t => { const d = (Date.now() - t) / 864e5; return d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 30 ? Math.floor(d) + ' days ago' : new Date(t).toLocaleDateString(); };
+  $('#wl-recent').innerHTML = L.length ? `<h3>Recent projects</h3>` + L.slice(0, 5).map((r, i) => `<button class="wl-r" data-recent="${i}"><svg class="i"><use href="#i-file"/></svg><span class="nm2">${esc(r.name)}</span><small>${ago(r.when)}</small></button>`).join('') : '';
+  $('#wl-recent').dataset.paths = JSON.stringify(L.map(r => r.path));
+}
+const hideWelcome = () => { $('#welcome').hidden = true; };
+$('#wl-new').onclick = () => $('#file').click();
+$('#wl-open').onclick = () => openProject();
+$('#wl-ac').onclick = () => { hideWelcome(); $('#btn-ac').click(); };
+$('#wl-skip').onclick = hideWelcome;
+$('#wl-recent').addEventListener('click', e => { const b = e.target.closest('[data-recent]'); if (b) openProject(JSON.parse($('#wl-recent').dataset.paths)[+b.dataset.recent]); });
+for (const ev of ['dragenter', 'dragover']) $('#wl-new').addEventListener(ev, () => $('#wl-new').classList.add('over'));
+for (const ev of ['dragleave', 'drop']) $('#wl-new').addEventListener(ev, () => $('#wl-new').classList.remove('over'));
+// gone as soon as there is something to edit
+setInterval(() => { if (!$('#welcome').hidden && (S.media.length || hasWork())) hideWelcome(); }, 300);
+/* ---------- extra shortcuts ---------- */
+addEventListener('keydown', e => {
+  const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'textarea' || (tag === 'input' && e.target.type === 'text')) return;
+  const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (mod && k === 'i') { e.preventDefault(); $('#file').click(); }
+  else if (mod && k === 'e') { e.preventDefault(); if (!S.exporting) $('#btn-export').click(); }
+  else if (!mod && !e.altKey && ['1', '2', '3'].includes(e.key) && $('#ac').hidden && $('#overlay').hidden) showPTab(['media', 'brand', 'sounds'][+e.key - 1]);
+});
+
 /* ---------- Sound effects (made inside 22-clips, free to use anywhere) ---------- */
 const SFX_SR = 48000;
 // Each recipe draws into an OfflineAudioContext and returns its length in seconds.
@@ -2963,7 +3186,7 @@ function renderSounds() {
   const el = $('#sndlist');
   if (sndTab === 'fx') {
     el.innerHTML = `<div class="sfx">${SFX.map(s => `<div class="sx" data-sfx="${s.id}" title="Click to listen"><span class="ic">${s.icon}</span><span class="nm">${s.name}</span><button data-sfxadd="${s.id}" title="Add at the playhead">＋</button></div>`).join('')}</div>
-      <p class="muted" style="font-size:11.5px;margin:6px 0 0">Click a sound to hear it, ＋ to drop it at the playhead. Made by 22-clips, free to use in anything you post.</p>`;
+      <p class="muted" style="font-size:12.5px;margin:6px 0 0">Click a sound to hear it, ＋ to drop it at the playhead. Made by 22-clips, free to use in anything you post.</p>`;
   } else {
     const L = BK.items.filter(it => it.role === 'music');
     el.innerHTML = (L.length ? L.map(it => `<div class="bk"><div class="th">♪</div><div class="info"><b title="${esc(it.name)}">${esc(it.name)}</b></div>
@@ -3028,7 +3251,7 @@ function renderIdeas(el) {
   el.innerHTML = `<h3>💡 Title ideas <small class="muted">click to copy</small></h3>` +
     ideas.map(t => `<button class="idea" data-copy="${esc(t)}">${esc(t)}</button>`).join('') +
     `<button class="idea tags" data-copy="${esc(tags)}">${esc(tags)}</button>` +
-    (hasWords ? '' : `<p class="muted" style="font-size:11.5px;margin:6px 0 0">Turn on captions to get ideas made from what you actually say.</p>`) +
+    (hasWords ? '' : `<p class="muted" style="font-size:12.5px;margin:6px 0 0">Turn on captions to get ideas made from what you actually say.</p>`) +
     '';
 }
 async function copyText(t) {
@@ -3264,7 +3487,7 @@ async function teachCheck() {
   TEACH.profile = prof;
   $('#t-res').innerHTML = `<p class="${ok === TEACH.ex.length ? 'ok' : 'bad'}"><b>Found it in ${ok} of ${TEACH.ex.length} clips.</b></p>` +
     (ok < TEACH.ex.length ? `<p class="muted">Open the clips marked ✕, find the frame with the graphic and box it there too, then check again.</p>` : `<p class="muted">Looks good. Click <b>Save</b>.</p>`) +
-    `<p class="muted" style="font-size:11px">Learned ${templates.length} version${templates.length > 1 ? 's' : ''} of the graphic · sensitivity ${prof.thr}</p>`;
+    `<p class="muted" style="font-size:12.5px">Learned ${templates.length} version${templates.length > 1 ? 's' : ''} of the graphic · sensitivity ${prof.thr}</p>`;
   $('#t-save').disabled = ok === 0;
   renderTeach();
 }
@@ -3287,7 +3510,7 @@ function timingUI(g) {
   return `<div class="row" style="margin-top:6px">
     <label class="f"><span>Start the clip</span><select data-time="before">${auto('before', g.prof && g.prof.beforeS)}${opt('before', B)}${custom('before', B)}<option value="custom">Custom…</option></select></label>
     <label class="f"><span>Keep going</span><select data-time="after">${auto('after', g.prof && g.prof.afterS)}${opt('after', A)}${custom('after', A)}<option value="custom">Custom…</option></select></label></div>
-    <div class="muted" style="font-size:11px;margin-top:2px">before / after the ${esc((g.moment || 'home run').toLowerCase())} graphic or animation</div>
+    <div class="muted" style="font-size:12.5px;margin-top:2px">before / after the ${esc((g.moment || 'home run').toLowerCase())} graphic or animation</div>
     <div id="hr-custom" hidden style="margin-top:4px"><input type="number" id="hr-secs" min="0" max="1800" style="width:80px"> seconds <button data-hr="secs" class="primary">OK</button></div>`;
 }
 function renderHRBox() {
@@ -3749,7 +3972,7 @@ function resetEditor() {
   renderBin(); renderACSource(); renderAll();
 }
 const okToDiscard = () => !isDirty() || confirm('Your current project has changes that are not saved. Continue without saving them?');
-function newProject() { if (!okToDiscard()) return; resetEditor(); setAspect('16:9'); PJ.path = ''; PJ.saved = editSig(); updTitle(); }
+function newProject() { if (!okToDiscard()) return; resetEditor(); setAspect('16:9'); PJ.path = ''; PJ.saved = editSig(); updTitle(); showWelcome(); }
 async function openProject(p) {
   if (!window.native || !window.native.projectOpen) return;
   if (!okToDiscard()) return;
@@ -3836,7 +4059,7 @@ if (window.native && window.native.onMenu) window.native.onMenu(async ({ cmd, pa
 
 renderBin(); renderAll(); requestAnimationFrame(loop);
 const bkReady = bkLoad().then(renderACBrand).catch(() => {});
-PJ.saved = editSig(); offerRecovery();
+PJ.saved = editSig(); offerRecovery(); if (!hasWork()) showWelcome();
 </script>
 </body>
 </html>

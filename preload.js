@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('native', {
   exportCancel: () => ipcRenderer.invoke('export-cancel'),
   // Projects (.22clips files), autosave, and the File menu.
   projectOpen: p => ipcRenderer.invoke('project-open', p || null),
+  recentList: () => ipcRenderer.invoke('recent-list'),
   projectSave: (json, p, saveAs, name) => ipcRenderer.invoke('project-save', json, p || null, !!saveAs, name),
   locateMedia: name => ipcRenderer.invoke('locate-media', name),
   autosaveWrite: json => ipcRenderer.invoke('autosave-write', json),
