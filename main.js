@@ -194,7 +194,93 @@ ipcMain.handle('convert-media', (e, file, mode) => new Promise((resolve, reject)
   });
 }));
 ipcMain.handle('convert-cancel', () => { if (converting) converting.kill(); });
-app.on('will-quit', () => { if (proxying) proxying.kill(); if (converting) converting.kill(); });
+// ---------- fast export ----------
+// The editor describes the edit (which bits of which files, where, with what fades) and FFmpeg renders it
+// straight to an MP4, much faster than playing it back in real time. Text, captions and pictures are drawn by
+// the editor once per change and handed over as transparent PNGs.
+const os = require('os');
+const jobs = new Map(); let exporting = null, exportCancelled = false;
+ipcMain.handle('export-job', () => {
+  const id = crypto.randomBytes(8).toString('hex'), dir = path.join(os.tmpdir(), '22clips-export-' + id);
+  fs.mkdirSync(dir, { recursive: true }); jobs.set(id, dir); return id;
+});
+ipcMain.handle('export-file', (_e, id, name, data) => {
+  const dir = jobs.get(id); if (!dir || !/^[\w.-]{1,64}$/.test(name)) throw new Error('Bad export file');
+  const p = path.join(dir, name); fs.writeFileSync(p, typeof data === 'string' ? data : Buffer.from(data)); return p;
+});
+// Files the editor only has in memory (brand kit items) get a copy on disk so FFmpeg can read them.
+ipcMain.handle('media-file', (_e, name, data) => {
+  const buf = Buffer.from(data), ext = (path.extname(String(name)).toLowerCase().match(/^\.[a-z0-9]{1,5}$/) || ['.bin'])[0];
+  const p = path.join(CACHE(), 'mem-' + crypto.createHash('sha1').update(buf).digest('hex').slice(0, 20) + ext);
+  fs.mkdirSync(CACHE(), { recursive: true });
+  if (!fs.existsSync(p)) fs.writeFileSync(p, buf); else fs.utimesSync(p, new Date(), new Date());
+  return p;
+});
+// Hardware video encoders (NVIDIA / Intel / AMD) are many times faster than the CPU. Each is tried once on a tiny
+// clip; the first that works is used, and libx264 (CPU) is the fallback.
+const ENCODERS = [
+  ['h264_nvenc', ['-pix_fmt', 'yuv420p', '-preset', 'p4', '-rc', 'vbr', '-cq', '21', '-b:v', '0']],
+  ['h264_qsv', ['-pix_fmt', 'nv12', '-preset', 'faster', '-global_quality', '22']],
+  ['h264_amf', ['-pix_fmt', 'yuv420p', '-quality', 'speed', '-rc', 'cqp', '-qp_i', '20', '-qp_p', '22']],
+];
+const X264 = ['libx264', ['-pix_fmt', 'yuv420p', '-preset', 'veryfast', '-crf', '20']];
+let hwEnc;   // undefined = not checked yet, null = none works
+function findHwEncoder() {
+  if (hwEnc !== undefined || process.env.FX_NO_HW) return Promise.resolve(hwEnc || null);
+  const test = ([name, opts]) => new Promise(res => {
+    const ff = spawn(FFMPEG, ['-hide_banner', '-nostdin', '-f', 'lavfi', '-i', 'color=c=black:s=640x360:r=30:d=0.5', '-c:v', name, ...opts, '-f', 'null', '-'], { windowsHide: true });
+    const t = setTimeout(() => ff.kill(), 8000);
+    ff.on('error', () => { clearTimeout(t); res(false); }); ff.on('close', code => { clearTimeout(t); res(code === 0); });
+  });
+  return (async () => { for (const e of ENCODERS) if (await test(e)) return (hwEnc = e); return (hwEnc = null); })();
+}
+ipcMain.handle('export-run', async (e, id, job) => {
+  const hw = await findHwEncoder();
+  try { return await runExport(e, id, job, hw || X264); }
+  catch (err) {
+    if (!hw || !/^FFmpeg/.test(err.message)) throw err;
+    hwEnc = null; console.warn('hardware encoder failed, using the CPU', err.message);   // e.g. an old graphics driver
+    return runExport(e, id, job, X264);
+  }
+});
+const runExport = (e, id, job, enc) => new Promise((resolve, reject) => {
+  const dir = jobs.get(id); if (!dir) return reject(new Error('Export job not found'));
+  const done = () => { jobs.delete(id); fs.rm(dir, { recursive: true, force: true }, () => {}); };
+  const args = ['-hide_banner', '-nostdin', '-y'];
+  for (const inp of job.inputs) {
+    if (typeof inp.path !== 'string' || !fs.existsSync(inp.path)) { done(); return reject(new Error('Missing file: ' + path.basename(String(inp.path)))); }
+    if (inp.concat) { if (!inp.path.startsWith(dir)) { done(); return reject(new Error('Bad list')); } args.push('-f', 'concat', '-safe', '0'); }
+    else if (inp.image) args.push('-loop', '1', '-framerate', '30');
+    else args.push('-hwaccel', 'auto');
+    if (inp.ss > 0) args.push('-ss', (+inp.ss).toFixed(3));
+    if (inp.t > 0) args.push('-t', (+inp.t).toFixed(3));
+    args.push('-i', inp.path);
+  }
+  const graph = path.join(dir, 'graph.txt'); fs.writeFileSync(graph, String(job.graph));
+  const outDir = path.join(app.getPath('downloads'), '22-clips'); fs.mkdirSync(outDir, { recursive: true });
+  const name = String(job.name || 'my-video').replace(/[^\w .()-]+/g, '-').slice(0, 80) || 'my-video';
+  const out = uniquePath(outDir, name + '.mp4'), part = out + '.part';
+  args.push('-filter_complex_script', graph, '-map', '[vout]', '-map', '[aout]', '-t', (+job.T).toFixed(3), '-r', '30',
+    '-c:v', enc[0], ...enc[1], '-c:a', 'aac', '-b:a', '192k',
+    '-movflags', '+faststart', '-progress', 'pipe:2', '-f', 'mp4', part);
+  const ff = spawn(FFMPEG, args, { windowsHide: true }); exporting = ff; exportCancelled = false;
+  let err = '', last = 0;
+  ff.stderr.on('data', d => {
+    const s = d.toString(); err = (err + s).slice(-6000);
+    const m = s.match(/out_time_us=(\d+)/g);
+    if (m) { const sec = parseInt(m[m.length - 1].split('=')[1], 10) / 1e6; if (sec - last > 0.5) { last = sec; e.sender.send('export-progress', sec); } }
+  });
+  ff.on('error', er => { exporting = null; done(); reject(er); });
+  ff.on('close', code => {
+    exporting = null; if (code === 0 || exportCancelled || enc === X264) done();
+    if (exportCancelled) { fs.rm(part, { force: true }, () => {}); return reject(new Error('Cancelled')); }
+    if (code !== 0) { fs.rm(part, { force: true }, () => {}); console.error(err); return reject(new Error('FFmpeg: ' + (err.split('\n').filter(l => l && !/=/.test(l)).slice(-3).join(' ') || 'code ' + code))); }
+    fs.renameSync(part, out); lastExport = out; resolve(out);
+  });
+});
+ipcMain.handle('export-cancel', () => { if (exporting) { exportCancelled = true; exporting.kill(); } });
+
+app.on('will-quit', () => { if (proxying) proxying.kill(); if (converting) converting.kill(); if (exporting) exporting.kill(); });
 
 function serveConverted(req) {
   const id = decodeURIComponent(new URL(req.url).pathname.replace(/^\//, ''));

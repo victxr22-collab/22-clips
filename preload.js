@@ -2,6 +2,15 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('native', {
+  // Fast export: FFmpeg renders the edit (see main.js).
+  exportJob: () => ipcRenderer.invoke('export-job'),
+  exportFile: (id, name, data) => ipcRenderer.invoke('export-file', id, name, data),
+  mediaFile: (name, data) => ipcRenderer.invoke('media-file', name, data),
+  exportRun: (id, job, onProgress) => {
+    const h = (_e, s) => onProgress && onProgress(s); ipcRenderer.on('export-progress', h);
+    return ipcRenderer.invoke('export-run', id, job).finally(() => ipcRenderer.removeListener('export-progress', h));
+  },
+  exportCancel: () => ipcRenderer.invoke('export-cancel'),
   // Opens a social network's upload page in the browser; shows the exported video in its folder.
   openSocial: key => ipcRenderer.invoke('open-social', key),
   showExport: () => ipcRenderer.invoke('show-export'),

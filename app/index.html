@@ -665,7 +665,7 @@ function duplicateSelected() {
 }
 
 /* ---------------- canvas / aspect ---------------- */
-const cv = $('#preview'), ctx = cv.getContext('2d');
+const cv = $('#preview'); let ctx = cv.getContext('2d');   // let: fast export briefly draws text layers on its own canvas
 function setAspect(a) {
   const [w, h] = a === '9:16' ? [1080, 1920] : a === '1:1' ? [1080, 1080] : [1920, 1080];
   cv.width = w; cv.height = h;
@@ -1165,8 +1165,21 @@ function pickMime() {
 }
 let expResolve = null;
 // Exports the current timeline. Resolves true when the file was saved, false if cancelled.
+// The desktop app renders with FFmpeg (fast); otherwise, or if that fails, the edit is played back and recorded.
 async function startExport(name = 'my-video', title = 'Exporting…') {
   if (!S.clips.length && !S.texts.length) { toast('Add some clips first'); return false; }
+  if (window.native && window.native.exportRun && !fastBlocked()) {
+    try { return await fastExport(name, title); }
+    catch (e) {
+      FX.on = false;
+      if (FX.cancel || /Cancelled/.test(e.message)) { $('#overlay').hidden = true; return false; }
+      const why = String(e.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+      console.error(e); toast('Fast export hit a problem, so this one is using live export. (' + why + ')', 9000);
+    }
+  }
+  return liveExport(name, title);
+}
+async function liveExport(name, title) {
   expMime = pickMime();
   if (!expMime) { toast('This browser cannot export. Please use Chrome or Edge.'); return false; }
   ensureAudio(); await AC.resume();
@@ -1201,6 +1214,203 @@ async function startExport(name = 'my-video', title = 'Exporting…') {
   play();
   return done;
 }
+/* ---------------- fast export (FFmpeg) ---------------- */
+const FPS = 30, FX = { on: false, cancel: false };
+const r3 = v => (+v).toFixed(3), ev = v => Math.max(2, Math.round(v / 2) * 2);
+const fastBlocked = () => false;
+// Overlays in drawing order, each with its layer: pictures between video overlay k-1 and k are in layer k
+// (FFmpeg places the video overlays; the editor draws each picture layer). Captions and text are in the top layer.
+function ovLayers() {
+  let v = 0;
+  return [...S.overlays].sort((a, b) => a.track - b.track).map(o => {
+    const m = mediaById(o.mediaId), isV = !!m && m.type === 'video' && o.out - o.in > 0;
+    const r = { o, m, layer: isV ? v + 1 : v, isV }; if (isV) v++; return r;   // a pip's white frame sits just above its video
+  }).concat([{ top: true, layer: v }]);
+}
+// A file FFmpeg can read for this media: the original on disk, or a copy of in-memory files (brand kit).
+async function mediaPath(m) {
+  if (!m._path) {
+    let p = window.native.pathFor(m.file);
+    if (!p) p = await window.native.mediaFile(m.name, await m.file.arrayBuffer());
+    m._path = p;
+  }
+  if (m.type !== 'image' && m._hasAudio == null) { const info = await window.native.probe(m._path); m._hasAudio = !!(info && info.audio); }
+  return m._path;
+}
+const srcSize = m => m.type === 'image' ? [m.el.naturalWidth, m.el.naturalHeight] : [m.el.videoWidth, m.el.videoHeight];
+// Where a pip / logo overlay sits (same maths as drawOverlay).
+function ovBox(o, m, W, H) {
+  const [sw, sh] = srcSize(m), mg = Math.min(W, H) * 0.04;
+  if (o.size === 'logo') {
+    const w = Math.min(W, H) * o.scale, h = w * sh / sw;
+    return { w, h, x: o.corner[1] === 'l' ? mg : o.corner[1] === 'c' ? (W - w) / 2 : W - w - mg, y: o.corner[0] === 't' ? mg : H - h - mg };
+  }
+  const w = W * o.scale, h = w * sh / sw;
+  return { w, h, x: o.corner[1] === 'l' ? mg : W - w - mg, y: o.corner[0] === 't' ? mg : H - h - mg };
+}
+// The horizontal "follow the speaker" pan as an FFmpeg expression of time (straight lines between samples).
+function faceExpr(m, c, W) {
+  const d = c.out - c.in, step = Math.max(0.25, d / 150), pts = [];
+  for (let t = 0; t < d + step; t += step) pts.push([t, faceX(m, c.in + t)]);
+  const parts = pts.slice(0, -1).map(([t0, v0], i) => {
+    const [t1, v1] = pts[i + 1], last = i === pts.length - 2;
+    return `(gte(t,${r3(t0)})*${last ? '1' : `lt(t,${r3(t1)})`}*(${v0.toFixed(4)}+${((v1 - v0) / (t1 - t0)).toFixed(5)}*(t-${r3(t0)})))`;
+  });
+  return `clip((${parts.join('+') || '0.5'})*iw-${W / 2},0,iw-${W})`;
+}
+function fitFilter(fit, W, H, faceX) {
+  if (fit === 'contain') return `scale=${W}:${H}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=black`;
+  return `scale=${W}:${H}:force_original_aspect_ratio=increase:force_divisible_by=2,` + (faceX ? `crop=w=${W}:h=${H}:x='${faceX}':y=(ih-${H})/2` : `crop=${W}:${H}`);
+}
+const afx = (vol, fi, fo, d) => `asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=${(+vol).toFixed(3)}` +
+  (fi > 0 ? `,afade=t=in:st=0:d=${r3(fi)}` : '') + (fo > 0 ? `,afade=t=out:st=${r3(Math.max(0, d - fo))}:d=${r3(fo)}` : '') + `,apad,atrim=duration=${r3(d)}`;
+// What the text/picture layer looks like at time t, as a short key (same key = same picture).
+function gfxKey(t, L, layer, top) {
+  const parts = [];
+  for (const { o, m, layer: l } of L) {
+    if (!o || l !== layer) continue;
+    const lt = t - o.start, d = o.out - o.in; if (lt < 0 || lt >= d || !m) continue;
+    const a = fade(lt, d, o.fadeIn, o.fadeOut);
+    if (m.type === 'image') parts.push(o.id + '@' + Math.round(a * 40));
+    else if (o.size === 'pip') parts.push('pip' + o.id + '@' + Math.round(a * 40));
+  }
+  if (!top) return parts.join('|');
+  const c = clipAt(t); if (c && S.cap.on) { const st = capState(c, t); if (st) parts.push(st.key); }
+  for (const x of S.texts) if (t >= x.start && t < x.start + x.dur) parts.push('t' + x.id);
+  return parts.join('|');
+}
+function drawGfx(g, t, L, layer, top) {
+  const real = ctx; ctx = g.getContext('2d');
+  try {
+    ctx.clearRect(0, 0, g.width, g.height);
+    for (const { o, m, layer: l } of L) {
+      if (!o || l !== layer) continue;
+      const lt = t - o.start, d = o.out - o.in; if (lt < 0 || lt >= d || !m) continue;
+      if (m.type === 'image') drawOverlay(o, t);
+      else if (o.size === 'pip') {   // the white frame around a picture-in-picture video
+        const b = ovBox(o, m, g.width, g.height), r = Math.min(b.w, b.h) * 0.06;
+        ctx.save(); ctx.globalAlpha = fade(lt, d, o.fadeIn, o.fadeOut); ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(b.x, b.y, b.w, b.h, r) : ctx.rect(b.x, b.y, b.w, b.h);
+        ctx.lineWidth = Math.max(3, g.width / 300); ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.restore();
+      }
+    }
+    if (top) {
+      const c = clipAt(t); if (c && S.cap.on) drawCaptions(c, t);
+      for (const x of S.texts) if (t >= x.start && t < x.start + x.dur) drawText(x);
+    }
+  } finally { ctx = real; }
+}
+// Draws each different look of the text/picture layer once and lists how long each one shows.
+async function buildGfx(job, T, L, layer, onP) {
+  const segs = [], top = layer === L[L.length - 1].layer; let prev = null;
+  for (let i = 0, N = Math.ceil(T * FPS); i < N; i++) { const t = i / FPS, k = gfxKey(t, L, layer, top); if (k !== prev) { segs.push({ k, t }); prev = k; } }
+  if (!segs.some(s => s.k)) return null;
+  const g = document.createElement('canvas'); g.width = cv.width; g.height = cv.height;
+  const files = new Map(); let lastUi = 0;
+  for (let i = 0; i < segs.length; i++) {
+    if (FX.cancel) throw new Error('Cancelled');
+    const s = segs[i];
+    if (!files.has(s.k)) {
+      drawGfx(g, s.t, L, layer, top);
+      const blob = await new Promise(r => g.toBlob(r, 'image/png'));
+      files.set(s.k, await window.native.exportFile(job, `g${layer}-${files.size}.png`, await blob.arrayBuffer()));
+    }
+    if (performance.now() - lastUi > 150) { lastUi = performance.now(); onP(i / segs.length); }
+  }
+  const q = p => `file '${p.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`;
+  let list = 'ffconcat version 1.0\n';
+  segs.forEach((s, i) => { list += `${q(files.get(s.k))}\nduration ${r3((i + 1 < segs.length ? segs[i + 1].t : T) - s.t)}\n`; });
+  list += q(files.get(segs[segs.length - 1].k)) + '\n';
+  return window.native.exportFile(job, `gfx${layer}.txt`, list);
+}
+async function fastExport(name, title) {
+  pause(); S.sel = null; renderAll();
+  FX.on = true; FX.cancel = false;
+  const t0 = performance.now();
+  $('#overlay').hidden = false; $('#exp-title').textContent = title.replace('Exporting', 'Exporting (fast)'); $('#exp-dl').hidden = true; $('#exp-social').hidden = true;
+  $('#exp-cancel').textContent = 'Cancel'; $('#exp-bar').style.width = '0';
+  const msg = t => { $('#exp-msg').textContent = t; };
+  msg('Getting your files ready…');
+  const W = cv.width, H = cv.height, T = total(), mainDur = layout();
+  const inputs = [], g = [], extraA = [];
+  const add = inp => inputs.push(inp) - 1;
+  // main video track, back to back
+  const segs = [];
+  for (const [i, c] of S.clips.entries()) {
+    const m = mediaById(c.mediaId), d = c.out - c.in; if (!m || d <= 0) continue;
+    const p = await mediaPath(m), img = m.type === 'image';
+    const k = add(img ? { path: p, image: true, t: d } : { path: p, ss: c.in, t: d });
+    let vf = (img ? '' : `fps=${FPS},`) + fitFilter(c.fit, W, H, c.fit === 'face' && !img ? faceExpr(m, c, W) : null) +
+      `,setsar=1,format=yuv420p,trim=duration=${r3(d)},setpts=PTS-STARTPTS`;
+    if (c.fadeIn > 0) vf += `,fade=t=in:st=0:d=${r3(c.fadeIn)}`;
+    if (c.fadeOut > 0) vf += `,fade=t=out:st=${r3(Math.max(0, d - c.fadeOut))}:d=${r3(c.fadeOut)}`;
+    g.push(`[${k}:v]${vf}[v${i}]`);
+    g.push(!img && m._hasAudio ? `[${k}:a]${afx(c.volume, c.fadeIn, c.fadeOut, d)}[a${i}]` : `anullsrc=r=48000:cl=stereo,atrim=duration=${r3(d)}[a${i}]`);
+    segs.push(i);
+  }
+  if (segs.length) {
+    g.push(segs.map(i => `[v${i}][a${i}]`).join('') + `concat=n=${segs.length}:v=1:a=1[mv0][ma0]`);
+    g.push(T > mainDur + 0.01 ? `[mv0]tpad=stop_mode=add:stop_duration=${r3(T - mainDur)}:color=black[mv]` : '[mv0]null[mv]');
+    g.push(`[ma0]apad,atrim=duration=${r3(T)}[ma]`);
+  } else {
+    g.push(`color=c=black:s=${W}x${H}:r=${FPS}:d=${r3(T)},format=yuv420p[mv]`, `anullsrc=r=48000:cl=stereo,atrim=duration=${r3(T)}[ma]`);
+  }
+  // video overlays (B-roll, picture-in-picture, animated logos) in track order, with the picture/text layers between them
+  const job = await window.native.exportJob(), L = ovLayers(), nL = L[L.length - 1].layer + 1;
+  let base = 'mv', n = 0, gl = 0;
+  const pictures = async upto => {   // draws picture layers up to this one and lays them over what's there
+    for (; gl <= upto; gl++) {
+      msg(nL > 1 ? `Drawing text and pictures (layer ${gl + 1} of ${nL})…` : 'Drawing text and captions…');
+      const list = await buildGfx(job, T, L, gl, f => { $('#exp-bar').style.width = ((gl + f) / nL * 10) + '%'; });
+      if (FX.cancel) throw new Error('Cancelled');
+      if (!list) continue;
+      const k = add({ path: list, concat: true });
+      g.push(`[${k}:v]format=rgba[gx${gl}]`, `[${base}][gx${gl}]overlay=0:0:eof_action=pass:format=auto[gb${gl}]`); base = 'gb' + gl;
+    }
+  };
+  for (const { o, m, layer, isV } of L) {
+    if (!isV) continue;
+    await pictures(layer - 1);
+    const d = o.out - o.in;
+    const p = await mediaPath(m), k = add({ path: p, ss: o.in, t: d });
+    let vf = `fps=${FPS},`, x = '0', y = '0';
+    if (o.size === 'full') {
+      if (o.fit === 'contain') { vf += `scale=${W}:${H}:force_original_aspect_ratio=decrease:force_divisible_by=2`; x = '(W-w)/2'; y = '(H-h)/2'; }
+      else vf += `scale=${W}:${H}:force_original_aspect_ratio=increase:force_divisible_by=2,crop=${W}:${H}`;
+    } else { const b = ovBox(o, m, W, H); vf += `scale=${ev(b.w)}:${ev(b.h)}`; x = Math.round(b.x); y = Math.round(b.y); }
+    vf += `,setsar=1,format=yuva420p,trim=duration=${r3(d)},setpts=PTS-STARTPTS`;
+    if (o.fadeIn > 0) vf += `,fade=t=in:st=0:d=${r3(o.fadeIn)}:alpha=1`;
+    if (o.fadeOut > 0) vf += `,fade=t=out:st=${r3(Math.max(0, d - o.fadeOut))}:d=${r3(o.fadeOut)}:alpha=1`;
+    if (o.size === 'logo' && (o.opacity ?? 1) < 1) vf += `,colorchannelmixer=aa=${(+o.opacity).toFixed(3)}`;
+    vf += `,setpts=PTS+${r3(o.start)}/TB`;
+    g.push(`[${k}:v]${vf}[ov${n}]`, `[${base}][ov${n}]overlay=x=${x}:y=${y}:eof_action=pass:format=auto[b${n}]`); base = 'b' + n;
+    if (m._hasAudio && o.volume > 0) { const ms = Math.round(o.start * 1000); g.push(`[${k}:a]${afx(o.volume, o.fadeIn, o.fadeOut, d)},adelay=${ms}|${ms}[oa${n}]`); extraA.push(`oa${n}`); }
+    n++;
+  }
+  // music and sound tracks
+  for (const [j, a] of S.audios.entries()) {
+    const m = mediaById(a.mediaId), d = a.out - a.in; if (!m || m.type === 'image' || d <= 0) continue;
+    const p = await mediaPath(m); if (!m._hasAudio) continue;
+    const k = add({ path: p, ss: a.in, t: d }), ms = Math.round(a.start * 1000);
+    g.push(`[${k}:a]${afx(a.volume, a.fadeIn, a.fadeOut, d)},adelay=${ms}|${ms}[xa${j}]`); extraA.push(`xa${j}`);
+  }
+  g.push(extraA.length ? `[ma]${extraA.map(l => `[${l}]`).join('')}amix=inputs=${extraA.length + 1}:duration=first:normalize=0,atrim=duration=${r3(T)}[aout]` : `[ma]anull[aout]`);
+  // the last picture layer, captions and text on top
+  await pictures(nL - 1);
+  g.push(`[${base}]format=yuv420p[vout]`);
+  msg('Rendering at full speed. You can use other apps while it works.');
+  const out = await window.native.exportRun(job, { inputs, graph: g.join(';\n'), T, name }, sec => {
+    const f = clamp(sec / T, 0, 1), el = (performance.now() - t0) / 1000;
+    $('#exp-bar').style.width = (10 + f * 90) + '%';
+    if (f > 0.05) msg(`Rendering at full speed… about ${Math.max(1, Math.round(el / f - el))} s left. You can use other apps while it works.`);
+  });
+  FX.on = false;
+  const file = out.split(/[\\/]/).pop(), secs = Math.round((performance.now() - t0) / 1000);
+  $('#exp-title').textContent = 'Done! 🎉'; $('#exp-bar').style.width = '100%'; $('#exp-cancel').textContent = 'Close';
+  msg(`Saved as ${file} in Downloads › 22-clips. Took ${secs < 60 ? secs + ' s' : Math.floor(secs / 60) + ' min ' + (secs % 60) + ' s'} for a ${fmt(T).replace(/\.\d$/, '')} video.`);
+  $('#exp-social').hidden = false;
+  return true;
+}
 function finishExport() {
   S.exporting = false;
   setTimeout(() => { if (rec && rec.state !== 'inactive') rec.stop(); }, 250);
@@ -1208,6 +1418,7 @@ function finishExport() {
 $('#exp-social').addEventListener('click', e => { const k = e.target.dataset.soc; if (k) window.native.openSocial(k); });
 $('#exp-show').onclick = () => window.native.showExport();
 $('#exp-cancel').onclick = () => {
+  if (FX.on) { FX.cancel = true; window.native.exportCancel(); return; }
   if (S.exporting) { S.exporting = false; pause(); if (rec) { rec.onstop = null; if (rec.state !== 'inactive') rec.stop(); } }
   if (expResolve) { expResolve(false); expResolve = null; }
   $('#overlay').hidden = true;
@@ -1812,15 +2023,21 @@ function captionGroups(m, N) {
   if (cur.length) G.push(cur);
   return (m._g[N] = G.map(ix => ({ s: W[ix[0]].s, e: W[ix[ix.length - 1]].e, ix })));
 }
-function drawCaptions(c, t) {
-  const m = mediaById(c.mediaId); if (!m || !m.transcript || !m.transcript.words.length) return;
+// Which caption words show at time t, and which one is highlighted (null when none).
+function capState(c, t) {
+  const m = mediaById(c.mediaId); if (!m || !m.transcript || !m.transcript.words.length) return null;
   const local = c.in + (t - c.start), W = m.transcript.words, G = captionGroups(m, S.cap.words);
   let lo = 0, hi = G.length - 1, gi = -1;
   while (lo <= hi) { const mid = (lo + hi) >> 1; if (G[mid].s <= local + 0.02) { gi = mid; lo = mid + 1; } else hi = mid - 1; }
-  if (gi < 0 || local > G[gi].e + 0.4) return;
+  if (gi < 0 || local > G[gi].e + 0.4) return null;
   const ws = G[gi].ix.map(i => W[i]).filter(w => w.s >= c.in - 0.1 && w.e <= c.out + 0.1);
-  if (!ws.length) return;
+  if (!ws.length) return null;
   let act = 0; ws.forEach((w, i) => { if (w.s <= local + 0.02) act = i; });
+  return { ws, act, key: c.id + ':' + gi + ':' + act };
+}
+function drawCaptions(c, t) {
+  const st = capState(c, t); if (!st) return;
+  const { ws, act } = st;
   const Wd = cv.width, Hd = cv.height, size = S.cap.size * Math.min(Wd, Hd) / 1080;
   ctx.save();
   ctx.font = `900 ${size}px "Arial Black", Impact, system-ui, sans-serif`;
@@ -2259,7 +2476,7 @@ function openAC() { pause(); $('#ac').hidden = false; renderACSource(); }
 function acMedia() { return mediaById($('#ac-src').value); }
 const acMode = () => $('#ac-mode').value;
 function renderACSource() {
-  const sel = $('#ac-src'), vids = S.media.filter(m => m.type === 'video'), cur = sel.value;
+  const sel = $('#ac-src'), vids = S.media.filter(m => m.type === 'video' && !m.brandId), cur = sel.value;
   sel.innerHTML = vids.length ? vids.map(m => `<option value="${m.id}">${esc(m.name)} (${fmt(m.duration)})</option>`).join('')
                               : '<option value="">Import a video first</option>';
   if (vids.length) sel.value = vids.some(m => m.id === cur) && $('#ac').hidden ? cur : vids[vids.length - 1].id;

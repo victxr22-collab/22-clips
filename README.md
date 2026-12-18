@@ -22,6 +22,7 @@
   - **🎙 Talking mode:** finds strong hooks and complete thoughts in podcasts and vlogs. The crop follows the speaker's face.
   - **🎮 Gaming & loudest moments:** for any sport or gaming video.
   - Any clip length you want (8 seconds up to several minutes) and up to 50 clips per video.
+- **⚡ Fast export:** your edit is rendered straight to an MP4 by FFmpeg instead of being played back in real time, using your graphics card (NVIDIA, Intel or AMD) when it can. You can keep using other apps while it works, and Cancel stops it cleanly.
 - **📲 Post to your socials:** after exporting, one click opens the TikTok, YouTube, Instagram, X or Facebook upload page in your browser, and "Show the video file" lets you drag the video right in. You post it yourself; 22-clips never posts for you or asks for your passwords.
 - **Any format:** YouTube 16:9, Shorts/TikTok/Reels 9:16, or square 1:1, exported at 1080p.
 
