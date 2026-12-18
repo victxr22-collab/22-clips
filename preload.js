@@ -11,11 +11,19 @@ contextBridge.exposeInMainWorld('native', {
     return ipcRenderer.invoke('export-run', id, job).finally(() => ipcRenderer.removeListener('export-progress', h));
   },
   exportCancel: () => ipcRenderer.invoke('export-cancel'),
+  // Projects (.22clips files), autosave, and the File menu.
+  projectOpen: p => ipcRenderer.invoke('project-open', p || null),
+  projectSave: (json, p, saveAs, name) => ipcRenderer.invoke('project-save', json, p || null, !!saveAs, name),
+  locateMedia: name => ipcRenderer.invoke('locate-media', name),
+  autosaveWrite: json => ipcRenderer.invoke('autosave-write', json),
+  autosaveRead: () => ipcRenderer.invoke('autosave-read'),
+  autosaveClear: () => ipcRenderer.invoke('autosave-clear'),
+  onMenu: cb => ipcRenderer.on('menu', (_e, m) => cb(m)),
   // Opens a social network's upload page in the browser; shows the exported video in its folder.
   openSocial: key => ipcRenderer.invoke('open-social', key),
   showExport: () => ipcRenderer.invoke('show-export'),
   // Real path of a file the user picked or dropped (empty if unknown).
-  pathFor: file => { try { return webUtils.getPathForFile(file) || ''; } catch { return ''; } },
+  pathFor: file => { if (file && typeof file.localPath === 'string') return file.localPath; try { return webUtils.getPathForFile(file) || ''; } catch { return ''; } },
   // Mono 16 kHz audio as Float32 samples, read with FFmpeg (works for any size/format).
   extractAudio: (path, onProgress) => {
     const h = (_e, sec) => onProgress && onProgress(sec);

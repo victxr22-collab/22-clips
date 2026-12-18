@@ -102,6 +102,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 #pool{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;overflow:hidden}
 #overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:100}
 #overlay[hidden]{display:none}
+#recover{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.5);font-size:13px}
 #exp-social{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 #exp-social h3{margin:0 0 10px;font-size:15px;text-transform:none;letter-spacing:0;color:var(--text)}
 #exp-social .soc{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
@@ -506,12 +507,13 @@ async function importFiles(files, opts = {}) {
   for (const f of files) {
     const type = kindOf(f);
     if (!type) { toast(`Skipped ${f.name}: 22-clips doesn't know this file type`, 6000); continue; }
-    let url = URL.createObjectURL(f), cors = false;
+    // f is a File, or {name, localPath, localUrl, size} for an original file reopened from a project
+    let url = f.localUrl || URL.createObjectURL(f), cors = !!f.localUrl;
     const m = { id: uid(), name: f.name, type, url, file: f, duration: 3, el: null, thumb: '' };
     const path = window.native && window.native.pathFor && window.native.probe ? window.native.pathFor(f) : '';
     try {
       if (type === 'image') {
-        const img = new Image(); img.src = url; await img.decode();
+        const img = new Image(); if (cors) img.crossOrigin = 'anonymous'; img.src = url; await img.decode();
         m.el = img; m.thumb = makeThumb(img, img.naturalWidth, img.naturalHeight);
       } else {
         // Desktop app: check the format first and convert anything the editor can't play.
@@ -1499,7 +1501,7 @@ addEventListener('keydown', e => {
   else if (k === 'End') seek(total());
   else if (k === 'Escape') { S.sel = null; markSel(); renderInspector(); }
 });
-addEventListener('beforeunload', e => { if (S.clips.length || S.texts.length) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
 addEventListener('resize', renderTimeline);
 
 /* =====================================================================
@@ -2734,7 +2736,138 @@ $('#ac-all').onclick = async () => {
   }
 };
 
-renderBin(); renderAll(); requestAnimationFrame(loop); bkLoad().then(renderACBrand);
+/* ---------------- projects (.22clips) ---------------- */
+const PJ = { path: '', saved: '' };
+const hasWork = () => !!(S.clips.length || S.texts.length || S.audios.length || S.overlays.length);
+const editSig = () => snap() + $('#aspect').value + JSON.stringify(S.cap) + S.media.map(m => m.id + (m.transcript ? 't' : '') + (m.faces ? 'f' : '')).join();
+const isDirty = () => hasWork() && editSig() !== PJ.saved;
+const projName = () => PJ.path ? PJ.path.split(/[\\/]/).pop().replace(/\.22clips$/i, '') : '';
+function updTitle() {
+  const n = projName() || (hasWork() ? 'Untitled project' : '');
+  const t = (n ? (isDirty() ? '• ' : '') + n + ' – ' : '') + '22-clips';
+  if (document.title !== t) document.title = t;
+}
+setInterval(updTitle, 1000);
+function projectData() {
+  const pathOfMedia = m => (m.brandId ? '' : window.native.pathFor(m.file)) || '';
+  const acClips = AC_.clips.map(c => Object.fromEntries(Object.entries(c).filter(([k]) => k !== 'thumb' && k[0] !== '_')));
+  return JSON.stringify({
+    app: '22-clips', v: 1, saved: new Date().toISOString(), aspect: $('#aspect').value,
+    media: S.media.map(m => ({ id: m.id, name: m.name, type: m.type, path: pathOfMedia(m), brandId: m.brandId || null, duration: m.duration,
+      words: m.transcript ? m.transcript.words : null, faces: m.faces || null, faceRanges: m.faceRanges || null })),
+    clips: S.clips, texts: S.texts, audios: S.audios, overlays: S.overlays, tracks: S.tracks, cap: S.cap,
+    ac: acClips.length && $('#ac-src').value ? { src: $('#ac-src').value, clips: acClips } : null
+  });
+}
+async function saveProject(saveAs = false) {
+  if (!window.native || !window.native.projectSave) { toast('Saving projects needs the 22-clips desktop app'); return false; }
+  if (!hasWork() && !S.media.length) { toast('Nothing to save yet'); return false; }
+  const missing = S.media.filter(m => !m.brandId && !window.native.pathFor(m.file));
+  if (missing.length) toast(`${missing.map(m => m.name).join(', ')} can't be linked to a file on this PC, so it won't reopen with the project.`, 7000);
+  const fallback = (S.media.find(m => m.type === 'video') || S.media[0] || { name: 'My project' }).name.replace(/\.[^.]+$/, '');
+  let p;
+  try { p = await window.native.projectSave(projectData(), PJ.path, saveAs, projName() || fallback); }
+  catch (e) { toast("Couldn't save: " + String(e.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 8000); return false; }
+  if (!p) return false;
+  PJ.path = p; PJ.saved = editSig(); updTitle(); toast('Saved ' + projName());
+  return true;
+}
+// Empties the editor (media, timeline, Auto Clips results).
+function resetEditor() {
+  pause();
+  for (const m of S.media) for (const el of [m.el, m.pel, m.ovEl]) if (el && el.remove) { try { el.pause && el.pause(); el.removeAttribute('src'); el.load && el.load(); } catch {} el.remove(); }
+  S.media = []; S.clips = []; S.texts = []; S.audios = []; S.overlays = []; S.tracks = { text: 1, audio: 1, overlay: 1 };
+  S.sel = null; S.time = 0; S.cap.on = false; hist.length = 0; redoStack.length = 0;
+  AC_.clips = []; AC_.selA = AC_.selB = null; AC_.cur = -1; proxyQ.length = 0;
+  renderBin(); renderACSource(); renderAll();
+}
+const okToDiscard = () => !isDirty() || confirm('Your current project has changes that are not saved. Continue without saving them?');
+function newProject() { if (!okToDiscard()) return; resetEditor(); setAspect('16:9'); PJ.path = ''; PJ.saved = editSig(); updTitle(); }
+async function openProject(p) {
+  if (!window.native || !window.native.projectOpen) return;
+  if (!okToDiscard()) return;
+  let res;
+  try { res = await window.native.projectOpen(p); }
+  catch (e) { return toast(String(e.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 7000); }
+  if (res) await loadProject(res);
+}
+async function loadProject(res, recovered = false) {
+  const P = res.project;
+  resetEditor();
+  busy('Opening project', 'Loading your videos…', 0);
+  const idMap = {}, missing = []; let relinked = 0;
+  try {
+    await bkReady;
+    for (const [i, pm] of P.media.entries()) {
+      busy(null, `Loading ${pm.name} (${i + 1} of ${P.media.length})…`, i / P.media.length);
+      let m = null;
+      try {
+        if (pm.brandId) { const it = BK.items.find(x => x.id === pm.brandId); if (it) m = await brandMedia(it); }
+        else {
+          let f = res.files[pm.id];
+          if (!f) {
+            busyEnd();
+            if (confirm(`Can't find "${pm.name}".\n\nIt was here: ${pm.path || 'unknown'}\n\nWas it moved or renamed? Click OK to find it.`)) { f = await window.native.locateMedia(pm.name); if (f) relinked++; }
+          }
+          if (f) [m] = await importFiles([{ name: pm.name, localPath: f.path, localUrl: 'clips://local/' + f.token, size: f.size, type: '' }], { noAuto: true });
+        }
+      } catch (e) { console.error(e); }
+      if (!m) { missing.push(pm.name); continue; }
+      idMap[pm.id] = m.id;
+      if (pm.words) { m.transcript = { words: pm.words }; m._g = {}; m._sents = null; }
+      if (pm.faces) { m.faces = pm.faces; m.faceRanges = pm.faceRanges || []; }
+    }
+  } finally { busyEnd(); }
+  const relink = list => (list || []).filter(o => idMap[o.mediaId]).map(o => ({ ...o, mediaId: idMap[o.mediaId] }));
+  S.clips = relink(P.clips); S.audios = relink(P.audios); S.overlays = relink(P.overlays); S.texts = P.texts || [];
+  S.tracks = { text: 1, audio: 1, overlay: 1, ...(P.tracks || {}) }; Object.assign(S.cap, P.cap || {});
+  for (const o of S.overlays) ovEl(mediaById(o.mediaId));
+  setAspect(P.aspect || '16:9');
+  if (P.ac && idMap[P.ac.src]) { $('#ac-src').value = idMap[P.ac.src]; AC_.clips = P.ac.clips || []; }
+  hist.length = 0; redoStack.length = 0; S.time = 0; S.sel = null;
+  renderBin(); renderAll(); if (!$('#ac').hidden) renderACAll();
+  PJ.path = recovered ? '' : res.path; PJ.saved = recovered || relinked ? '' : editSig(); updTitle();
+  if (missing.length) toast(`Opened, but these files are missing, so the parts of the edit that use them were left out: ${missing.join(', ')}`, 10000);
+  else if (relinked) toast('Found it. Press Ctrl+S so the project remembers the new location.', 7000);
+  else toast(recovered ? 'Your unsaved work is back. Press Ctrl+S to save it.' : 'Opened ' + projName(), 5000);
+}
+// Autosave: a copy of unsaved work every minute, offered back if 22-clips closed without saving.
+let lastAuto = '';
+setInterval(() => {
+  if (!window.native || !window.native.autosaveWrite || !isDirty() || S.exporting || FX.on) return;
+  const d = projectData(), sig = editSig(); if (sig === lastAuto) return;
+  lastAuto = sig; window.native.autosaveWrite(d).catch(() => {});
+}, 60000);
+async function offerRecovery() {
+  if (!window.native || !window.native.autosaveRead) return;
+  const res = await window.native.autosaveRead(); if (!res) return;
+  const when = new Date(res.project.saved || Date.now());
+  const bar = document.createElement('div'); bar.id = 'recover';
+  bar.innerHTML = `<span>22-clips closed with unsaved work (${when.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}). Bring it back?</span>
+    <button class="primary" data-r="yes">Restore</button><button data-r="no">Discard</button>`;
+  document.body.appendChild(bar);
+  bar.onclick = async e => {
+    const r = e.target.dataset.r; if (!r) return;
+    bar.remove();
+    if (r === 'yes') await loadProject(res, true);
+    else window.native.autosaveClear();
+  };
+}
+addEventListener('keydown', e => {   // the browser version has no File menu
+  if (!(e.ctrlKey || e.metaKey) || (window.native && window.native.onMenu)) return;
+  if (e.key.toLowerCase() === 's') { e.preventDefault(); saveProject(e.shiftKey); }
+});
+if (window.native && window.native.onMenu) window.native.onMenu(async ({ cmd, path }) => {
+  if (S.exporting || FX.on) return toast('Wait for the export to finish first');
+  if (cmd === 'new') newProject();
+  if (cmd === 'open') openProject(path);
+  if (cmd === 'save' || cmd === 'save-as') saveProject(cmd === 'save-as');
+  if (cmd === 'save-close' && await saveProject()) { PJ.saved = editSig(); window.close(); }
+});
+
+renderBin(); renderAll(); requestAnimationFrame(loop);
+const bkReady = bkLoad().then(renderACBrand).catch(() => {});
+PJ.saved = editSig(); offerRecovery();
 </script>
 </body>
 </html>

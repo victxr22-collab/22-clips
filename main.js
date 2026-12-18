@@ -282,13 +282,18 @@ ipcMain.handle('export-cancel', () => { if (exporting) { exportCancelled = true;
 
 app.on('will-quit', () => { if (proxying) proxying.kill(); if (converting) converting.kill(); if (exporting) exporting.kill(); });
 
+const MIME = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/mp4', webm: 'video/webm', mkv: 'video/webm', mp3: 'audio/mpeg', wav: 'audio/wav',
+  m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', opus: 'audio/ogg', flac: 'audio/flac', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
+  gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', svg: 'image/svg+xml' };
+// clips://media/<id> = a converted copy in the cache; clips://local/<token> = an original file from a project the user opened.
 function serveConverted(req) {
-  const id = decodeURIComponent(new URL(req.url).pathname.replace(/^\//, ''));
-  if (!/^[0-9a-f]{20}\.(mp4|m4a)$/.test(id)) return new Response('Not found', { status: 404 });
-  const file = path.join(CACHE(), id);
-  if (!fs.existsSync(file)) return new Response('Not found', { status: 404 });
-  const size = fs.statSync(file).size;
-  const headers = { 'Content-Type': id.endsWith('.m4a') ? 'audio/mp4' : 'video/mp4', 'Accept-Ranges': 'bytes', 'Access-Control-Allow-Origin': '*' };
+  const u = new URL(req.url), id = decodeURIComponent(u.pathname.replace(/^\//, ''));
+  let file;
+  if (u.host === 'local') file = localFiles.get(id);
+  else if (/^[0-9a-f]{20}\.(mp4|m4a)$/.test(id)) file = path.join(CACHE(), id);
+  if (!file || !fs.existsSync(file)) return new Response('Not found', { status: 404 });
+  const size = fs.statSync(file).size, ext = path.extname(file).slice(1).toLowerCase();
+  const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Access-Control-Allow-Origin': '*' };
   const range = /bytes=(\d*)-(\d*)/.exec(req.headers.get('range') || '');
   if (range && (range[1] || range[2])) {
     let start = range[1] ? +range[1] : Math.max(0, size - +range[2]), end = range[1] && range[2] ? Math.min(+range[2], size - 1) : size - 1;
@@ -307,6 +312,71 @@ function cleanCache() {
     }
   } catch {}
 }
+
+// ---------- projects ----------
+// A project (.22clips) is a small JSON file: the edit plus where its videos are on this PC.
+const localFiles = new Map();   // token -> path of an original file the editor may play
+const allowLocal = p => { const t = crypto.createHash('sha1').update(p).digest('hex').slice(0, 24); localFiles.set(t, p); return t; };
+const PROJ_DIR = () => path.join(app.getPath('documents'), '22-clips Projects');
+const RECENT = () => path.join(app.getPath('userData'), 'recent.json');
+const AUTOSAVE = () => path.join(app.getPath('userData'), 'autosave.22clips');
+const knownProjects = new Set();   // project files the user picked or saved this session
+function recent() {
+  try { return JSON.parse(fs.readFileSync(RECENT(), 'utf8')).filter(p => typeof p === 'string' && fs.existsSync(p)).slice(0, 10); } catch { return []; }
+}
+function addRecent(p) {
+  knownProjects.add(p);
+  try { fs.writeFileSync(RECENT(), JSON.stringify([p, ...recent().filter(x => x !== p)].slice(0, 10))); } catch {}
+  Menu.setApplicationMenu(buildMenu());
+}
+const fileInfo = p => ({ path: p, token: allowLocal(p), size: fs.statSync(p).size });
+function readProject(p, remember = true) {
+  let proj;
+  try { proj = JSON.parse(fs.readFileSync(p, 'utf8')); } catch { throw new Error("This project file can't be read"); }
+  if (!proj || proj.app !== '22-clips' || !Array.isArray(proj.media)) throw new Error('This is not a 22-clips project');
+  const files = {};
+  for (const m of proj.media) {
+    if (typeof m.path !== 'string' || !m.path) continue;
+    let mp = m.path;
+    if (!fs.existsSync(mp)) {   // moved along with the project file, or the folder was renamed
+      const near = path.join(path.dirname(p), path.basename(mp.replace(/\\/g, '/')));
+      if (fs.existsSync(near)) mp = near;
+    }
+    if (fs.existsSync(mp) && fs.statSync(mp).isFile()) files[m.id] = fileInfo(mp);
+  }
+  if (remember) addRecent(p);
+  return { path: p, project: proj, files };
+}
+ipcMain.handle('project-open', async (_e, p) => {
+  if (!p) {
+    fs.mkdirSync(PROJ_DIR(), { recursive: true });
+    const r = await dialog.showOpenDialog(win, { title: 'Open project', defaultPath: PROJ_DIR(), filters: [{ name: '22-clips project', extensions: ['22clips'] }], properties: ['openFile'] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    p = r.filePaths[0];
+  } else if (!recent().includes(p) && !knownProjects.has(p)) throw new Error('That project is no longer in the recent list');
+  return readProject(p);
+});
+ipcMain.handle('project-save', async (_e, json, p, saveAs, name) => {
+  if (!p || saveAs || !knownProjects.has(p)) {
+    fs.mkdirSync(PROJ_DIR(), { recursive: true });
+    const base = String(name || 'My project').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 80);
+    const r = await dialog.showSaveDialog(win, { title: 'Save project', defaultPath: path.join(p && knownProjects.has(p) ? path.dirname(p) : PROJ_DIR(), base + '.22clips'),
+      filters: [{ name: '22-clips project', extensions: ['22clips'] }] });
+    if (r.canceled || !r.filePath) return null;
+    p = r.filePath;
+  }
+  fs.writeFileSync(p + '.tmp', String(json)); fs.renameSync(p + '.tmp', p);
+  addRecent(p); try { fs.rmSync(AUTOSAVE(), { force: true }); } catch {}
+  return p;
+});
+ipcMain.handle('locate-media', async (_e, name) => {
+  const r = await dialog.showOpenDialog(win, { title: 'Find ' + String(name), properties: ['openFile'] });
+  return r.canceled || !r.filePaths[0] ? null : fileInfo(r.filePaths[0]);
+});
+ipcMain.handle('autosave-write', (_e, json) => { fs.writeFileSync(AUTOSAVE() + '.tmp', String(json)); fs.renameSync(AUTOSAVE() + '.tmp', AUTOSAVE()); });
+ipcMain.handle('autosave-read', () => { try { return fs.existsSync(AUTOSAVE()) ? readProject(AUTOSAVE(), false) : null; } catch { return null; } });
+ipcMain.handle('autosave-clear', () => { try { fs.rmSync(AUTOSAVE(), { force: true }); } catch {} });
+const menuCmd = (cmd, extra) => () => { if (win) win.webContents.send('menu', { cmd, ...extra }); };
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -355,10 +425,11 @@ function createWindow() {
   // The editor warns before closing with unsaved work; show a real dialog for it.
   win.webContents.on('will-prevent-unload', e => {
     const choice = dialog.showMessageBoxSync(win, {
-      type: 'question', buttons: ['Close anyway', 'Keep editing'], defaultId: 1, cancelId: 1,
-      title: 'Close 22-clips?', message: 'Close 22-clips?', detail: 'Your current edit is not saved. Export it first if you want to keep it.'
+      type: 'question', buttons: ['Save', "Don't save", 'Cancel'], defaultId: 0, cancelId: 2,
+      title: '22-clips', message: 'Save your project before closing?', detail: "Your changes will be lost if you don't save them."
     });
-    if (choice === 0) e.preventDefault();
+    if (choice === 0) win.webContents.send('menu', { cmd: 'save-close' });
+    if (choice === 1) { try { fs.rmSync(AUTOSAVE(), { force: true }); } catch {} e.preventDefault(); }
   });
 
   // Never navigate away from the editor; open web links in the normal browser.
@@ -366,8 +437,16 @@ function createWindow() {
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) { e.preventDefault(); } });
 }
 
-const menu = Menu.buildFromTemplate([
+const buildMenu = () => Menu.buildFromTemplate([
   { label: 'File', submenu: [
+    { label: 'New project', accelerator: 'CmdOrCtrl+N', click: menuCmd('new') },
+    { label: 'Open project…', accelerator: 'CmdOrCtrl+O', click: menuCmd('open') },
+    { label: 'Open recent', submenu: recent().length ? recent().map(p => ({ label: path.basename(p, '.22clips') + '   ' + path.dirname(p), click: menuCmd('open', { path: p }) }))
+        : [{ label: 'No recent projects', enabled: false }] },
+    { type: 'separator' },
+    { label: 'Save project', accelerator: 'CmdOrCtrl+S', click: menuCmd('save') },
+    { label: 'Save project as…', accelerator: 'CmdOrCtrl+Shift+S', click: menuCmd('save-as') },
+    { type: 'separator' },
     { label: 'Open exports folder', click: () => { const d = path.join(app.getPath('downloads'), '22-clips'); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); } },
     { type: 'separator' }, { role: 'quit', label: 'Exit' } ] },
   { label: 'View', submenu: [ { role: 'reload' }, { role: 'togglefullscreen' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'toggleDevTools' } ] },
@@ -376,5 +455,5 @@ const menu = Menu.buildFromTemplate([
 
 app.setAppUserModelId('com.twentytwoclips.editor');
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-app.whenReady().then(() => { protocol.handle('clips', serveConverted); cleanCache(); Menu.setApplicationMenu(menu); createWindow(); updater.init(() => win); });
+app.whenReady().then(() => { protocol.handle('clips', serveConverted); cleanCache(); Menu.setApplicationMenu(buildMenu()); createWindow(); updater.init(() => win); });
 app.on('window-all-closed', () => app.quit());
