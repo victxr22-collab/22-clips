@@ -44,6 +44,10 @@ h3{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute
 #cambox .win{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(1000px,94vw);display:grid;grid-template-columns:1fr 190px;gap:16px}
 #cb-cv{width:100%;background:#000;cursor:crosshair;border-radius:6px}
 #cb-out{width:100%;background:#000;border-radius:6px}
+#silence{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:95;display:flex;align-items:center;justify-content:center}
+#silence[hidden]{display:none}
+#silence .win{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(940px,94vw)}
+#sl-cv{width:100%;height:70px;background:#0a0b0d;border-radius:6px;display:block}
 #cambox .tpl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 #cambox .tpl button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;font-size:11.5px;line-height:1.2}
 #cambox .tpl button.on{border-color:var(--accent,#5b8cff);background:rgba(91,140,255,.15)}
@@ -242,6 +246,7 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
       <span class="sep"></span>
       <button id="btn-split" title="Split at playhead (S)">✂ Split</button>
       <button id="btn-del" class="danger" title="Delete selected (Del)">🗑 Delete</button>
+      <button id="btn-sil" title="Cut out the pauses and dead air (jump cuts)">🔇 Remove silences</button>
       <span class="sep"></span>
       <button id="btn-text" title="Add a title at the playhead">T Add text</button>
       <select id="add-track" title="Add another track">
@@ -300,6 +305,22 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
   </div>
 </div>
 
+<div id="silence" hidden>
+  <div class="win">
+    <b style="font-size:15px">🔇 Remove silences</b>
+    <p class="muted" style="margin:4px 0 10px">Cuts out pauses and dead air for a faster, jump-cut edit. Works best on talking (podcasts, commentary, vlogs). Text, overlays and music move along with the cuts. Undo brings everything back.</p>
+    <canvas id="sl-cv" width="900" height="70"></canvas>
+    <div id="sl-sum" style="margin:6px 0 10px;font-weight:600"></div>
+    <div class="row">
+      <label class="f"><span>What counts as silence <small class="muted">only real silence ↔ quiet talking too</small></span><input type="range" id="sl-sens" min="0" max="1" step="0.01" value="0.35"></label>
+    </div>
+    <div class="row">
+      <label class="f"><span>Shortest pause to cut <output id="sl-gap-o"></output></span><input type="range" id="sl-gap" min="0.2" max="2" step="0.05" value="0.5"></label>
+      <label class="f"><span>Keep around words <output id="sl-pad-o"></output></span><input type="range" id="sl-pad" min="0" max="0.5" step="0.01" value="0.12"></label>
+    </div>
+    <div class="btns" style="margin-top:6px"><button id="sl-cancel">Cancel</button><button id="sl-ok" class="primary">Remove silences</button></div>
+  </div>
+</div>
 <div id="cambox" hidden>
   <div class="win">
     <div>
@@ -1348,6 +1369,109 @@ async function liveExport(name, title) {
   play();
   return done;
 }
+/* ---------------- remove silences (jump cuts) ---------------- */
+const SL = { plan: null };
+// Loudness level that counts as sound in this video, from its quiet and loud parts. sens 0 = only near-silence, 1 = quiet talking too.
+function silenceLevel(m, sens) {
+  if (m._lvl == null) {
+    // pure digital silence (exported gaps, muted parts) would hide the real room/mic noise level, so it's left out
+    const db = m.feat.db; let a = []; for (let i = 0; i < db.length; i += 7) if (db[i] > -85) a.push(db[i]);
+    if (a.length < 50) { a = []; for (let i = 0; i < db.length; i += 7) a.push(db[i]); }
+    a.sort((x, y) => x - y);
+    m._lvl = { floor: a[Math.floor(a.length * 0.08)] ?? -90, loud: a[Math.floor(a.length * 0.92)] ?? -20 };
+  }
+  const { floor, loud } = m._lvl, spread = Math.max(6, loud - floor);
+  return floor + spread * (0.12 + 0.55 * sens);
+}
+// The parts of [a, b) (seconds in the video) with sound, after joining short pauses and keeping a bit around words.
+function soundRanges(m, a, b, thr, gap, pad) {
+  const F = m.feat, f0 = Math.max(0, Math.floor(a * 100)), f1 = Math.min(F.n, Math.ceil(b * 100)), runs = [];
+  let st = -1;
+  for (let f = f0; f <= f1; f++) {
+    const loud = f < f1 && Math.max(F.db[f], F.db[f + 1] ?? -200, F.db[f - 1] ?? -200) > thr;
+    if (loud && st < 0) st = f; else if (!loud && st >= 0) { if (f - st >= 4) runs.push([st / 100, f / 100]); st = -1; }
+  }
+  const out = [];
+  for (const [s0, e0] of runs) {
+    const s1 = Math.max(a, s0 - pad), e1 = Math.min(b, e0 + pad), L = out[out.length - 1];
+    if (L && s1 - L[1] < gap) L[1] = Math.max(L[1], e1); else out.push([s1, e1]);
+  }
+  if (out.length && out[0][0] - a < gap) out[0][0] = a;                 // don't leave a sliver at the very start/end
+  if (out.length && b - out[out.length - 1][1] < gap) out[out.length - 1][1] = b;
+  // line the cuts up with video frames so the picture and sound stay exactly in step
+  const snap = v => v - a < 1 / 30 ? a : b - v < 1 / 30 ? b : Math.round(v * 30) / 30;
+  return out.map(([x, y]) => [snap(x), snap(y)]).filter(([x, y]) => y - x >= 0.1);
+}
+function silencePlan() {
+  const sens = +$('#sl-sens').value, gap = +$('#sl-gap').value, pad = +$('#sl-pad').value;
+  layout();
+  const clips = [], removed = []; let before = 0, after = 0, cuts = 0;
+  for (const c of S.clips) {
+    const m = mediaById(c.mediaId), d = c.out - c.in; before += d;
+    if (!m || m.type === 'image' || !m.feat) { clips.push({ ...c }); after += d; continue; }
+    const R = soundRanges(m, c.in, c.out, silenceLevel(m, sens), gap, pad);
+    let t = c.in;
+    for (const [x, y] of R) { if (x > t + 0.02) { removed.push([c.start + t - c.in, c.start + x - c.in]); cuts++; } t = y; }
+    if (c.out > t + 0.02) { removed.push([c.start + t - c.in, c.start + d]); cuts++; }
+    R.forEach(([x, y], j) => { clips.push({ ...c, id: j ? uid() : c.id, in: x, out: y, fadeIn: j ? 0 : (x === c.in ? c.fadeIn : 0), fadeOut: j === R.length - 1 && y === c.out ? c.fadeOut : 0 }); after += y - x; });
+  }
+  return { clips, removed, before, after, cuts };
+}
+function drawSilence() {
+  const P = SL.plan = silencePlan(), cvs = $('#sl-cv'), x = cvs.getContext('2d'), W = cvs.width, H = cvs.height, T = P.before || 1;
+  x.fillStyle = '#0a0b0d'; x.fillRect(0, 0, W, H);
+  // sound level of the edit, then the parts that would go
+  layout();
+  for (const c of S.clips) {
+    const m = mediaById(c.mediaId); if (!m || !m.feat) continue;
+    const thr = silenceLevel(m, +$('#sl-sens').value);
+    for (let px = Math.floor(c.start / T * W); px < (c.start + c.out - c.in) / T * W; px++) {
+      const t0 = c.in + (px / W * T - c.start), f = Math.floor(t0 * 100), span = Math.max(1, Math.round(T / W * 100));
+      let mx = -120; for (let i = f; i < f + span && i < m.feat.n; i++) mx = Math.max(mx, m.feat.db[i]);
+      const h = clamp((mx - m._lvl.floor + 6) / (m._lvl.loud - m._lvl.floor + 12), 0.03, 1) * (H - 8);
+      x.fillStyle = mx > thr ? '#5b8cff' : '#3a3f4b'; x.fillRect(px, H - 4 - h, 1, h);
+    }
+  }
+  x.fillStyle = 'rgba(255,80,80,.35)'; for (const [a, b] of P.removed) x.fillRect(a / T * W, 0, Math.max(1, (b - a) / T * W), H);
+  const cut = P.before - P.after, secs = v => v < 60 ? v.toFixed(1) + ' s' : fmt(v).replace(/\.\d$/, '');
+  $('#sl-sum').textContent = P.cuts || cut > 0.05 ? `Removes ${secs(cut)} of ${secs(P.before)} (${Math.round(cut / P.before * 100)}%) · ${P.cuts} cut${P.cuts === 1 ? '' : 's'} · new length ${secs(P.after)}` : 'No pauses found with these settings.';
+  $('#sl-gap-o').textContent = (+$('#sl-gap').value).toFixed(2) + ' s'; $('#sl-pad-o').textContent = (+$('#sl-pad').value).toFixed(2) + ' s';
+}
+// Old timeline time -> new, after the removed stretches are taken out (things inside a removed stretch go to where it was).
+function rippleMap(removed) {
+  return t => { let sh = 0; for (const [a, b] of removed) { if (t >= b) sh += b - a; else if (t > a) { sh += t - a; break; } else break; } return t - sh; };
+}
+function applySilence() {
+  const P = SL.plan; if (!P || !P.removed.length) return;
+  pushHist();
+  const map = rippleMap(P.removed), oldEnd = P.before, newEnd = P.after;
+  const endsAtEnd = (s, d) => s + d >= oldEnd - 0.05;
+  for (const x of S.texts) { const ns = map(x.start); x.dur = Math.max(0.3, endsAtEnd(x.start, x.dur) ? newEnd - ns : Math.min(x.dur, newEnd - ns)); x.start = ns; }   // titles keep their length
+  for (const o of [...S.overlays, ...S.audios]) {
+    const d = o.out - o.in, wasEnd = endsAtEnd(o.start, d), ns = map(o.start);
+    if (wasEnd && o.start + d <= oldEnd + 0.05) o.out = o.in + Math.max(0.3, newEnd - ns);   // logos, frames, music that ran to the end still do
+    o.start = ns;
+  }
+  S.clips = P.clips; S.sel = null; seek(map(S.time)); renderAll();
+  const cut = P.before - P.after;
+  toast(`Removed ${P.cuts} pause${P.cuts === 1 ? '' : 's'} (${cut < 60 ? cut.toFixed(1) + ' s' : fmt(cut)}). Ctrl+Z brings them back.`, 6000);
+}
+$('#btn-sil').onclick = async () => {
+  const vids = [...new Set(S.clips.map(c => mediaById(c.mediaId)).filter(m => m && m.type !== 'image'))];
+  if (!vids.length) return toast('Put a video with talking on the timeline first');
+  pause();
+  for (const m of vids) if (!m.feat) {
+    busy('Listening for pauses', `Reading the sound of ${m.name}…`, 0);
+    try { await ensureFeatures(m, f => busy(null, `Reading the sound of ${m.name}… ${Math.round(f * 100)}%`, f)); }
+    catch (e) { busyEnd(); return toast(e.message, 7000); }
+    busyEnd();
+  }
+  $('#silence').hidden = false; drawSilence();
+};
+for (const id of ['sl-sens', 'sl-gap', 'sl-pad']) $('#' + id).oninput = drawSilence;
+$('#sl-cancel').onclick = () => { $('#silence').hidden = true; };
+$('#sl-ok').onclick = () => { $('#silence').hidden = true; applySilence(); };
+
 /* ---------------- vertical layout editor ---------------- */
 // Templates: facecam + whole gameplay, facecam + gameplay filling, full screen gameplay, full screen camera.
 // The box and settings are kept per video (m.cam) and remembered for the next videos; the layout itself is per clip.
@@ -1547,28 +1671,42 @@ async function fastExport(name, title, tgt = { W: cv1.width, H: cv1.height, fk: 
   const inputs = [], g = [], extraA = [];
   const add = inp => inputs.push(inp) - 1;
   // main video track, back to back
+  // Back-to-back pieces of the same video (jump cuts, removed silences) are read in one pass and the kept
+  // parts picked out, instead of opening the video once per piece.
+  const groups = [];
+  for (const c of S.clips) {
+    const m = mediaById(c.mediaId); if (!m || c.out - c.in <= 0) continue;
+    const G = groups[groups.length - 1], last = G && G[G.length - 1], fit = fitFor(c, tgt.fk);
+    if (last && last.mediaId === c.mediaId && m.type === 'video' && fit !== 'face' && fitFor(last, tgt.fk) === fit && last.volume === c.volume &&
+        !(last.fadeOut > 0) && !(c.fadeIn > 0) && c.in >= last.out - 1e-6 && c.in - last.out < 30) G.push(c);
+    else groups.push([c]);
+  }
   const segs = [];
-  for (const [i, c] of S.clips.entries()) {
-    const m = mediaById(c.mediaId), d = c.out - c.in; if (!m || d <= 0) continue;
-    const p = await mediaPath(m), img = m.type === 'image';
-    const k = add(img ? { path: p, image: true, t: d } : { path: p, ss: c.in, t: d }), fit = fitFor(c, tgt.fk);
+  for (const [i, G] of groups.entries()) {
+    const c = G[0], cl = G[G.length - 1], m = mediaById(c.mediaId), d = G.reduce((a, x) => a + x.out - x.in, 0);
+    const p = await mediaPath(m), img = m.type === 'image', span = cl.out - c.in, many = G.length > 1;
+    const k = add(img ? { path: p, image: true, t: d } : { path: p, ss: c.in, t: span }), fit = fitFor(c, tgt.fk);
+    const hf = 0.5 / FPS, rel = x => x - c.in;
+    const pick = many ? `,select='${G.map(x => `gte(t,${r3(rel(x.in) - hf)})*lt(t,${r3(rel(x.out) - hf)})`).join('+')}',setpts=N/${FPS}/TB` : '';
+    const apick = many ? `aselect='${G.map(x => `gte(t,${r3(rel(x.in))})*lt(t,${r3(rel(x.out))})`).join('+')}',asetpts=N/SR/TB,` : '';
+    const fadeOut = cl.fadeOut;
     let vf, src = `[${k}:v]`;
     if (isLayout(fit) && !img) {   // facecam + gameplay, or the camera full screen: pieces of the picture laid on a black frame
       const parts = layoutParts(m, W, H, fit), n = parts.length, tag = `ly${i}`;
       const cr = b => `crop=w=iw*${b.w.toFixed(5)}:h=ih*${b.h.toFixed(5)}:x=iw*${b.x.toFixed(5)}:y=ih*${b.y.toFixed(5)}`;
-      g.push(`[${k}:v]fps=${FPS}${n > 1 ? `,split=${n}` + parts.map((_, j) => `[${tag}s${j}]`).join('') : `[${tag}s0]`}`,
+      g.push(`[${k}:v]fps=${FPS}${pick}${n > 1 ? `,split=${n}` + parts.map((_, j) => `[${tag}s${j}]`).join('') : `[${tag}s0]`}`,
         `color=c=black:s=${W}x${H}:r=${FPS}:d=${r3(d)}[${tag}b0]`);
       parts.forEach((p, j) => {
         g.push(`[${tag}s${j}]${cr(p.src)},scale=${ev(p.dst.w)}:${ev(p.dst.h)},setsar=1` + (p.blur ? `,boxblur=luma_radius=${Math.round(W / 40)}:luma_power=2,eq=brightness=-0.15` : '') + `[${tag}p${j}]`,
           `[${tag}b${j}][${tag}p${j}]overlay=x=${p.dst.x}:y=${p.dst.y}:shortest=1[${tag}b${j + 1}]`);
       });
       src = `[${tag}b${n}]`; vf = `setsar=1,format=yuv420p,trim=duration=${r3(d)},setpts=PTS-STARTPTS`;
-    } else vf = (img ? '' : `fps=${FPS},`) + fitFilter(isLayout(fit) ? 'cover' : fit, W, H, fit === 'face' && !img ? faceExpr(m, c, W) : null) +
+    } else vf = (img ? '' : `fps=${FPS}${pick},`) + fitFilter(isLayout(fit) ? 'cover' : fit, W, H, fit === 'face' && !img ? faceExpr(m, c, W) : null) +
       `,setsar=1,format=yuv420p,trim=duration=${r3(d)},setpts=PTS-STARTPTS`;
     if (c.fadeIn > 0) vf += `,fade=t=in:st=0:d=${r3(c.fadeIn)}`;
-    if (c.fadeOut > 0) vf += `,fade=t=out:st=${r3(Math.max(0, d - c.fadeOut))}:d=${r3(c.fadeOut)}`;
+    if (fadeOut > 0) vf += `,fade=t=out:st=${r3(Math.max(0, d - fadeOut))}:d=${r3(fadeOut)}`;
     g.push(`${src}${vf}[v${i}]`);
-    g.push(!img && m._hasAudio ? `[${k}:a]${afx(c.volume, c.fadeIn, c.fadeOut, d)}[a${i}]` : `anullsrc=r=48000:cl=stereo,atrim=duration=${r3(d)}[a${i}]`);
+    g.push(!img && m._hasAudio ? `[${k}:a]${apick}${afx(c.volume, c.fadeIn, fadeOut, d)}[a${i}]` : `anullsrc=r=48000:cl=stereo,atrim=duration=${r3(d)}[a${i}]`);
     segs.push(i);
   }
   if (segs.length) {
