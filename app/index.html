@@ -350,6 +350,22 @@ header label.muted{font-weight:700;font-size:13px}
 .card .txt{font-size:13px}
 .card .tag{font-size:12px}
 .nudge{font-size:12px}
+#ask{position:fixed;inset:0;z-index:310;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
+#ask[hidden]{display:none}
+#ask .win{background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:18px;width:min(380px,92vw);display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 80px rgba(0,0,0,.7)}
+#ask .btns{justify-content:flex-end;margin:0}
+/* sound slots */
+.sx .sxm{left:2px;right:auto;opacity:0}
+.sx:hover .sxm{opacity:1;background:var(--panel3);border-color:var(--line2);color:var(--text)}
+.sx:hover .sxm:hover{background:var(--accent);color:#fff}
+.sx.own{box-shadow:inset 0 0 0 1px rgba(255,92,168,.45)}
+.sx.empty,.sx.newslot{border-style:dashed;color:var(--mute);background:transparent}
+.sx.empty:hover,.sx.newslot:hover,.sx.over{border-color:var(--accent);color:var(--text);background:rgba(123,107,255,.08)}
+#sxmenu{position:fixed;z-index:300;min-width:230px;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:6px;box-shadow:0 14px 50px rgba(0,0,0,.7);display:flex;flex-direction:column;gap:2px}
+#sxmenu[hidden]{display:none}
+#sxmenu b{padding:6px 10px 4px;font-size:12.5px;color:var(--mute)}
+#sxmenu button{justify-content:flex-start;background:transparent;border-color:transparent;font-size:13.5px}
+#sxmenu button:hover{background:var(--panel3)}
 /* media grid */
 #binlist{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #binlist>p{grid-column:1/-1}
@@ -440,6 +456,7 @@ header label.muted{font-weight:700;font-size:13px}
       <div class="bk-head"><h3>Sounds</h3><div id="snd-tabs" class="seg"><button data-tab="fx">Effects</button><button data-tab="music">My music</button></div></div>
       <div id="sndlist"></div>
       </div>
+      <input type="file" id="slot-file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.opus" hidden>
       <input type="file" id="bk-file" multiple accept="image/*,video/*,audio/*,.png,.webp,.gif,.mp4,.mov,.webm,.mp3,.wav,.m4a" hidden>
     </aside>
     <section id="viewer">
@@ -504,6 +521,8 @@ header label.muted{font-weight:700;font-size:13px}
 <div id="pool"></div>
 <div id="dropmask"></div>
 <div id="toast"></div>
+<div id="sxmenu" hidden></div>
+<div id="ask" hidden><form class="win"><b id="ask-t"></b><input type="text" id="ask-v" maxlength="40"><div class="btns"><button type="button" id="ask-no">Cancel</button><button type="submit" class="primary">Save</button></div></form></div>
 <div id="overlay" hidden>
   <div class="box">
     <h2 id="exp-title" style="margin:0">Exporting…</h2>
@@ -2959,7 +2978,7 @@ async function bkAdd(files) {
   renderBK(); renderACBrand(); renderSounds();
 }
 function renderBK() {
-  const el = $('#bklist'), items = BK.items.filter(it => it.role !== 'music');
+  const el = $('#bklist'), items = BK.items.filter(it => it.role !== 'music' && it.role !== 'slot');
   if (!items.length) { el.innerHTML = '<p class="muted" style="font-size:12px">Nothing yet. Click <b>＋ Add</b> to save your logo (PNG with a transparent background works best), vertical frame, intro or outro.</p>'; return; }
   el.innerHTML = items.map(it => `
     <div class="bk">
@@ -3171,22 +3190,106 @@ async function sfxMedia(id) {
   if (!m) throw new Error("Couldn't make the " + s.name + ' sound');
   m.sfx = id; return m;
 }
-async function sfxAdd(id) {
-  try {
-    const m = await sfxMedia(id); pushHist();
-    const a = { id: uid(), mediaId: m.id, track: freeTrack('audio', S.time, m.duration), start: S.time, in: 0, out: m.duration, volume: 1, fadeIn: 0, fadeOut: 0 };
-    S.tracks.audio = Math.max(S.tracks.audio, a.track + 1);
-    S.audios.push(a); S.sel = { kind: 'audio', id: a.id }; renderAll(); toast(`Added ${SFX.find(x => x.id === id).name} at ${fmt(S.time)}`);
-  } catch (e) { toast(e.message, 5000); }
+async function sfxAdd(id) { try { await placeSound(await sfxMedia(id), SFX.find(x => x.id === id).name); } catch (e) { toast(e.message, 5000); } }
+// Puts a sound on a free music/sound track at the playhead.
+async function placeSound(m, name) {
+  pushHist();
+  const a = { id: uid(), mediaId: m.id, track: freeTrack('audio', S.time, m.duration), start: S.time, in: 0, out: m.duration, volume: 1, fadeIn: 0, fadeOut: 0 };
+  S.tracks.audio = Math.max(S.tracks.audio, a.track + 1);
+  S.audios.push(a); S.sel = { kind: 'audio', id: a.id }; renderAll(); toast(`Added ${name} at ${fmt(S.time)}`);
 }
 // Library panel: effects, and your own music saved in 22-clips.
+// Asks for a short name (Electron has no prompt()). Resolves to the text, or null if cancelled.
+function askText(title, value = '') {
+  return new Promise(res => {
+    const box = $('#ask'), f = box.querySelector('form'), v = $('#ask-v');
+    $('#ask-t').textContent = title; v.value = value; box.hidden = false; v.focus(); v.select();
+    const done = r => { box.hidden = true; f.onsubmit = $('#ask-no').onclick = box.onkeydown = null; res(r); };
+    f.onsubmit = e => { e.preventDefault(); done(v.value.trim() || null); };
+    $('#ask-no').onclick = () => done(null);
+    box.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
+  });
+}
+/* Sound slots: each tile can keep the 22-clips sound, get your own sound instead, be renamed or removed. */
+const SLOTKEY = '22clips-sfx-slots';
+const defaultSlots = () => SFX.map(s => ({ k: s.id, name: s.name, icon: s.icon, sfx: s.id, bk: null }));
+function sfxSlots() { try { const L = JSON.parse(localStorage.getItem(SLOTKEY) || 'null'); if (Array.isArray(L)) return L; } catch (e) {} return defaultSlots(); }
+const saveSlots = L => localStorage.setItem(SLOTKEY, JSON.stringify(L));
+const slotItem = sl => sl.bk ? BK.items.find(x => x.id === sl.bk) : null;
+const slotEmpty = sl => !slotItem(sl) && !sl.sfx;
+const OWNBUF = {};
+async function slotPreview(sl) {
+  const it = slotItem(sl);
+  if (!it) return sl.sfx ? sfxPreview(sl.sfx) : null;
+  sfxCtx = sfxCtx || new AudioContext(); if (sfxNow) try { sfxNow.stop(); } catch (e) {}
+  try { OWNBUF[it.id] = OWNBUF[it.id] || await sfxCtx.decodeAudioData(await it.blob.arrayBuffer()); }
+  catch (e) { return toast(`Can't play ${it.name} here, but it can still be added to the timeline`, 5000); }
+  const src = sfxCtx.createBufferSource(); src.buffer = OWNBUF[it.id]; src.connect(sfxCtx.destination); src.start(); sfxNow = src;
+}
+async function slotAdd(sl) {
+  const it = slotItem(sl);
+  if (!it) return sl.sfx ? sfxAdd(sl.sfx) : slotPick(sl.k);
+  try { await placeSound(await brandMedia(it), sl.name); } catch (e) { toast(e.message, 5000); }
+}
+let slotTarget = null;
+function slotPick(k) { slotTarget = k; $('#slot-file').value = ''; $('#slot-file').click(); }
+// Saves the picked file into the slot (kept inside 22-clips like the brand kit).
+async function slotSetFile(k, f) {
+  if (kindOf(f) !== 'audio' && kindOf(f) !== 'video') return toast(`${f.name} is not a sound file`, 5000);
+  if (f.size > 80e6) return toast(`${f.name} is too big for a sound slot (keep sound effects short)`, 6000);
+  const L = sfxSlots(), sl = L.find(x => x.k === k); if (!sl) return;
+  const it = { id: uid() + Date.now().toString(36), name: f.name, type: f.type || 'audio/*', kind: 'audio', role: 'slot', blob: f, thumb: '', added: Date.now() };
+  try { await bkTx('readwrite', st => st.put(it)); BK.items.push(it); } catch (e) { return toast("Couldn't save " + f.name + ': ' + e.message, 6000); }
+  if (sl.bk) await slotDropFile(sl.bk);
+  sl.bk = it.id; sl.name = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 22) || 'My sound'; sl.icon = '🎵';
+  saveSlots(L); renderSounds(); toast(`“${sl.name}” is in the slot. Click it to listen.`);
+}
+async function slotDropFile(id) {
+  if (S.media.some(m => m.brandId === id)) return;   // still used in this edit: keep it until next time
+  try { await bkTx('readwrite', st => st.delete(id)); } catch (e) {}
+  BK.items = BK.items.filter(x => x.id !== id);
+}
+function slotMenu(k, x, y) {
+  const sl = sfxSlots().find(z => z.k === k); if (!sl) return;
+  const own = !!slotItem(sl), b = SFX.find(z => z.id === sl.sfx);
+  const items = [['replace', own ? '🎵 Replace with another sound…' : '🎵 Use my own sound…'], ['rename', '✎ Rename'],
+    ...(own && b ? [['reset', `↺ Back to the 22-clips “${b.name}”`]] : []), ['remove', '✕ Remove this slot']];
+  const m = $('#sxmenu');
+  m.innerHTML = `<b>${esc(sl.name)}</b>` + items.map(([a, l]) => `<button data-sxa="${a}" data-k="${k}" class="${a === 'remove' ? 'danger' : ''}">${l}</button>`).join('');
+  m.hidden = false;
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.min(x, innerWidth - r.width - 8) + 'px'; m.style.top = Math.min(y, innerHeight - r.height - 8) + 'px';
+}
+document.addEventListener('mousedown', e => { if (!$('#sxmenu').hidden && !e.target.closest('#sxmenu')) $('#sxmenu').hidden = true; });
+addEventListener('keydown', e => { if (e.key === 'Escape') $('#sxmenu').hidden = true; });
+$('#sxmenu').addEventListener('click', async e => {
+  const b = e.target.closest('[data-sxa]'); if (!b) return;
+  $('#sxmenu').hidden = true;
+  const L = sfxSlots(), i = L.findIndex(z => z.k === b.dataset.k), sl = L[i]; if (!sl) return;
+  const a = b.dataset.sxa;
+  if (a === 'replace') return slotPick(sl.k);
+  if (a === 'rename') { const n = await askText('Name for this sound', sl.name); if (n && n.trim()) { sl.name = n.trim().slice(0, 22); saveSlots(L); renderSounds(); } return; }
+  if (a === 'reset') { const d = SFX.find(z => z.id === sl.sfx); if (sl.bk) await slotDropFile(sl.bk); Object.assign(sl, { bk: null, name: d.name, icon: d.icon }); }
+  if (a === 'remove') { if (!confirm(`Remove the “${sl.name}” slot?` + (sl.sfx ? '\n\nYou can bring the 22-clips sounds back any time with “Restore 22-clips sounds”.' : ''))) return; if (sl.bk) await slotDropFile(sl.bk); L.splice(i, 1); }
+  saveSlots(L); renderSounds();
+});
+function slotsRestore() {
+  const L = sfxSlots(), have = new Set(L.map(z => z.sfx).filter(Boolean)), miss = defaultSlots().filter(z => !have.has(z.sfx));
+  if (!miss.length) return toast('All the 22-clips sounds are already there');
+  saveSlots([...L, ...miss]); renderSounds(); toast(`Brought back ${miss.length} sound${miss.length > 1 ? 's' : ''}`);
+}
 let sndTab = localStorage.getItem('22clips-snd-tab') || 'fx';
 function renderSounds() {
   document.querySelectorAll('#snd-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === sndTab));
   const el = $('#sndlist');
   if (sndTab === 'fx') {
-    el.innerHTML = `<div class="sfx">${SFX.map(s => `<div class="sx" data-sfx="${s.id}" title="Click to listen"><span class="ic">${s.icon}</span><span class="nm">${s.name}</span><button data-sfxadd="${s.id}" title="Add at the playhead">＋</button></div>`).join('')}</div>
-      <p class="muted" style="font-size:12.5px;margin:6px 0 0">Click a sound to hear it, ＋ to drop it at the playhead. Made by 22-clips, free to use in anything you post.</p>`;
+    const L = sfxSlots();
+    el.innerHTML = `<div class="sfx">${L.map(sl => slotEmpty(sl)
+        ? `<div class="sx empty" data-slot="${sl.k}" title="Empty slot: click to add your own sound"><span class="ic">＋</span><span class="nm">${esc(sl.name)}</span><button class="sxm" data-sxmenu="${sl.k}" title="Options">⋯</button></div>`
+        : `<div class="sx${slotItem(sl) ? ' own' : ''}" data-slot="${sl.k}" title="Click to listen · right-click to replace, rename or remove"><span class="ic">${sl.icon}</span><span class="nm">${esc(sl.name)}</span><button class="sxm" data-sxmenu="${sl.k}" title="Replace, rename or remove">⋯</button><button data-slotadd="${sl.k}" title="Add at the playhead">＋</button></div>`).join('')}
+      <div class="sx newslot" data-newslot="1" title="Add a slot for your own sound"><span class="ic">＋</span><span class="nm">New slot</span></div></div>
+      <p class="muted" style="font-size:12.5px;margin:6px 0 0">Click a sound to hear it, ＋ to drop it at the playhead, ⋯ or right-click to put your own sound in the slot. 22-clips sounds are free to use in anything you post.</p>
+      ${L.filter(z => z.sfx).length < SFX.length ? `<button id="slots-restore" style="margin-top:6px;font-size:12.5px">↺ Restore 22-clips sounds</button>` : ''}`;
   } else {
     const L = BK.items.filter(it => it.role === 'music');
     el.innerHTML = (L.length ? L.map(it => `<div class="bk"><div class="th">♪</div><div class="info"><b title="${esc(it.name)}">${esc(it.name)}</b></div>
@@ -3195,10 +3298,20 @@ function renderSounds() {
       `<button id="mus-add" style="margin-top:6px">＋ Add my music</button>`;
   }
 }
+$('#sndlist').addEventListener('contextmenu', e => { const p = e.target.closest('[data-slot]'); if (p) { e.preventDefault(); slotMenu(p.dataset.slot, e.clientX, e.clientY); } });
+$('#slot-file').addEventListener('change', e => { const f = e.target.files[0]; if (f && slotTarget) slotSetFile(slotTarget, f); });
+// dropping a sound file straight onto a tile puts it in that slot
+$('#sndlist').addEventListener('dragover', e => { const p = e.target.closest('[data-slot]'); if (p && e.dataTransfer.types.includes('Files')) { e.preventDefault(); e.stopPropagation(); p.classList.add('over'); } });
+$('#sndlist').addEventListener('dragleave', e => { const p = e.target.closest('[data-slot]'); if (p) p.classList.remove('over'); });
+$('#sndlist').addEventListener('drop', e => { const p = e.target.closest('[data-slot]'); if (!p || !e.dataTransfer.files.length) return; e.preventDefault(); e.stopPropagation(); p.classList.remove('over'); slotSetFile(p.dataset.slot, e.dataTransfer.files[0]); });
 $('#snd-tabs').addEventListener('click', e => { const t = e.target.dataset.tab; if (t) { sndTab = t; localStorage.setItem('22clips-snd-tab', t); renderSounds(); } });
 $('#sndlist').addEventListener('click', async e => {
-  const add = e.target.closest('[data-sfxadd]'); if (add) return sfxAdd(add.dataset.sfxadd);
-  const p = e.target.closest('[data-sfx]'); if (p) { p.classList.add('play'); setTimeout(() => p.classList.remove('play'), 400); return sfxPreview(p.dataset.sfx); }
+  const mn = e.target.closest('[data-sxmenu]'); if (mn) { const r = mn.getBoundingClientRect(); return slotMenu(mn.dataset.sxmenu, r.left, r.bottom + 4); }
+  const add = e.target.closest('[data-slotadd]'); if (add) return slotAdd(sfxSlots().find(z => z.k === add.dataset.slotadd));
+  if (e.target.closest('[data-newslot]')) { const L = sfxSlots(), k = 'own-' + uid(); L.push({ k, name: 'My sound', icon: '🎵', sfx: null, bk: null }); saveSlots(L); renderSounds(); return slotPick(k); }
+  if (e.target.id === 'slots-restore') return slotsRestore();
+  const p = e.target.closest('[data-slot]');
+  if (p) { const sl = sfxSlots().find(z => z.k === p.dataset.slot); if (slotEmpty(sl)) return slotPick(sl.k); p.classList.add('play'); setTimeout(() => p.classList.remove('play'), 400); return slotPreview(sl); }
   if (e.target.id === 'mus-add') { BK.nextRole = 'music'; $('#bk-file').accept = 'audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac'; $('#bk-file').click(); }
   const u = e.target.dataset.bkuse, d = e.target.dataset.bkdel;
   if (u) useBrand(BK.items.find(x => x.id === u));
@@ -3274,7 +3387,7 @@ function captureStyle(name) {
   const mm = main && mediaById(main.mediaId), brand = [];
   S.clips.forEach((c, i) => { const m = mediaById(c.mediaId); if (m && m.brandId) brand.push({ bk: m.brandId, role: i === 0 && S.clips.length > 1 ? 'intro' : 'outro' }); });
   for (const o of S.overlays) { const m = mediaById(o.mediaId); if (m && m.brandId) brand.push({ bk: m.brandId, role: 'overlay', set: { size: o.size, corner: o.corner, scale: o.scale, opacity: o.opacity ?? 1, fit: o.fit, volume: o.volume }, whole: o.start < 0.05 && o.start + o.out - o.in >= total() - 0.1 }); }
-  for (const a of S.audios) { const m = mediaById(a.mediaId); if (m && m.brandId) brand.push({ bk: m.brandId, role: 'audio', set: { volume: a.volume, duck: !!a.duck, duckTo: a.duckTo ?? 0.3, fadeIn: a.fadeIn, fadeOut: a.fadeOut } }); }
+  for (const a of S.audios) { const m = mediaById(a.mediaId), bi = m && m.brandId && BK.items.find(x => x.id === m.brandId); if (m && m.brandId && !(bi && bi.role === 'slot')) brand.push({ bk: m.brandId, role: 'audio', set: { volume: a.volume, duck: !!a.duck, duckTo: a.duckTo ?? 0.3, fadeIn: a.fadeIn, fadeOut: a.fadeOut } }); }
   const { on, ...cap } = S.cap;
   return { id: uid(), name: name || 'My style', fmt: S.fmt, fit: main ? main.fit : 'contain', vfit: main ? fitFor(main, 'v') : 'cover',
     cam: mm && mm.cam ? { ...mm.cam } : null, cap: { ...cap, on: !!on }, mix: { ...S.mix }, brand };
@@ -3349,7 +3462,7 @@ $('#st-list').addEventListener('click', async e => {
     if (!S.clips.length) return toast('Add a video to the timeline first');
     $('#styles').hidden = true; await applyStyle(L[i]);
   } else if (b.dataset.stren) {
-    const n = prompt('New name', L[i].name); if (n && n.trim()) { L[i].name = n.trim().slice(0, 40); stSave(L); renderStyles(); }
+    const n = await askText('New name for this style', L[i].name); if (n && n.trim()) { L[i].name = n.trim().slice(0, 40); stSave(L); renderStyles(); }
   } else if (confirm(`Delete your style “${L[i].name}”?`)) { L.splice(i, 1); stSave(L); renderStyles(); }
 });
 $('#ac-style').addEventListener('change', e => { localStorage.setItem('22clips-ac-style', e.target.value); $('#ac-own').hidden = !!e.target.value; });
