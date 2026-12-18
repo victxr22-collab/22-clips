@@ -16,6 +16,7 @@
     "productName": "22-clips",
     "files": [
       "main.js",
+      "updater.js",
       "app/**",
       "build/icon.ico",
       "build/icon-256.png"

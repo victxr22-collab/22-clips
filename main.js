@@ -2,6 +2,7 @@
 const { app, BrowserWindow, dialog, shell, Menu, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const updater = require('./updater');
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -59,10 +60,10 @@ const menu = Menu.buildFromTemplate([
     { label: 'Open exports folder', click: () => { const d = path.join(app.getPath('downloads'), '22-clips'); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); } },
     { type: 'separator' }, { role: 'quit', label: 'Exit' } ] },
   { label: 'View', submenu: [ { role: 'reload' }, { role: 'togglefullscreen' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'toggleDevTools' } ] },
-  { label: 'Help', submenu: [ { label: 'About 22-clips', click: () => dialog.showMessageBox(win, { title: 'About 22-clips', message: `22-clips ${app.getVersion()}`, detail: 'Your own video editor. Free, private, and yours.', icon: path.join(__dirname, 'build', 'icon-256.png') }) } ] }
+  { label: 'Help', submenu: [ { label: 'Check for updates…', click: () => updater.checkForUpdates({ manual: true }) }, { type: 'separator' }, { label: 'About 22-clips', click: () => dialog.showMessageBox(win, { title: 'About 22-clips', message: `22-clips ${app.getVersion()}`, detail: 'Your own video editor. Free, private, and yours.', icon: path.join(__dirname, 'build', 'icon-256.png') }) } ] }
 ]);
 
 app.setAppUserModelId('com.twentytwoclips.editor');
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-app.whenReady().then(() => { Menu.setApplicationMenu(menu); createWindow(); });
+app.whenReady().then(() => { Menu.setApplicationMenu(menu); createWindow(); updater.init(() => win); });
 app.on('window-all-closed', () => app.quit());
