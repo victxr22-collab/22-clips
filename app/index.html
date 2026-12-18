@@ -2090,7 +2090,7 @@ $('#t-save').onclick = () => {
   const p = TEACH.profile; if (!p) return;
   localStorage.setItem(HRKEY, JSON.stringify({ ...p, templates: p.templates.map(t => ({ w: t.w, h: t.h, pos: t.pos, data: Array.from(t.data, v => Math.round(v * 1e5) / 1e5) })) }));
   for (const m of S.media) delete m._hr;
-  $('#teach').hidden = true; renderHRBox(); toast('Saved. Auto Clips now looks for your home run graphic.', 4000);
+  $('#teach').hidden = true; renderHRBox(); updHowMany(); toast('Saved. Auto Clips now looks for your home run graphic.', 4000);
 };
 function renderHRBox() {
   const el = $('#ac-hrbox'); if (!el) return;
@@ -2099,15 +2099,21 @@ function renderHRBox() {
   const p = hrProfile();
   el.innerHTML = p
     ? `<b>✓ Knows your home run graphic</b><br><span class="muted">Found in ${p.found} of your example clips.</span><br>
-       <label class="chk" style="margin:6px 0 0"><input type="checkbox" id="ac-onlyhr"${localStorage.getItem('22clips-onlyhr') === '1' ? ' checked' : ''}> Only home runs</label>
+       <label class="chk" style="margin:6px 0 0"><input type="checkbox" id="ac-onlyhr"${localStorage.getItem('22clips-onlyhr') !== '0' ? ' checked' : ''}> Only home runs (finds all of them)</label>
        <button id="ac-teach">Teach again</button><button id="ac-forget" class="danger">Forget</button>`
     : `<b>🎯 Best results:</b> teach it what a home run looks like in your game or broadcast, using a few of your home run clips.<br><button id="ac-teach" class="primary">Teach it my home runs</button>`;
 }
 $('#ac-hrbox').addEventListener('click', e => {
   if (e.target.id === 'ac-teach') openTeach();
-  if (e.target.id === 'ac-forget' && confirm('Forget the home run graphic you taught it?')) { localStorage.removeItem(HRKEY); for (const m of S.media) delete m._hr; renderHRBox(); }
+  if (e.target.id === 'ac-forget' && confirm('Forget the home run graphic you taught it?')) { localStorage.removeItem(HRKEY); for (const m of S.media) delete m._hr; renderHRBox(); updHowMany(); }
 });
-$('#ac-hrbox').addEventListener('change', e => { if (e.target.id === 'ac-onlyhr') localStorage.setItem('22clips-onlyhr', e.target.checked ? '1' : '0'); });
+$('#ac-hrbox').addEventListener('change', e => { if (e.target.id === 'ac-onlyhr') { localStorage.setItem('22clips-onlyhr', e.target.checked ? '1' : '0'); updHowMany(); } });
+// "How many" doesn't apply when it's finding every home run.
+function updHowMany() {
+  const all = acMode() === 'baseball' && !!hrProfile() && $('#ac-onlyhr') && $('#ac-onlyhr').checked;
+  $('#ac-n').disabled = all; $('#ac-n').title = all ? 'Finds every home run in the video' : '';
+  $('#ac-n').parentElement.querySelector('span').textContent = all ? 'How many: all home runs' : 'How many';
+}
 // Scan a whole video for the learned graphic (cached per video).
 async function scanHR(m, prof) {
   if (m._hr && m._hr.v === prof.v) return m._hr;
@@ -2147,7 +2153,7 @@ function renderACSource() {
 }
 function renderACAll() {
   const m = acMedia(), mode = acMode();
-  $('#ac-modehelp').textContent = MODE_HELP[mode]; renderHRBox();
+  $('#ac-modehelp').textContent = MODE_HELP[mode]; renderHRBox(); updHowMany();
   $('#ac-txopt').textContent = mode === 'talk' ? '' : '(optional)';
   $('#ac-txs').textContent = !m ? '' : m.transcript ? `✓ Transcribed (${m.transcript.words.length} words)` : mode === 'talk' ? 'Not transcribed yet.' : 'Not transcribed. Clips will be found from the game sound alone.';
   $('#ac-tx').textContent = m && m.transcript ? 'Transcribe again' : 'Transcribe';
@@ -2329,7 +2335,8 @@ $('#ac-find').onclick = async () => {
   const prof = mode === 'baseball' && window.native && window.native.scanGraphic ? hrProfile() : null;
   if (prof) { try { await scanHR(m, prof); } catch (e) { toast("Couldn't look for the home run graphic: " + e.message, 6000); } }
   const onlyHR = !!prof && $('#ac-onlyhr') && $('#ac-onlyhr').checked;
-  AC_.clips = findClips(m, mode, Math.min(a, m.duration), Math.min(b, m.duration), n, prof && m._hr ? prof : null, onlyHR);
+  AC_.clips = findClips(m, mode, Math.min(a, m.duration), Math.min(b, m.duration), onlyHR ? 1e6 : n, prof && m._hr ? prof : null, onlyHR);
+  if (onlyHR) AC_.clips.sort((x, y) => x.s - y.s);   // every home run, in the order they happened
   if (prof && m._hr) { const k = AC_.clips.filter(c => c.tag === 'hr').length; toast(k ? `Found ${k} home run${k > 1 ? 's' : ''}` + (onlyHR ? '' : ', then the next best moments') : 'No home run graphic found in this video', 5000); }
   AC_.cur = -1;
   if (!AC_.clips.length) toast('No clips found. Is the video shorter than the clip length?');
