@@ -1,5 +1,5 @@
 // 22-clips desktop app — wraps the editor (app/index.html) in its own window.
-const { app, BrowserWindow, dialog, shell, Menu, Notification, ipcMain, protocol } = require('electron');
+const { app, BrowserWindow, dialog, shell, Menu, Notification, ipcMain, protocol, clipboard } = require('electron');
 const crypto = require('crypto');
 const { Readable } = require('stream');
 const path = require('path');
@@ -403,6 +403,7 @@ function createWindow() {
 
   // "Post to your socials": opens the network's own upload page in the user's browser (they post it themselves).
   ipcMain.handle('open-social', (_e, key) => { const u = SOCIALS[key]; if (u) shell.openExternal(u); });
+  ipcMain.handle('copy-text', (_e, t) => { clipboard.writeText(String(t)); });
   ipcMain.handle('show-export', () => {
     if (lastExport && fs.existsSync(lastExport)) return shell.showItemInFolder(lastExport);
     const d = path.join(app.getPath('downloads'), '22-clips'); fs.mkdirSync(d, { recursive: true }); shell.openPath(d);

@@ -27,6 +27,14 @@ header{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1p
 .brand span{color:var(--accent)}
 .spacer{flex:1}
 header select{width:auto}
+#lenchip{font-size:12px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--mute);cursor:help;white-space:nowrap}
+#lenchip.ok{color:#7ee2a8;border-color:#2f5c43}#lenchip.warn{color:#ffcf6b;border-color:#6b5520;background:#2b2412}
+#exp-social .soc button.long{opacity:.6}
+.ideas h3{margin:12px 0 6px;font-size:13px;text-transform:none;letter-spacing:0;color:var(--text)}
+.ideas h3 small{font-weight:400;font-size:11px}
+.idea{display:block;width:100%;text-align:left;white-space:normal;margin-bottom:4px;font-size:12.5px;padding:6px 9px}
+.idea:hover{border-color:var(--accent)}.idea.tags{color:#8fb8ff}
+#exp-ideas{text-align:left;max-height:240px;overflow:auto}
 #main{display:grid;grid-template-columns:230px minmax(0,1fr) 270px;min-height:0}
 #bin,#inspector{background:var(--panel);overflow:auto;padding:12px}
 #bin{border-right:1px solid var(--line)}
@@ -72,6 +80,16 @@ h3{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute
 .mi .pp{display:block;font-size:10.5px;color:#8fb8ff}
 .mi .info b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mi button{padding:3px 9px;font-weight:700}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:3px 9px;font-size:11.5px;background:transparent}
+.seg button.on{background:var(--accent);color:#fff}
+.sfx{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px}
+.sx{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 3px 6px;cursor:pointer;font-size:11px;line-height:1.15;text-align:center;min-width:0;transition:background .15s,border-color .15s}
+.sx:hover{border-color:#4a5163}.sx.play{background:#2c3a5c;border-color:var(--accent)}
+.sx .ic{font-size:19px}
+.sx .nm{word-break:break-word}
+.sx button{position:absolute;top:2px;right:2px;padding:0 5px;font-size:11px;font-weight:700;line-height:16px;border-radius:5px;opacity:.75}
+.sx:hover button{opacity:1;background:var(--accent);border-color:var(--accent);color:#fff}
 .bk-head{display:flex;align-items:center;justify-content:space-between;margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
 .bk-head h3{margin:0}.bk-head button{padding:3px 9px}
 .bk-help{margin:4px 0 8px;font-size:12px}
@@ -235,6 +253,7 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
       <option value="1:1">1:1 · Square (1080×1080)</option>
       <option value="both">16:9 + 9:16 · Both (same edit)</option>
     </select>
+    <span id="lenchip" hidden></span>
     <button id="btn-export" class="primary">Export video</button>
   </header>
 
@@ -246,6 +265,8 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
       <div class="bk-head"><h3>Brand kit</h3><button id="bk-add" title="Add logos, frames, intros, outros or sounds">＋ Add</button></div>
       <p class="muted bk-help">Your logo, vertical frames, intro, outro and sounds. Saved in 22-clips, ready every time.</p>
       <div id="bklist"></div>
+      <div class="bk-head"><h3>Sounds</h3><div id="snd-tabs" class="seg"><button data-tab="fx">Effects</button><button data-tab="music">My music</button></div></div>
+      <div id="sndlist"></div>
       <input type="file" id="bk-file" multiple accept="image/*,video/*,audio/*,.png,.webp,.gif,.mp4,.mov,.webm,.mp3,.wav,.m4a" hidden>
     </aside>
     <section id="viewer">
@@ -314,6 +335,7 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
       </div>
       <button id="exp-show" style="margin-top:8px">📂 Show the video file</button>
       <p class="muted" style="font-size:11.5px;margin:8px 0 0">Opens the site's own upload page in your browser. Drag your video in and post it yourself. 22-clips never posts for you or asks for your passwords.</p>
+      <div id="exp-ideas" class="ideas"></div>
     </div>
   </div>
 </div>
@@ -724,7 +746,7 @@ function addMedia(m) {
 function freeTrack(kind, start, len) {
   for (let i = 0; i < S.tracks[kind]; i++)
     if (!listOf(kind).some(o => (o.track || 0) === i && o.start < start + len && o.start + dur(o) > start)) return i;
-  return 0;
+  return S.tracks[kind]++;   // all busy there: a new track below the others
 }
 function addText() {
   pushHist();
@@ -1192,6 +1214,9 @@ function renderInspector() {
       <h3 style="margin-top:18px">Sound</h3>
       <label class="chk"><input type="checkbox" data-mix="norm"${S.mix.norm ? ' checked' : ''}> 🔊 Even out loudness on export (−14 LUFS, what YouTube, TikTok and Instagram play at)</label>
       <p class="muted">Select a music clip to lower it automatically while you talk, or to add volume changes.</p>
+      <h3 style="margin-top:18px">Posting</h3>
+      <button id="ideas-btn">💡 Title &amp; hashtag ideas</button>
+      <div id="home-ideas" class="ideas"></div>
       <p class="muted">Upload the .srt file to YouTube Studio for closed captions.</p>`;
     el.innerHTML = capHtml + `<h3 style="margin-top:18px">How it works</h3>
       <p class="muted">1. Import your recording.<br>2. Put the playhead where you want to cut and press <kbd>S</kbd>.<br>3. Click the bad part and press <kbd>Delete</kbd>.<br>4. Add text or music if you like.<br>5. Click <b>Export video</b>.</p>
@@ -1541,7 +1566,7 @@ async function liveExport(name, title) {
     $('#exp-title').textContent = 'Done! 🎉';
     $('#exp-msg').textContent = `Saved as ${file} in Downloads › 22-clips (File menu › Open exports folder).` + (ext === 'webm' ? ' YouTube accepts WebM files directly.' : '');
     $('#exp-bar').style.width = '100%'; $('#exp-cancel').textContent = 'Close';
-    $('#exp-social').hidden = !(window.native && window.native.openSocial);
+    $('#exp-social').hidden = !(window.native && window.native.openSocial); markSocials(total()); renderIdeas($('#exp-ideas'));
     if (expResolve) { expResolve(true); expResolve = null; }
   };
   rec.start(1000);
@@ -1952,7 +1977,7 @@ async function fastExport(name, title, tgt = { W: cv1.width, H: cv1.height, fk: 
   const file = out.split(/[\\/]/).pop(), secs = Math.round((performance.now() - t0) / 1000);
   $('#exp-title').textContent = 'Done! 🎉'; $('#exp-bar').style.width = '100%'; $('#exp-cancel').textContent = 'Close';
   msg(`Saved as ${file} in Downloads › 22-clips. Took ${secs < 60 ? secs + ' s' : Math.floor(secs / 60) + ' min ' + (secs % 60) + ' s'} for a ${fmt(T).replace(/\.\d$/, '')} video.`);
-  $('#exp-social').hidden = false;
+  $('#exp-social').hidden = false; markSocials(T); renderIdeas($('#exp-ideas'));
   return file;
 }
 function finishExport() {
@@ -1960,6 +1985,15 @@ function finishExport() {
   setTimeout(() => { if (rec && rec.state !== 'inactive') rec.stop(); }, 250);
 }
 $('#exp-social').addEventListener('click', e => { const k = e.target.dataset.soc; if (k) window.native.openSocial(k); });
+// Marks the places this video is too long for (hover tells why).
+function markSocials(T) {
+  const { over } = lengthCheck(T);
+  document.querySelectorAll('#exp-social [data-soc]').forEach(b => {
+    const p = over.find(x => x.k === b.dataset.soc && !x.soft);
+    b.classList.toggle('long', !!p); b.title = p ? `This video is ${mmss(T)}: ${p.why}` : '';
+    b.textContent = b.textContent.replace(/ ⚠$/, '') + (p ? ' ⚠' : '');
+  });
+}
 $('#exp-show').onclick = () => window.native.showExport();
 $('#exp-cancel').onclick = () => {
   if (FX.on) { FX.cancel = true; window.native.exportCancel(); return; }
@@ -2695,7 +2729,7 @@ function downloadSRT() {
 
 /* ---------- Brand kit (saved in the app with IndexedDB) ---------- */
 const BK = { db: null, items: [], urls: {} };
-const BK_ROLES = [['logo', 'Logo'], ['frame', 'Frame'], ['intro', 'Intro'], ['outro', 'Outro'], ['sound', 'Sound'], ['other', 'Other']];
+const BK_ROLES = [['logo', 'Logo'], ['frame', 'Frame'], ['intro', 'Intro'], ['outro', 'Outro'], ['sound', 'Sound'], ['music', 'Music'], ['other', 'Other']];
 function bkDB() {
   return BK.db || (BK.db = new Promise((res, rej) => {
     const r = indexedDB.open('22clips-brand', 1);
@@ -2707,7 +2741,7 @@ async function bkTx(mode, fn) {
   const db = await bkDB();
   return new Promise((res, rej) => { const tx = db.transaction('items', mode), q = fn(tx.objectStore('items')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); });
 }
-async function bkLoad() { try { BK.items = ((await bkTx('readonly', st => st.getAll())) || []).sort((a, b) => a.added - b.added); } catch (e) { console.error(e); } renderBK(); }
+async function bkLoad() { try { BK.items = ((await bkTx('readonly', st => st.getAll())) || []).sort((a, b) => a.added - b.added); } catch (e) { console.error(e); } renderBK(); renderSounds(); }
 const bkUrl = it => BK.urls[it.id] || (BK.urls[it.id] = URL.createObjectURL(it.blob));
 function guessRole(f, type, w, h) {
   const n = f.name.toLowerCase();
@@ -2731,16 +2765,17 @@ async function bkAdd(files) {
       }
     } catch (e) { URL.revokeObjectURL(url); toast(`Couldn't open ${f.name}. Use PNG for logos/frames and MP4 for intros/outros.`, 7000); continue; }
     URL.revokeObjectURL(url);
-    const it = { id: uid() + Date.now().toString(36), name: f.name, type: f.type || (type + '/*'), kind: type, role: guessRole(f, type, w, h), blob: f, thumb, added: Date.now() };
+    const it = { id: uid() + Date.now().toString(36), name: f.name, type: f.type || (type + '/*'), kind: type, role: BK.nextRole && type === 'audio' ? BK.nextRole : guessRole(f, type, w, h), blob: f, thumb, added: Date.now() };
     try { await bkTx('readwrite', st => st.put(it)); BK.items.push(it); }
     catch (e) { toast("Couldn't save " + f.name + ' to the brand kit: ' + e.message, 6000); }
   }
-  renderBK(); renderACBrand();
+  BK.nextRole = null; $('#bk-file').accept = BK_ACCEPT;
+  renderBK(); renderACBrand(); renderSounds();
 }
 function renderBK() {
-  const el = $('#bklist');
-  if (!BK.items.length) { el.innerHTML = '<p class="muted" style="font-size:12px">Nothing yet. Click <b>＋ Add</b> to save your logo (PNG with a transparent background works best), vertical frame, intro or outro.</p>'; return; }
-  el.innerHTML = BK.items.map(it => `
+  const el = $('#bklist'), items = BK.items.filter(it => it.role !== 'music');
+  if (!items.length) { el.innerHTML = '<p class="muted" style="font-size:12px">Nothing yet. Click <b>＋ Add</b> to save your logo (PNG with a transparent background works best), vertical frame, intro or outro.</p>'; return; }
+  el.innerHTML = items.map(it => `
     <div class="bk">
       <div class="th" style="${it.kind === 'image' ? `background:#2a2d35 url(${bkUrl(it)}) center/contain no-repeat` : it.thumb ? `background:#000 url(${it.thumb}) center/cover` : 'background:#000'}">${it.kind === 'audio' ? '♪' : ''}</div>
       <div class="info"><b title="${esc(it.name)}">${esc(it.name)}</b>
@@ -2768,8 +2803,11 @@ function placeBrand(it, m) {
     if (role === 'intro') S.clips.unshift(c); else S.clips.push(c);
     S.sel = { kind: 'clip', id: c.id }; return;
   }
-  if (role === 'sound' || m.type === 'audio') {
-    const a = { id: uid(), mediaId: m.id, track: freeTrack('audio', S.time, m.duration), start: S.time, in: 0, out: m.duration, volume: 1, fadeIn: 0, fadeOut: 0, ...(m.duration > 20 ? { duck: true, duckTo: 0.3 } : {}) };
+  if (role === 'sound' || role === 'music' || m.type === 'audio') {
+    const st = role === 'music' ? 0 : S.time;
+    const a = { id: uid(), mediaId: m.id, track: freeTrack('audio', st, m.duration), start: st, in: 0, out: m.duration, volume: 1, fadeIn: 0, fadeOut: 0, ...(m.duration > 20 || role === 'music' ? { duck: true, duckTo: 0.3 } : {}) };
+    if (role === 'music' && total() > 1) a.out = Math.min(m.duration, total());
+    S.tracks.audio = Math.max(S.tracks.audio, a.track + 1);
     S.audios.push(a); S.sel = { kind: 'audio', id: a.id }; return;
   }
   const whole = role === 'logo' || role === 'frame', start = whole ? 0 : S.time;
@@ -2795,12 +2833,13 @@ function renderACBrand() {
   cb.disabled = !has; cb.parentElement.title = has ? '' : 'Add a logo, frame, intro or outro to your brand kit first (left side of the editor)';
   if (!has) cb.checked = false;
 }
-$('#bk-add').onclick = () => $('#bk-file').click();
+const BK_ACCEPT = $('#bk-file').accept;
+$('#bk-add').onclick = () => { BK.nextRole = null; $('#bk-file').accept = BK_ACCEPT; $('#bk-file').click(); };
 $('#bk-file').onchange = e => { bkAdd([...e.target.files]); e.target.value = ''; };
 $('#bklist').addEventListener('change', async e => {
   const id = e.target.dataset.bkrole; if (!id) return;
   const it = BK.items.find(x => x.id === id); it.role = e.target.value;
-  await bkTx('readwrite', st => st.put(it)); renderACBrand();
+  await bkTx('readwrite', st => st.put(it)); renderACBrand(); renderBK(); renderSounds();
 });
 $('#bklist').addEventListener('click', async e => {
   const u = e.target.dataset.bkuse, d = e.target.dataset.bkdel;
@@ -2810,6 +2849,195 @@ $('#bklist').addEventListener('click', async e => {
     if (!confirm(`Remove ${it.name} from your brand kit?`)) return;
     await bkTx('readwrite', st => st.delete(d)); BK.items = BK.items.filter(x => x.id !== d); renderBK(); renderACBrand();
   }
+});
+
+/* ---------- Sound effects (made inside 22-clips, free to use anywhere) ---------- */
+const SFX_SR = 48000;
+// Each recipe draws into an OfflineAudioContext and returns its length in seconds.
+const SFX = [
+  { id: 'woosh', name: 'Woosh', icon: '💨', len: 0.9, make: (c, out) => { const n = sfxNoise(c, 0.9), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'bandpass'; f.Q.value = 1.4;
+      f.frequency.setValueAtTime(250, 0); f.frequency.exponentialRampToValueAtTime(3200, 0.45); f.frequency.exponentialRampToValueAtTime(500, 0.9);
+      env(g, [[0, 0], [0.42, 1], [0.9, 0]]); n.connect(f).connect(g).connect(out); n.start(); } },
+  { id: 'swoosh-down', name: 'Swoosh down', icon: '⤵️', len: 0.7, make: (c, out) => { const n = sfxNoise(c, 0.7), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'bandpass'; f.Q.value = 2;
+      f.frequency.setValueAtTime(5000, 0); f.frequency.exponentialRampToValueAtTime(200, 0.7); env(g, [[0, 0], [0.08, 1], [0.7, 0]]); n.connect(f).connect(g).connect(out); n.start(); } },
+  { id: 'riser', name: 'Riser', icon: '📈', len: 2.2, make: (c, out) => { const n = sfxNoise(c, 2.2), f = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), og = c.createGain();
+      f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(300, 0); f.frequency.exponentialRampToValueAtTime(6000, 2.15);
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(120, 0); o.frequency.exponentialRampToValueAtTime(1100, 2.15); og.gain.value = 0.12;
+      env(g, [[0, 0.02], [2.1, 1], [2.2, 0]]); n.connect(f).connect(g); o.connect(og).connect(g); g.connect(out); n.start(); o.start(); o.stop(2.2); } },
+  { id: 'hit', name: 'Hit', icon: '👊', len: 1.0, make: (c, out) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(150, 0); o.frequency.exponentialRampToValueAtTime(40, 0.35);
+      env(g, [[0, 1], [1, 0.001]], true); o.connect(g).connect(out); o.start(); o.stop(1);
+      const n = sfxNoise(c, 0.25), f = c.createBiquadFilter(), ng = c.createGain(); f.type = 'lowpass'; f.frequency.value = 2500; env(ng, [[0, 0.8], [0.25, 0.001]], true); n.connect(f).connect(ng).connect(out); n.start(); } },
+  { id: 'boom', name: 'Boom', icon: '💥', len: 2.0, make: (c, out) => { const o = c.createOscillator(), g = c.createGain(), d = c.createWaveShaper(); d.curve = sfxCurve(6);
+      o.frequency.setValueAtTime(70, 0); o.frequency.exponentialRampToValueAtTime(32, 1.6); env(g, [[0, 1], [2, 0.001]], true); o.connect(d).connect(g).connect(out); o.start(); o.stop(2); } },
+  { id: 'bass-drop', name: 'Bass drop', icon: '🔊', len: 1.8, make: (c, out) => { const o = c.createOscillator(), g = c.createGain(), d = c.createWaveShaper(); d.curve = sfxCurve(3);
+      o.frequency.setValueAtTime(110, 0); o.frequency.exponentialRampToValueAtTime(28, 1.7); env(g, [[0, 0], [0.03, 1], [1.2, 0.8], [1.8, 0]]); o.connect(d).connect(g).connect(out); o.start(); o.stop(1.8); } },
+  { id: 'ding', name: 'Ding', icon: '🔔', len: 1.6, make: (c, out) => { for (const [f, a] of [[1320, 1], [2640, 0.35], [3960, 0.15]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f;
+      env(g, [[0, a * 0.6], [1.6, 0.0005]], true); o.connect(g).connect(out); o.start(); o.stop(1.6); } } },
+  { id: 'pop', name: 'Pop', icon: '🫧', len: 0.15, make: (c, out) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(380, 0); o.frequency.exponentialRampToValueAtTime(1000, 0.06);
+      env(g, [[0, 0], [0.005, 1], [0.12, 0.001]], true); o.connect(g).connect(out); o.start(); o.stop(0.15); } },
+  { id: 'click', name: 'Click', icon: '🖱️', len: 0.05, make: (c, out) => { const n = sfxNoise(c, 0.05), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'highpass'; f.frequency.value = 2000;
+      env(g, [[0, 1], [0.03, 0.001]], true); n.connect(f).connect(g).connect(out); n.start(); } },
+  { id: 'shutter', name: 'Camera', icon: '📸', len: 0.3, make: (c, out) => { for (const t of [0, 0.09]) { const n = sfxNoise(c, 0.3), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 0.8;
+      g.gain.setValueAtTime(0, 0); g.gain.setValueAtTime(1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06); n.connect(f).connect(g).connect(out); n.start(); } } },
+  { id: 'glitch', name: 'Glitch', icon: '📺', len: 0.6, make: (c, out) => { let t = 0, i = 0; while (t < 0.58) { const d = 0.02 + ((i * 7919) % 5) * 0.012, o = c.createOscillator(), g = c.createGain();
+      o.type = i % 2 ? 'square' : 'sawtooth'; o.frequency.value = 80 + ((i * 2654435761) % 1400); g.gain.setValueAtTime(i % 3 ? 0.35 : 0, t); o.connect(g).connect(out); o.start(t); o.stop(t + d); t += d; i++; } } },
+  { id: 'scratch', name: 'Record scratch', icon: '💿', len: 0.55, make: (c, out) => { const n = sfxNoise(c, 0.55), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'bandpass'; f.Q.value = 6;
+      [[0, 600], [0.12, 2600], [0.22, 500], [0.36, 2900], [0.55, 400]].forEach(([t, v]) => f.frequency.linearRampToValueAtTime(v, t));
+      env(g, [[0, 0], [0.02, 1], [0.5, 0.8], [0.55, 0]]); n.connect(f).connect(g).connect(out); n.start(); } },
+  { id: 'airhorn', name: 'Air horn', icon: '📯', len: 1.7, make: (c, out) => { const f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.frequency.value = 2600;
+      for (const [a, b] of [[0, 0.16], [0.24, 0.4], [0.5, 1.65]]) { g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(0.5, a + 0.02); g.gain.setValueAtTime(0.5, b - 0.04); g.gain.linearRampToValueAtTime(0, b); }
+      for (const fr of [440, 446, 554, 659]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr; o.connect(f); o.start(); o.stop(1.7); }
+      f.connect(g).connect(out); } },
+  { id: 'cheer', name: 'Crowd cheer', icon: '🏟️', len: 3.5, make: (c, out) => { const n = sfxNoise(c, 3.5), f = c.createBiquadFilter(), f2 = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+      f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.6; f2.type = 'peaking'; f2.frequency.value = 2400; f2.gain.value = 6;
+      lfo.frequency.value = 7; lg.gain.value = 0.15; lfo.connect(lg).connect(g.gain);
+      env(g, [[0, 0], [0.6, 0.85], [2.6, 0.7], [3.5, 0]]); n.connect(f).connect(f2).connect(g).connect(out); n.start(); lfo.start(); } },
+  { id: 'drumroll', name: 'Drum roll', icon: '🥁', len: 2.4, make: (c, out) => { for (let t = 0, i = 0; t < 2.0; t += 0.045, i++) { const n = sfxNoise(c, 0.08), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'bandpass'; f.frequency.value = 1800 + (i % 2) * 300; f.Q.value = 0.7;
+      const a = 0.15 + 0.6 * t / 2; g.gain.setValueAtTime(0, 0); g.gain.setValueAtTime(a, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07); n.connect(f).connect(g).connect(out); n.start(); }
+      const n = sfxNoise(c, 0.5), g = c.createGain(), f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 3000; g.gain.setValueAtTime(0, 0); g.gain.setValueAtTime(1, 2.0); g.gain.exponentialRampToValueAtTime(0.001, 2.4); n.connect(f).connect(g).connect(out); n.start();
+      const o = c.createOscillator(), og = c.createGain(); o.frequency.setValueAtTime(120, 2.0); o.frequency.exponentialRampToValueAtTime(45, 2.3); og.gain.setValueAtTime(0, 0); og.gain.setValueAtTime(1, 2.0); og.gain.exponentialRampToValueAtTime(0.001, 2.4); o.connect(og).connect(out); o.start(); o.stop(2.4); } },
+  { id: 'tada', name: 'Ta-da', icon: '🎉', len: 1.6, make: (c, out) => { [[523, 0], [659, 0.1], [784, 0.2], [1047, 0.32]].forEach(([fr, t]) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = fr;
+      g.gain.setValueAtTime(0, 0); g.gain.setValueAtTime(0.45, t); g.gain.exponentialRampToValueAtTime(0.001, t > 0.3 ? 1.6 : t + 0.5); o.connect(g).connect(out); o.start(); o.stop(1.6); }); } },
+  { id: 'buzzer', name: 'Wrong buzzer', icon: '❌', len: 0.8, make: (c, out) => { const f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.frequency.value = 1500;
+      for (const fr of [110, 116]) { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = fr; o.connect(f); o.start(); o.stop(0.8); } env(g, [[0, 0], [0.02, 0.5], [0.7, 0.5], [0.8, 0]]); f.connect(g).connect(out); } },
+];
+// White noise source of the given length (same noise every time, so a sound always comes out the same).
+function sfxNoise(c, len) {
+  const b = c.createBuffer(1, Math.ceil(len * c.sampleRate), c.sampleRate), d = b.getChannelData(0); let s = 12345;
+  for (let i = 0; i < d.length; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; d[i] = s / 0x3fffffff - 1; }
+  const n = c.createBufferSource(); n.buffer = b; return n;
+}
+function sfxCurve(k) { const a = new Float32Array(1024); for (let i = 0; i < a.length; i++) { const x = i / 511.5 - 1; a[i] = Math.tanh(k * x) / Math.tanh(k); } return a; }
+// Gain envelope from [time, level] points (exp: exponential ramps, levels must be > 0).
+function env(g, pts, exp) {
+  g.gain.setValueAtTime(pts[0][1] || (exp ? 0.001 : 0), pts[0][0]);
+  for (const [t, v] of pts.slice(1)) exp ? g.gain.exponentialRampToValueAtTime(Math.max(0.0005, v), t) : g.gain.linearRampToValueAtTime(v, t);
+}
+const SFXBUF = {};
+async function sfxRender(s) {
+  if (SFXBUF[s.id]) return SFXBUF[s.id];
+  const c = new OfflineAudioContext(2, Math.ceil((s.len + 0.05) * SFX_SR), SFX_SR), out = c.createGain(), comp = c.createDynamicsCompressor();
+  out.gain.value = 0.9; comp.threshold.value = -6; comp.ratio.value = 4; out.connect(comp).connect(c.destination);
+  s.make(c, out);
+  const b = await c.startRendering();
+  // same peak level for every sound, just under full scale so nothing distorts
+  let pk = 0; for (let k = 0; k < b.numberOfChannels; k++) { const d = b.getChannelData(k); for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i])); }
+  if (pk > 0) for (let k = 0; k < b.numberOfChannels; k++) { const d = b.getChannelData(k), g = 0.85 / pk; for (let i = 0; i < d.length; i++) d[i] *= g; }
+  return (SFXBUF[s.id] = b);
+}
+function wavBlob(buf) {
+  const ch = buf.numberOfChannels, n = buf.length, dv = new DataView(new ArrayBuffer(44 + n * ch * 2));
+  const w = (o, str) => [...str].forEach((x, i) => dv.setUint8(o + i, x.charCodeAt(0)));
+  w(0, 'RIFF'); dv.setUint32(4, 36 + n * ch * 2, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, ch, true);
+  dv.setUint32(24, buf.sampleRate, true); dv.setUint32(28, buf.sampleRate * ch * 2, true); dv.setUint16(32, ch * 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, n * ch * 2, true);
+  const C = [...Array(ch)].map((_, i) => buf.getChannelData(i));
+  for (let i = 0, o = 44; i < n; i++) for (let k = 0; k < ch; k++, o += 2) dv.setInt16(o, Math.max(-1, Math.min(1, C[k][i])) * 32767, true);
+  return new Blob([dv], { type: 'audio/wav' });
+}
+let sfxCtx = null, sfxNow = null;
+async function sfxPreview(id) {
+  const s = SFX.find(x => x.id === id); if (!s) return;
+  sfxCtx = sfxCtx || new AudioContext(); if (sfxNow) try { sfxNow.stop(); } catch (e) {}
+  const src = sfxCtx.createBufferSource(); src.buffer = await sfxRender(s); src.connect(sfxCtx.destination); src.start(); sfxNow = src;
+}
+// The sound as a media item (made once per edit).
+async function sfxMedia(id) {
+  const have = S.media.find(x => x.sfx === id); if (have) return have;
+  const s = SFX.find(x => x.id === id); if (!s) throw new Error('Unknown sound ' + id);
+  const [m] = await importFiles([new File([wavBlob(await sfxRender(s))], `${s.name}.wav`, { type: 'audio/wav' })], { noAuto: true });
+  if (!m) throw new Error("Couldn't make the " + s.name + ' sound');
+  m.sfx = id; return m;
+}
+async function sfxAdd(id) {
+  try {
+    const m = await sfxMedia(id); pushHist();
+    const a = { id: uid(), mediaId: m.id, track: freeTrack('audio', S.time, m.duration), start: S.time, in: 0, out: m.duration, volume: 1, fadeIn: 0, fadeOut: 0 };
+    S.tracks.audio = Math.max(S.tracks.audio, a.track + 1);
+    S.audios.push(a); S.sel = { kind: 'audio', id: a.id }; renderAll(); toast(`Added ${SFX.find(x => x.id === id).name} at ${fmt(S.time)}`);
+  } catch (e) { toast(e.message, 5000); }
+}
+// Library panel: effects, and your own music saved in 22-clips.
+let sndTab = localStorage.getItem('22clips-snd-tab') || 'fx';
+function renderSounds() {
+  document.querySelectorAll('#snd-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === sndTab));
+  const el = $('#sndlist');
+  if (sndTab === 'fx') {
+    el.innerHTML = `<div class="sfx">${SFX.map(s => `<div class="sx" data-sfx="${s.id}" title="Click to listen"><span class="ic">${s.icon}</span><span class="nm">${s.name}</span><button data-sfxadd="${s.id}" title="Add at the playhead">＋</button></div>`).join('')}</div>
+      <p class="muted" style="font-size:11.5px;margin:6px 0 0">Click a sound to hear it, ＋ to drop it at the playhead. Made by 22-clips, free to use in anything you post.</p>`;
+  } else {
+    const L = BK.items.filter(it => it.role === 'music');
+    el.innerHTML = (L.length ? L.map(it => `<div class="bk"><div class="th">♪</div><div class="info"><b title="${esc(it.name)}">${esc(it.name)}</b></div>
+      <div class="bk-btns"><button class="primary" data-bkuse="${it.id}" title="Add under the whole video">Use</button><button class="danger" data-bkdel="${it.id}" title="Remove">✕</button></div></div>`).join('')
+      : '<p class="muted" style="font-size:12px">Save your own beats and instrumentals here. They stay in 22-clips, ready for every edit, and lower themselves while you talk.</p>') +
+      `<button id="mus-add" style="margin-top:6px">＋ Add my music</button>`;
+  }
+}
+$('#snd-tabs').addEventListener('click', e => { const t = e.target.dataset.tab; if (t) { sndTab = t; localStorage.setItem('22clips-snd-tab', t); renderSounds(); } });
+$('#sndlist').addEventListener('click', async e => {
+  const add = e.target.closest('[data-sfxadd]'); if (add) return sfxAdd(add.dataset.sfxadd);
+  const p = e.target.closest('[data-sfx]'); if (p) { p.classList.add('play'); setTimeout(() => p.classList.remove('play'), 400); return sfxPreview(p.dataset.sfx); }
+  if (e.target.id === 'mus-add') { BK.nextRole = 'music'; $('#bk-file').accept = 'audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac'; $('#bk-file').click(); }
+  const u = e.target.dataset.bkuse, d = e.target.dataset.bkdel;
+  if (u) useBrand(BK.items.find(x => x.id === u));
+  if (d) { const it = BK.items.find(x => x.id === d); if (!confirm(`Remove ${it.name} from My music?`)) return;
+    await bkTx('readwrite', st => st.delete(d)); BK.items = BK.items.filter(x => x.id !== d); renderBK(); renderSounds(); }
+});
+renderSounds();
+
+/* ---------- Title, hook and hashtag ideas (made on your computer from what you say) ---------- */
+const STOP = new Set('comes kidding gonna gotta wait yeah yes okay here guys literally actually the a an and or but so to of in on at for with is it its it\'s this that was were be been are am i you he she we they me my your our their his her them us just like yeah okay ok oh uh um really very get got go going gonna wanna what when where who how why then than there here now out up down off over not no yes do did does dont don\'t can can\'t cant will would could should one two all some any more most much many have has had let\'s lets im i\'m youre you\'re thats that\'s if as by from about into because know think right well see look come back also even still way thing things'.split(' '));
+const HYPE = ['insane', 'crazy', 'unbelievable', 'incredible', 'clutch', 'gone', 'wow', 'never', 'best', 'worst', 'perfect', 'huge', 'massive', 'nuts', 'wild', 'legendary', 'impossible', 'believe', 'goat', 'cooked', 'lets go', "let's go", 'oh my god', 'no way'];
+const BASEBALL = /\b(home ?runs?|homers?|dingers?|grand slam|walk.?off|bat|pitch(er)?|inning|outta here|gone|bases|strike ?out|mlb|baseball)\b/i;
+function editWords() {
+  const out = [];
+  for (const c of S.clips) {
+    const m = mediaById(c.mediaId); if (!m || !m.transcript) continue;
+    for (const w of m.transcript.words) if (w.s >= c.in - 0.05 && w.e <= c.out + 0.05) out.push({ ...w, gap: 0 });
+  }
+  for (let i = 1; i < out.length; i++) out[i].gap = out[i].s - out[i - 1].e;
+  return out;
+}
+const capFirst = t => t.charAt(0).toUpperCase() + t.slice(1);
+function titleIdeas() {
+  const W = editWords(), text = W.map(w => w.w).join(' ');
+  const acTitle = AC_.clips[AC_.cur] ? AC_.clips[AC_.cur].title : '';
+  const mode = typeof acMode === 'function' ? acMode() : '';
+  const ball = mode === 'baseball' || BASEBALL.test(text) || /home run/i.test(acTitle);
+  // phrases split at pauses and sentence ends; the one with the most hype is the hook
+  const phrases = []; let cur = [];
+  for (const w of W) { if (cur.length && (w.gap > 0.55 || /[.!?]$/.test(cur[cur.length - 1].w) || cur.length >= 14)) { phrases.push(cur); cur = []; } cur.push(w); }
+  if (cur.length) phrases.push(cur);
+  const scoreP = p => { const t = p.map(w => w.w.toLowerCase()).join(' '); return HYPE.reduce((a, h) => a + (t.includes(h) ? 2 : 0), 0) + (/[!?]/.test(t) ? 1 : 0) + Math.min(p.length, 9) / 9 - (p.length < 3 ? 2 : 0); };
+  const best = [...phrases].sort((a, b) => scoreP(b) - scoreP(a))[0];
+  const quote = best ? capFirst(best.map(w => w.w).join(' ').replace(/[,.;:]+$/, '').replace(/\s+/g, ' ')).slice(0, 80) : '';
+  // keywords
+  const freq = {};
+  for (const w of W) { const k = w.w.toLowerCase().replace(/[^a-z0-9']/g, ''); if (k.length >= 4 && !STOP.has(k)) freq[k] = (freq[k] || 0) + 1; }
+  const keys = Object.entries(freq).sort((a, b) => b[1] - a[1]).map(([k]) => k).slice(0, 5);
+  const K = keys[0] || (ball ? 'home run' : 'moment'), hype = HYPE.find(h => text.toLowerCase().includes(h) && h.length > 3 && !h.includes(' ')) || (ball ? 'clutch' : 'craziest');
+  const ideas = [];
+  if (quote) ideas.push(`“${quote}”`, `POV: ${quote.charAt(0).toLowerCase() + quote.slice(1)}`);
+  if (ball) ideas.push('He did NOT miss that one ⚾🚀', 'That ball is still flying 😳⚾', 'Walk it off… 🏟️🔥', `The most ${hype} home run you'll see today`, 'Pitchers hate this one trick ⚾');
+  ideas.push('Wait for it… 😳', `I can't believe this ${K} 🤯`, `Nobody expected this ${K}`, `This ${K} was ${hype === 'craziest' ? 'insane' : hype} 🔥`, `Watch till the end 👀`);
+  if (acTitle && !/^clip at/i.test(acTitle)) ideas.push(capFirst(acTitle.replace(/\s+at\s+\d+:\d+.*$/, '')) + (ball ? ' ⚾' : ' 🔥'));
+  const tags = ['#shorts', ...(ball ? ['#baseball', '#mlb', '#homerun'] : []), ...(mode === 'gaming' || ball ? ['#gaming'] : []), ...keys.slice(0, 3).map(k => '#' + k.replace(/'/g, ''))];
+  return { ideas: [...new Set(ideas)].slice(0, 8), tags: [...new Set(tags)].slice(0, 8).join(' '), hasWords: W.length > 0 };
+}
+function renderIdeas(el) {
+  const { ideas, tags, hasWords } = titleIdeas();
+  el.innerHTML = `<h3>💡 Title ideas <small class="muted">click to copy</small></h3>` +
+    ideas.map(t => `<button class="idea" data-copy="${esc(t)}">${esc(t)}</button>`).join('') +
+    `<button class="idea tags" data-copy="${esc(tags)}">${esc(tags)}</button>` +
+    (hasWords ? '' : `<p class="muted" style="font-size:11.5px;margin:6px 0 0">Turn on captions to get ideas made from what you actually say.</p>`) +
+    '';
+}
+async function copyText(t) {
+  try { if (window.native && window.native.copyText) await window.native.copyText(t); else await navigator.clipboard.writeText(t); toast('Copied: ' + t.slice(0, 60)); }
+  catch (e) { toast("Couldn't copy: " + e.message); }
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-copy]'); if (c) return copyText(c.dataset.copy);
+  if (e.target.id === 'ideas-btn') renderIdeas($('#home-ideas'));
 });
 
 /* ---------- My styles (saved Shorts looks) ---------- */
@@ -3461,12 +3689,38 @@ function updTitle() {
   if (document.title !== t) document.title = t;
 }
 setInterval(updTitle, 1000);
+/* ---------- length check per platform ---------- */
+// Longest video each place takes as a Short / Reel / post (soft: "best" limits are advice, not hard stops).
+const PLATFORMS = [
+  { k: 'youtube', name: 'YouTube Shorts', max: 180, vert: true, why: 'over 3 min is posted as a normal video, not a Short' },
+  { k: 'instagram', name: 'Instagram Reels', max: 180, vert: true, why: 'Reels over 3 min are not shown in the Reels tab' },
+  { k: 'tiktok', name: 'TikTok', max: 600, vert: true, why: 'the TikTok app takes up to 10 min (60 min on the website)' },
+  { k: 'facebook', name: 'Facebook Reels', max: 90, vert: true, soft: true, why: 'Reels do best under 90 s' },
+  { k: 'x', name: 'X', max: 140, why: 'free X accounts can post up to 2 min 20 s' },
+];
+const mmss = t => { t = Math.round(t); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+const SHORTN = { youtube: 'Shorts', instagram: 'Reels', tiktok: 'TikTok', facebook: 'Facebook', x: 'X' };
+function lengthCheck(T = total()) {
+  const vert = S.fmt === '9:16' || S.fmt === 'both' || S.fmt === '1:1';
+  const L = PLATFORMS.filter(p => vert || !p.vert), over = L.filter(p => T > p.max + 0.05);
+  return { T, L, over, ok: L.filter(p => T <= p.max + 0.05) };
+}
+function updLenChip() {
+  const el = $('#lenchip'), T = total();
+  if (!S.clips.length || T < 0.5) { el.hidden = true; return; }
+  const { over, ok, L } = lengthCheck(T), hard = over.filter(p => !p.soft);
+  el.hidden = false; el.className = hard.length ? 'warn' : 'ok';
+  el.textContent = mmss(T) + ' · ' + (!over.length ? `✓ fits ${S.fmt === '16:9' ? 'YouTube & X' : 'Shorts, TikTok & Reels'}`
+    : hard.length ? `⚠ too long for ${hard.map(p => SHORTN[p.k]).join(', ')}` : `✓ fits · ${over.map(p => p.name).join(', ')} works best shorter`);
+  el.title = L.map(p => `${T <= p.max + 0.05 ? '✓' : p.soft ? '•' : '⚠'} ${p.name}: up to ${mmss(p.max)}${T > p.max + 0.05 ? ` (${p.why})` : ''}`).join('\n') + (S.fmt === '16:9' ? '\nYouTube (normal videos): no practical limit' : '');
+}
+setInterval(updLenChip, 1000);
 function projectData() {
-  const pathOfMedia = m => (m.brandId ? '' : window.native.pathFor(m.file)) || '';
+  const pathOfMedia = m => (m.brandId || m.sfx ? '' : window.native.pathFor(m.file)) || '';
   const acClips = AC_.clips.map(c => Object.fromEntries(Object.entries(c).filter(([k]) => k !== 'thumb' && k[0] !== '_')));
   return JSON.stringify({
     app: '22-clips', v: 1, saved: new Date().toISOString(), aspect: $('#aspect').value,
-    media: S.media.map(m => ({ id: m.id, name: m.name, type: m.type, path: pathOfMedia(m), brandId: m.brandId || null, duration: m.duration,
+    media: S.media.map(m => ({ id: m.id, name: m.name, type: m.type, path: pathOfMedia(m), brandId: m.brandId || null, sfx: m.sfx || null, duration: m.duration,
       words: m.transcript ? m.transcript.words : null, faces: m.faces || null, faceRanges: m.faceRanges || null, cam: m.cam || null })),
     clips: S.clips, texts: S.texts, audios: S.audios, overlays: S.overlays, tracks: S.tracks, cap: S.cap,
     ac: acClips.length && $('#ac-src').value ? { src: $('#ac-src').value, clips: acClips } : null
@@ -3516,6 +3770,7 @@ async function loadProject(res, recovered = false) {
       let m = null;
       try {
         if (pm.brandId) { const it = BK.items.find(x => x.id === pm.brandId); if (it) m = await brandMedia(it); }
+        else if (pm.sfx) m = await sfxMedia(pm.sfx);
         else {
           let f = res.files[pm.id];
           if (!f) {
