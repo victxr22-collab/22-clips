@@ -7,16 +7,22 @@
 ![The 22-clips editor](docs/editor.png)
 
 ## What it does
-- **Edit:** import videos, photos and music. Split (press **S**), trim, reorder, delete, undo.
+- **Edit:** import videos, photos and music. Split (press **S**), trim, reorder, delete, undo. Works with huge files (2 GB+ recordings).
+- **Tracks:** add as many text, music/sound and overlay tracks as you need. Overlays can be full-screen B-roll or a picture-in-picture box.
+- **Timeline:** zoom in and out (**Ctrl + scroll**, **=** and **−**, or **Fit**), and drag the bar above the timeline to make it taller or shorter.
 - **Text and music:** titles, background music, fades, volume per clip.
 - **Captions:** bold word-by-word captions like the big Shorts channels use, made automatically from your voice. You can also download a `.srt` subtitle file for YouTube Studio.
-- **✨ Auto Clips:** give it a long video and it finds the best moments, then turns them into vertical Shorts with captions. The crop follows your face. Export them one at a time or all at once.
+- **✨ Auto Clips:** give it a long video and it finds the best moments, then turns them into vertical Shorts with captions. Watch each clip in the built-in preview, nudge the start and end, then export them one at a time or all at once.
+  - **⚾ Baseball mode:** listens for the crack of the bat followed by the crowd going wild, and for the announcer's calls ("it's gone!", "home run", "way back"), so you get the big hits and home runs, not just loud parts.
+  - **🎙 Talking mode:** finds strong hooks and complete thoughts in podcasts and vlogs. The crop follows the speaker's face.
+  - **🔊 Loudest moments:** for any sport or gaming video.
+  - Any clip length you want (8 seconds up to several minutes) and up to 50 clips per video.
 - **Any format:** YouTube 16:9, Shorts/TikTok/Reels 9:16, or square 1:1, exported at 1080p.
 
 ![Auto Clips finds the best moments in a long video](docs/auto-clips.png)
 
 ## How to install (Windows)
-1. Go to **[Releases](../../releases/latest)** and download `22-clips-Setup-1.0.0.exe`.
+1. Go to **[Releases](../../releases/latest)** and download the `22-clips-Setup-….exe` file.
    If your browser blocks it, press **Ctrl + J** and choose **Keep**.
 2. Double-click it. If Windows says **"Windows protected your PC"**, click **More info**, then **Run anyway**.
    This happens because the app isn't code-signed (that costs money), not because anything is wrong.
@@ -37,7 +43,9 @@ The first time you use captions or Auto Clips, it downloads the free AI models (
 | Path | What it is |
 | --- | --- |
 | `app/index.html` | The whole editor (HTML/CSS/JS, no dependencies). Also works opened directly in Chrome or Edge. |
-| `main.js` | Desktop window (Electron): exports folder, close warning, menu |
+| `main.js` | Desktop window (Electron): exports folder, close warning, menu, reading audio with FFmpeg |
+| `preload.js` | Lets the editor ask the desktop app to read audio from big files |
+| `updater.js` | Checks GitHub Releases for a newer version |
 | `build/` | Logo (`logo.svg`), icons, Windows installer script (`installer.nsi`) |
 | `build.sh` | Builds `dist/22-clips-Setup-<version>.exe` (needs NSIS: `apt install nsis`) |
 
@@ -47,3 +55,4 @@ npm start      # run the desktop app
 ./build.sh     # build the Windows installer
 ```
 Speech-to-text uses [Whisper](https://github.com/openai/whisper) through [transformers.js](https://github.com/huggingface/transformers.js); face tracking uses [MediaPipe](https://ai.google.dev/edge/mediapipe). Both run locally on your computer.
+The Windows app includes [FFmpeg](https://ffmpeg.org) (GPL, from [ffmpeg-static](https://github.com/eugeneware/ffmpeg-static)); `build.sh` downloads it, and its license is in `build/bin/`.

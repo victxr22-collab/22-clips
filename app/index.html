@@ -18,7 +18,10 @@ select,input[type=number],input[type=text],textarea{background:var(--panel2);bor
 textarea{resize:vertical;min-height:60px}
 input[type=range]{width:100%}
 input[type=color]{width:100%;height:30px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);padding:2px}
-#app{display:grid;grid-template-rows:auto minmax(0,1fr) 230px;height:100vh}
+#app{display:grid;grid-template-rows:auto minmax(0,1fr) 6px var(--tlh,260px);height:100vh}
+#split{background:var(--line);cursor:row-resize;position:relative;z-index:5}
+#split:hover,#split.drag{background:var(--accent)}
+#split::after{content:'';position:absolute;left:50%;top:1px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:#5a606b}
 header{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
 .brand{font-weight:800;letter-spacing:.02em;margin-right:6px}
 .brand span{color:var(--accent)}
@@ -53,17 +56,26 @@ h3{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute
 kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px}
 .keys div{display:flex;justify-content:space-between;padding:3px 0;color:var(--mute)}
 /* timeline */
-#tl{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);border-top:1px solid var(--line);background:var(--panel);min-height:0}
-#tl-bar{grid-column:1/3;display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line)}
-#tl-bar input[type=range]{width:140px}
-#labels{border-right:1px solid var(--line)}
-#labels div{display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:11px;border-bottom:1px solid var(--line)}
+#tl{display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--panel);min-height:0}
+#tl-bar{display:flex;gap:6px;align-items:center;padding:5px 10px;border-bottom:1px solid var(--line)}
+#tl-bar button{padding:3px 9px}
+#tl-bar select{width:auto;padding:3px 6px}
+#tl-bar input[type=range]{width:130px}
 #scroll{overflow:auto;position:relative}
 #inner{position:relative;min-height:100%}
-#ruler{height:22px;position:relative;border-bottom:1px solid var(--line);cursor:pointer;background:var(--panel2)}
+.trow{display:flex;border-bottom:1px solid var(--line)}
+.trow .lab{position:sticky;left:0;z-index:12;width:64px;flex:none;display:flex;align-items:center;justify-content:center;gap:2px;color:var(--mute);font-size:11px;background:var(--panel);border-right:1px solid var(--line)}
+.trow .lab .x{display:none;cursor:pointer;color:var(--mute);padding:0 3px;border-radius:3px}
+.trow .lab:hover .x{display:inline}
+.trow .lab .x:hover{color:#fff;background:#a33}
+.trow .lane{position:relative;flex:1}
+.trow.drop .lane{background:rgba(79,140,255,.12)}
+#rrow{position:sticky;top:0;z-index:15;background:var(--panel2)}
+#rrow .lab{background:var(--panel2)}
+#ruler{height:22px;position:relative;cursor:pointer;flex:1}
 #ruler .tick{position:absolute;top:0;height:100%;border-left:1px solid #444a55;padding-left:3px;font-size:10px;color:var(--mute);pointer-events:none}
-.track{position:relative;border-bottom:1px solid var(--line)}
-#tv{height:58px}#tt,#ta{height:38px}
+.trow.k-clip{height:58px}.trow.k-overlay{height:46px}.trow.k-text{height:34px}.trow.k-audio{height:38px}
+.clip.overlay{background-color:#a0522d}
 .clip{position:absolute;top:4px;bottom:4px;border-radius:6px;overflow:hidden;border:2px solid transparent;cursor:grab;user-select:none;background-repeat:repeat-x;background-size:auto 100%}
 .clip.video{background-color:#2d4f86}.clip.image{background-color:#7a5a2a}.clip.text{background:#6d3fa8}.clip.audio{background:#1f7a5c}
 .clip.sel{border-color:#fff}
@@ -71,7 +83,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 .clip .h{position:absolute;top:0;bottom:0;width:8px;cursor:ew-resize;background:rgba(255,255,255,.18);z-index:2}
 .clip .h:hover{background:rgba(255,255,255,.45)}
 .clip .h.l{left:0}.clip .h.r{right:0}
-#playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--red);pointer-events:none;z-index:20}
+#playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--red);pointer-events:none;z-index:20;margin-left:64px}
 #playhead::before{content:"";position:absolute;top:0;left:-5px;border:6px solid transparent;border-top-color:var(--red)}
 #pool{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;overflow:hidden}
 #overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:100}
@@ -90,7 +102,25 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
 #ac{position:fixed;inset:0;background:var(--bg);z-index:80;display:grid;grid-template-rows:auto minmax(0,1fr)}
 #ac[hidden]{display:none}
 .ac-head{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
-.ac-body{display:grid;grid-template-columns:270px minmax(0,1fr) minmax(0,1fr);min-height:0}
+.ac-body{display:grid;grid-template-columns:280px minmax(0,1.5fr) minmax(0,1fr);min-height:0}
+.ac-mid{display:flex;flex-direction:column;min-height:0;padding:0}
+.ac-prev{flex:none;padding:12px 14px 8px;border-bottom:1px solid var(--line);background:#111317}
+#ac-v{display:block;width:100%;height:min(34vh,360px);background:#000;border-radius:8px}
+#ac-graph{display:block;width:100%;height:56px;margin-top:8px;cursor:pointer;border-radius:6px;background:#181a1f}
+.ac-pbar{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:12px}
+#ac-list{flex:1;overflow:auto;padding:12px 14px;min-height:0}
+.ac-len2{display:flex;gap:6px;align-items:center;margin-top:6px}
+.ac-len2 input{width:64px}
+.card{cursor:pointer}
+.card.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.card .th{flex:none;width:112px;height:63px;border-radius:6px;background:#000 center/cover no-repeat;position:relative}
+.card .th .score{position:absolute;left:-6px;top:-6px;width:34px;height:34px;font-size:12px}
+.card .tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:9px;background:#3a2f12;color:#ffcf5a;margin-right:6px}
+.card .tag.hr{background:#4a1a1a;color:#ff8a7a}
+.card .tag.talk{background:#1d2a44;color:#8fb8ff}
+.card .tag.other{background:var(--panel2);color:var(--mute)}
+.nudge{display:inline-flex;gap:2px;align-items:center;margin-right:10px;font-size:11px;color:var(--mute)}
+.nudge button{padding:2px 6px;font-size:11px}
 .ac-col{overflow:auto;padding:14px;min-height:0}
 .ac-left{background:var(--panel);border-right:1px solid var(--line)}
 .ac-right{border-left:1px solid var(--line)}
@@ -98,7 +128,7 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
 .ac-left button.wide{width:100%;margin-top:4px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
 .card .top{display:flex;gap:10px;align-items:flex-start}
-.score{flex:none;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:#2a2340;color:#c9b6ff;border:2px solid #6d4fd6}
+.score{flex:none;width:42px;height:42px;border-radius:50%;z-index:1;display:flex;align-items:center;justify-content:center;font-weight:800;background:#2a2340;color:#c9b6ff;border:2px solid #6d4fd6}
 .score.man{background:var(--panel2);color:var(--mute);border-color:var(--line);font-size:11px}
 .card .ttl{font-weight:600;margin-bottom:2px}
 .card .txt{color:var(--mute);font-size:12px;margin-top:8px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -151,25 +181,27 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
     <aside id="inspector"></aside>
   </div>
 
+  <div id="split" title="Drag to resize the timeline (double-click to reset)"></div>
   <div id="tl">
     <div id="tl-bar">
       <span class="muted">Timeline</span>
+      <select id="add-track" title="Add another track">
+        <option value="">＋ Add track</option>
+        <option value="text">Text track</option>
+        <option value="audio">Music / sound track</option>
+        <option value="overlay">Overlay video track (B-roll, picture-in-picture)</option>
+      </select>
       <div class="spacer"></div>
       <span class="muted">Zoom</span>
-      <input type="range" id="zoom" min="8" max="300" value="60">
-    </div>
-    <div id="labels">
-      <div style="height:23px"></div>
-      <div style="height:59px">Video</div>
-      <div style="height:39px">Text</div>
-      <div style="height:39px">Music</div>
+      <button id="z-out" title="Zoom out (−)">−</button>
+      <input type="range" id="zoom" min="0" max="1000" value="500" title="Zoom (Ctrl + mouse wheel)">
+      <button id="z-in" title="Zoom in (=)">+</button>
+      <button id="z-fit" title="Fit the whole edit">Fit</button>
     </div>
     <div id="scroll">
       <div id="inner">
-        <div id="ruler"></div>
-        <div class="track" id="tv"></div>
-        <div class="track" id="tt"></div>
-        <div class="track" id="ta"></div>
+        <div class="trow" id="rrow"><div class="lab"></div><div id="ruler"></div></div>
+        <div id="rows"></div>
         <div id="playhead"></div>
       </div>
     </div>
@@ -213,33 +245,50 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
       <h3 style="margin-top:0">1 · Pick your long video</h3>
       <select id="ac-src"></select>
       <button id="ac-import" class="wide">⬆ Import a video</button>
-      <h3>2 · Transcribe</h3>
+      <h3>2 · What kind of video?</h3>
+      <select id="ac-mode" style="width:100%">
+        <option value="baseball">⚾ Baseball: big hits &amp; home runs</option>
+        <option value="talk">🎙 Talking: podcast, vlog, interview</option>
+        <option value="loud">🔊 Loudest moments (any sport, gaming)</option>
+      </select>
+      <p id="ac-modehelp" class="muted" style="margin:6px 0 0"></p>
+      <h3>3 · Transcribe <span id="ac-txopt" class="muted" style="font-weight:400">(optional)</span></h3>
       <div class="row">
         <label class="f"><span>Language</span><select id="ac-lang"><option value="en">English</option><option value="">Other (auto-detect)</option></select></label>
         <label class="f"><span>Quality</span><select id="ac-q"><option value="tiny">Fast</option><option value="base" selected>Balanced</option><option value="small">Accurate</option></select></label>
       </div>
       <button id="ac-tx" class="primary wide">Transcribe</button>
       <p id="ac-txs" class="muted"></p>
-      <h3>3 · Find the best moments</h3>
-      <div class="row">
-        <label class="f"><span>Clip length</span><select id="ac-len"><option value="15,30">15–30 s</option><option value="30,60" selected>30–60 s</option><option value="60,90">60–90 s</option></select></label>
-        <label class="f"><span>How many</span><select id="ac-n"><option>3</option><option selected>5</option><option>8</option><option>12</option></select></label>
-      </div>
-      <button id="ac-find" class="magic wide">✨ Find clips</button>
+      <h3>4 · Find the best moments</h3>
+      <label class="f"><span>Clip length</span><select id="ac-len">
+        <option value="8,15">Quick: 8–15 s</option><option value="15,30">15–30 s</option><option value="20,45" selected>20–45 s</option>
+        <option value="30,60">30–60 s</option><option value="45,90">45–90 s</option><option value="60,180">1–3 min</option><option value="custom">Custom…</option></select></label>
+      <div class="ac-len2"><span class="muted">From</span><input type="number" id="ac-min" min="3" max="600" value="20"><span class="muted">to</span><input type="number" id="ac-max" min="5" max="900" value="45"><span class="muted">seconds</span></div>
+      <label class="f" style="margin-top:8px"><span>How many</span><select id="ac-n"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option><option>50</option></select></label>
+      <button id="ac-find" class="magic wide" style="margin-top:8px">✨ Find clips</button>
       <h3>Clip style</h3>
       <label class="chk"><input type="checkbox" id="ac-vert" checked> Vertical 9:16 (Shorts / TikTok / Reels)</label>
-      <label class="chk"><input type="checkbox" id="ac-face" checked> Follow the speaker's face</label>
+      <label class="chk"><input type="checkbox" id="ac-face" checked> Follow faces (turn off for game footage)</label>
       <label class="chk"><input type="checkbox" id="ac-cap" checked> Word-by-word captions</label>
       <button id="ac-all" class="wide" style="margin-top:10px">⬇ Export all clips</button>
     </div>
-    <div class="ac-col">
-      <h3>Suggested clips</h3>
-      <div id="ac-list"><p class="muted">Transcribe a video, then click <b>Find clips</b>. You can also pick a clip yourself from the transcript on the right.</p></div>
+    <div class="ac-col ac-mid">
+      <div class="ac-prev">
+        <video id="ac-v" controls playsinline preload="auto"></video>
+        <canvas id="ac-graph" title="Activity across the whole video. Purple = clips. Click to jump there."></canvas>
+        <div class="ac-pbar">
+          <span id="ac-pinfo" class="muted">Click a clip to preview it.</span>
+          <div class="spacer"></div>
+          <label class="chk" style="margin:0"><input type="checkbox" id="ac-loop" checked> Loop clip</label>
+          <button id="ac-here" title="Make a clip around this spot in the preview">＋ Clip here</button>
+        </div>
+      </div>
+      <div id="ac-list"></div>
     </div>
     <div class="ac-col ac-right">
       <h3>Transcript</h3>
       <div id="ac-selbar"></div>
-      <div id="ac-tr"><p class="muted">The transcript appears here. Click a sentence to start a clip, then shift-click a sentence to end it.</p></div>
+      <div id="ac-tr"></div>
     </div>
   </div>
 </div>
@@ -263,13 +312,15 @@ const S = {
   media: [],   // {id,name,type,url,duration,el,thumb}
   clips: [],   // main video track, played back-to-back: {id,mediaId,in,out,volume,fadeIn,fadeOut,fit}
   texts: [],   // {id,text,start,dur,size,color,font,pos,bold,outline,bg}
-  audios: [],  // {id,mediaId,start,in,out,volume,fadeIn,fadeOut}
+  audios: [],  // {id,mediaId,track,start,in,out,volume,fadeIn,fadeOut}
+  overlays: [], // {id,mediaId,track,start,in,out,volume,fadeIn,fadeOut,size,corner,scale,fit}
+  tracks: { text: 1, audio: 1, overlay: 1 }, // how many rows of each kind
   sel: null,   // {kind:'clip'|'text'|'audio', id}
   time: 0, playing: false, pps: 60, exporting: false,
   cap: { on: false, words: 3, size: 96, color: '#ffffff', hi: '#ffd400', pos: 0.72, upper: true, lang: 'en' }
 };
 const mediaById = id => S.media.find(m => m.id === id);
-const listOf = kind => kind === 'clip' ? S.clips : kind === 'text' ? S.texts : S.audios;
+const listOf = kind => kind === 'clip' ? S.clips : kind === 'text' ? S.texts : kind === 'overlay' ? S.overlays : S.audios;
 const find = (kind, id) => listOf(kind).find(o => o.id === id);
 const dur = o => o.dur != null ? o.dur : o.out - o.in;
 
@@ -278,6 +329,7 @@ function total() {
   let t = layout();
   for (const x of S.texts) t = Math.max(t, x.start + x.dur);
   for (const a of S.audios) t = Math.max(t, a.start + a.out - a.in);
+  for (const o of S.overlays) t = Math.max(t, o.start + o.out - o.in);
   return t;
 }
 function clipAt(t) { layout(); return S.clips.find(c => t >= c.start && t < c.start + (c.out - c.in)) || null; }
@@ -290,10 +342,10 @@ function fade(lt, d, fi, fo) {
 
 /* ---------------- undo / redo ---------------- */
 const hist = [], redoStack = [];
-const snap = () => JSON.stringify({ c: S.clips, t: S.texts, a: S.audios });
+const snap = () => JSON.stringify({ c: S.clips, t: S.texts, a: S.audios, o: S.overlays, k: S.tracks });
 function pushHist() { hist.push(snap()); if (hist.length > 200) hist.shift(); redoStack.length = 0; }
 function restore(s) {
-  const o = JSON.parse(s); S.clips = o.c; S.texts = o.t; S.audios = o.a;
+  const o = JSON.parse(s); S.clips = o.c; S.texts = o.t; S.audios = o.a; S.overlays = o.o || []; S.tracks = o.k || S.tracks;
   if (S.sel && !find(S.sel.kind, S.sel.id)) S.sel = null;
   renderAll();
 }
@@ -358,11 +410,27 @@ async function importFiles(files) {
     if (hadNothing && type !== 'audio' && $('#ac').hidden) addMedia(m); // first clip goes straight on the timeline
   }
 }
+function ovEl(m) {
+  if (m.type === 'image') return m.el;
+  if (!m.ovEl) {
+    const el = document.createElement(m.type); el.preload = 'auto'; el.playsInline = true; el.src = m.url;
+    $('#pool').appendChild(el); hookAudio(el); m.ovEl = el;
+  }
+  return m.ovEl;
+}
+function addOverlay(m, start = S.time, track = 0) {
+  if (m.type === 'audio') return toast('Overlay tracks are for videos and photos');
+  pushHist(); ovEl(m);
+  const o = { id: uid(), mediaId: m.id, track, start, in: 0, out: m.type === 'image' ? 3 : m.duration, volume: m.type === 'video' ? 0 : 1,
+    fadeIn: 0, fadeOut: 0, size: 'full', corner: 'tr', scale: 0.38, fit: 'cover' };
+  S.tracks.overlay = Math.max(S.tracks.overlay, track + 1);
+  S.overlays.push(o); S.sel = { kind: 'overlay', id: o.id }; renderAll();
+}
 function addMedia(m) {
   pushHist();
   let o;
   if (m.type === 'audio') {
-    o = { id: uid(), mediaId: m.id, start: S.time, in: 0, out: m.duration, volume: 1, fadeIn: 0, fadeOut: 0 };
+    o = { id: uid(), mediaId: m.id, track: freeTrack('audio', S.time, m.duration), start: S.time, in: 0, out: m.duration, volume: 1, fadeIn: 0, fadeOut: 0 };
     S.audios.push(o); S.sel = { kind: 'audio', id: o.id };
   } else {
     o = { id: uid(), mediaId: m.id, in: 0, out: m.type === 'image' ? 3 : m.duration, volume: 1, fadeIn: 0, fadeOut: 0, fit: 'contain' };
@@ -370,9 +438,15 @@ function addMedia(m) {
   }
   renderAll();
 }
+// lowest track of this kind with nothing in [start, start+len)
+function freeTrack(kind, start, len) {
+  for (let i = 0; i < S.tracks[kind]; i++)
+    if (!listOf(kind).some(o => (o.track || 0) === i && o.start < start + len && o.start + dur(o) > start)) return i;
+  return 0;
+}
 function addText() {
   pushHist();
-  const o = { id: uid(), text: 'Your text here', start: S.time, dur: 3, size: 80, color: '#ffffff',
+  const o = { id: uid(), text: 'Your text here', track: freeTrack('text', S.time, 3), start: S.time, dur: 3, size: 80, color: '#ffffff',
     font: 'system-ui, Arial, sans-serif', pos: 'bottom', bold: true, outline: true, bg: false };
   S.texts.push(o); S.sel = { kind: 'text', id: o.id };
   renderAll();
@@ -388,10 +462,10 @@ function splitAtPlayhead() {
     pushHist(); const lt = t - s.start;
     const b = { ...s, id: uid(), start: t, dur: s.dur - lt }; s.dur = lt;
     S.texts.splice(S.texts.indexOf(s) + 1, 0, b); S.sel = { kind: 'text', id: b.id };
-  } else if (s && S.sel.kind === 'audio' && inside(s, s.start)) {
-    pushHist(); const lt = t - s.start;
+  } else if (s && (S.sel.kind === 'audio' || S.sel.kind === 'overlay') && inside(s, s.start)) {
+    pushHist(); const lt = t - s.start, list = listOf(S.sel.kind);
     const b = { ...s, id: uid(), start: t, in: s.in + lt, fadeIn: 0 }; s.out = s.in + lt; s.fadeOut = 0;
-    S.audios.splice(S.audios.indexOf(s) + 1, 0, b); S.sel = { kind: 'audio', id: b.id };
+    list.splice(list.indexOf(s) + 1, 0, b); S.sel = { kind: S.sel.kind, id: b.id };
   } else {
     const c = clipAt(t);
     if (!c || !inside(c, c.start)) return toast('Move the playhead over a clip to split it');
@@ -454,6 +528,23 @@ function drawText(x) {
     ctx.fillStyle = x.color; ctx.fillText(ln, W / 2, y);
   });
 }
+function drawOverlay(o, t) {
+  const lt = t - o.start, d = o.out - o.in; if (lt < 0 || lt >= d) return;
+  const m = mediaById(o.mediaId); if (!m) return;
+  const el = ovEl(m), isImg = m.type === 'image';
+  const sw = isImg ? el.naturalWidth : el.videoWidth, sh = isImg ? el.naturalHeight : el.videoHeight;
+  if (!sw || (!isImg && el.readyState < 2)) return;
+  const W = cv.width, H = cv.height;
+  ctx.save(); ctx.globalAlpha = fade(lt, d, o.fadeIn, o.fadeOut);
+  if (o.size === 'pip') {
+    const w = W * o.scale, h = w * sh / sw, mg = Math.min(W, H) * 0.04;
+    const x = o.corner[1] === 'l' ? mg : W - w - mg, y = o.corner[0] === 't' ? mg : H - h - mg, r = Math.min(w, h) * 0.06;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
+    ctx.lineWidth = Math.max(3, W / 300); ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.clip();
+    ctx.drawImage(el, x, y, w, h);
+  } else drawFit(el, sw, sh, o.fit, W, H);
+  ctx.restore();
+}
 function draw() {
   const W = cv.width, H = cv.height, t = S.time;
   ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
@@ -469,8 +560,9 @@ function draw() {
         ctx.globalAlpha = 1;
       }
     }
-    if (S.cap.on) drawCaptions(c, t);
   }
+  for (const o of [...S.overlays].sort((a, b) => a.track - b.track)) drawOverlay(o, t);
+  if (c && S.cap.on) drawCaptions(c, t);
   for (const x of S.texts) if (t >= x.start && t < x.start + x.dur) drawText(x);
 }
 
@@ -489,14 +581,17 @@ function syncMedia() {
       if (m) active.set(m.el, { local: a.in + lt, gain: a.volume * fade(lt, d, a.fadeIn, a.fadeOut) });
     }
   }
+  for (const o of S.overlays) {
+    const d = o.out - o.in, lt = t - o.start, m = mediaById(o.mediaId);
+    if (m && m.type === 'video' && lt >= 0 && lt < d) active.set(ovEl(m), { local: o.in + lt, gain: o.volume * fade(lt, d, o.fadeIn, o.fadeOut) });
+  }
   // pre-roll the next video clip so the cut is seamless
   let next = null;
   if (S.playing && c) {
     const nc = S.clips[S.clips.indexOf(c) + 1];
     if (nc && nc.start - t < 1.2) { const nm = mediaById(nc.mediaId); if (nm && nm.type === 'video' && !active.has(nm.el)) next = { el: nm.el, local: nc.in }; }
   }
-  for (const m of S.media) {
-    const el = m.el; if (!el || m.type === 'image') continue;
+  for (const el of S.media.flatMap(m => m.type === 'image' ? [] : [m.el, m.ovEl]).filter(Boolean)) {
     const a = active.get(el);
     if (a) {
       if (el._gain) el._gain.gain.value = a.gain;
@@ -554,9 +649,10 @@ function renderBin() {
   const el = $('#binlist');
   if (!S.media.length) { el.innerHTML = '<p class="muted">Your imported files show up here. Click <b>+</b> to put one on the timeline.</p>'; return; }
   el.innerHTML = S.media.map(m => `
-    <div class="mi">
+    <div class="mi" draggable="true" data-drag="${m.id}" title="Drag onto a timeline track">
       <div class="th" style="${m.thumb ? `background-image:url(${m.thumb})` : ''}">${m.type === 'audio' ? '♪' : ''}</div>
       <div class="info"><b title="${esc(m.name)}">${esc(m.name)}</b><span class="muted">${m.type}${m.type !== 'image' ? ' · ' + fmt(m.duration) : ''}</span></div>
+      ${m.type !== 'audio' ? `<button data-ov="${m.id}" title="Add as overlay (B-roll / picture-in-picture) at the playhead">⧉</button>` : ''}
       <button data-add="${m.id}" title="${m.type === 'audio' ? 'Add to music track at playhead' : 'Add to end of video track'}">+</button>
     </div>`).join('');
 }
@@ -574,26 +670,57 @@ function clipDiv(kind, o, left, width, label, cls, thumb) {
   d.dataset.kind = kind; d.dataset.id = o.id;
   return d;
 }
+const LABW = 64; // width of the track-name column
+// Rows top to bottom: overlays (highest on top), main video, text tracks, music/sound tracks.
+function trackRows() {
+  const r = [];
+  for (let i = S.tracks.overlay - 1; i >= 0; i--) r.push({ kind: 'overlay', track: i, label: 'Overlay' + (S.tracks.overlay > 1 ? ' ' + (i + 1) : '') });
+  r.push({ kind: 'clip', track: 0, label: 'Video' });
+  for (let i = 0; i < S.tracks.text; i++) r.push({ kind: 'text', track: i, label: 'Text' + (S.tracks.text > 1 ? ' ' + (i + 1) : '') });
+  for (let i = 0; i < S.tracks.audio; i++) r.push({ kind: 'audio', track: i, label: i === 0 ? 'Music' : 'Sound ' + i });
+  return r;
+}
 function renderTimeline() {
   const T = total(), sc = $('#scroll');
-  $('#inner').style.width = Math.max((T + 15) * S.pps, sc.clientWidth) + 'px';
-  const step = tickStep(), maxT = Math.max(T + 15, sc.clientWidth / S.pps);
+  const laneW = Math.max((T + 15) * S.pps, sc.clientWidth - LABW);
+  $('#inner').style.width = (laneW + LABW) + 'px';
+  const step = tickStep(), maxT = laneW / S.pps;
   let h = '';
   for (let t = 0; t <= maxT; t += step) h += `<div class="tick" style="left:${t * S.pps}px">${fmt(t).replace(/\.0$/, '')}</div>`;
   $('#ruler').innerHTML = h;
-  const tv = $('#tv'), tt = $('#tt'), ta = $('#ta');
-  tv.innerHTML = tt.innerHTML = ta.innerHTML = '';
   layout();
-  for (const c of S.clips) {
-    const m = mediaById(c.mediaId);
-    tv.appendChild(clipDiv('clip', c, c.start * S.pps, (c.out - c.in) * S.pps, m ? m.name : '?', m ? m.type : 'video', m && m.thumb));
-  }
-  for (const x of S.texts) tt.appendChild(clipDiv('text', x, x.start * S.pps, x.dur * S.pps, 'T  ' + x.text.replace(/\n/g, ' '), 'text'));
-  for (const a of S.audios) {
-    const m = mediaById(a.mediaId);
-    ta.appendChild(clipDiv('audio', a, a.start * S.pps, (a.out - a.in) * S.pps, '♪ ' + (m ? m.name : '?'), 'audio'));
+  const rowsEl = $('#rows'); rowsEl.innerHTML = '';
+  for (const r of trackRows()) {
+    const row = document.createElement('div');
+    row.className = 'trow k-' + r.kind; row.dataset.kind = r.kind; row.dataset.track = r.track;
+    const canRemove = r.kind !== 'clip' && S.tracks[r.kind] > (r.kind === 'overlay' ? 0 : 1);
+    row.innerHTML = `<div class="lab">${r.label}${canRemove ? `<span class="x" data-rmtrack="${r.kind}:${r.track}" title="Remove this track">✕</span>` : ''}</div><div class="lane"></div>`;
+    const lane = row.lastChild;
+    if (r.kind === 'clip') for (const c of S.clips) {
+      const m = mediaById(c.mediaId);
+      lane.appendChild(clipDiv('clip', c, c.start * S.pps, (c.out - c.in) * S.pps, m ? m.name : '?', m ? m.type : 'video', m && m.thumb));
+    }
+    if (r.kind === 'text') for (const x of S.texts) if ((x.track || 0) === r.track) lane.appendChild(clipDiv('text', x, x.start * S.pps, x.dur * S.pps, 'T  ' + x.text.replace(/\n/g, ' '), 'text'));
+    if (r.kind === 'audio') for (const a of S.audios) if ((a.track || 0) === r.track) {
+      const m = mediaById(a.mediaId); lane.appendChild(clipDiv('audio', a, a.start * S.pps, (a.out - a.in) * S.pps, '♪ ' + (m ? m.name : '?'), 'audio'));
+    }
+    if (r.kind === 'overlay') for (const o of S.overlays) if ((o.track || 0) === r.track) {
+      const m = mediaById(o.mediaId); lane.appendChild(clipDiv('overlay', o, o.start * S.pps, (o.out - o.in) * S.pps, (o.size === 'pip' ? '▣ ' : '') + (m ? m.name : '?'), 'overlay', m && m.thumb));
+    }
+    rowsEl.appendChild(row);
   }
   updPlayhead();
+}
+function addTrack(kind) {
+  pushHist(); S.tracks[kind]++; renderTimeline();
+  const sc = $('#scroll'); if (kind !== 'overlay') sc.scrollTop = sc.scrollHeight; else sc.scrollTop = 0;
+}
+function removeTrack(kind, track) {
+  const list = listOf(kind);
+  if (list.some(o => (o.track || 0) === track)) return toast('Move or delete the items on this track first');
+  pushHist();
+  for (const o of list) if ((o.track || 0) > track) o.track--;
+  S.tracks[kind]--; renderTimeline();
 }
 
 const field = (label, inner, val) => `<label class="f"><span>${label}${val != null ? `<output>${val}</output>` : ''}</span>${inner}</label>`;
@@ -632,7 +759,7 @@ function renderInspector() {
         <div><span>Jump 1 second</span><kbd>Shift ← →</kbd></div>
         <div><span>Add text</span><kbd>T</kbd></div>
         <div><span>Undo / redo</span><kbd>Ctrl Z</kbd> <kbd>Ctrl ⇧ Z</kbd></div>
-        <div><span>Zoom timeline</span><kbd>Ctrl + scroll</kbd></div>
+        <div><span>Zoom timeline</span><kbd>Ctrl + scroll</kbd> <kbd>=</kbd> <kbd>−</kbd></div>
       </div>
       <p class="muted" style="margin-top:14px">Drag clips on the video track to reorder them. Drag a clip's edges to trim it.</p>`;
     return;
@@ -654,6 +781,17 @@ function renderInspector() {
       `<div class="row">${field('Color', `<input type="color" data-k="color" value="${o.color}">`)}${selectF('Position', 'pos', o.pos, [['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']])}</div>` +
       selectF('Font', 'font', o.font, [['system-ui, Arial, sans-serif', 'Clean (default)'], ['Impact, "Arial Black", sans-serif', 'Impact (bold title)'], ['Georgia, serif', 'Georgia (serif)'], ['"Courier New", monospace', 'Typewriter'], ['"Comic Sans MS", "Chalkboard SE", cursive', 'Playful']]) +
       chk('Bold', 'bold', o.bold) + chk('Black outline', 'outline', o.outline) + chk('Dark box behind text', 'bg', o.bg) +
+      actions();
+  } else if (s.kind === 'overlay') {
+    const m = mediaById(o.mediaId), isImg = m.type === 'image';
+    el.innerHTML = `<h3>Overlay ${isImg ? 'photo' : 'video'}</h3><div class="nm">${esc(m.name)}</div>` +
+      `<div class="row">${num('Starts at (s)', 'start', o.start)}${isImg ? num('Duration (s)', 'dur', o.out - o.in) : ''}</div>` +
+      selectF('Size', 'size', o.size, [['full', 'Full screen (B-roll)'], ['pip', 'Small box (picture-in-picture)']]) +
+      (o.size === 'pip'
+        ? `<div class="row">${selectF('Corner', 'corner', o.corner, [['tr', 'Top right'], ['tl', 'Top left'], ['br', 'Bottom right'], ['bl', 'Bottom left']])}</div>` + range('Box size', 'scale', o.scale, 0.15, 0.7, 0.01, pct)
+        : selectF('Framing', 'fit', o.fit, [['cover', 'Fill (crop to frame)'], ['contain', 'Fit (show whole picture)']])) +
+      (isImg ? '' : range('Volume', 'volume', o.volume, 0, 2, 0.01, pct) + '<p class="muted">Overlays start muted so your main audio keeps playing.</p>') +
+      `<div class="row">${num('Fade in (s)', 'fadeIn', o.fadeIn)}${num('Fade out (s)', 'fadeOut', o.fadeOut)}</div>` +
       actions();
   } else {
     const m = mediaById(o.mediaId);
@@ -678,12 +816,13 @@ $('#inspector').addEventListener('input', e => {
         : (e.target.type === 'number' || e.target.type === 'range') ? parseFloat(e.target.value) : e.target.value;
   if (typeof v === 'number' && !isFinite(v)) return;
   if (!inspDirty) { pushHist(); inspDirty = true; }
-  if (k === 'dur') { v = Math.max(0.1, v); if (S.sel.kind === 'clip') o.out = o.in + v; else o.dur = v; }
+  if (k === 'dur') { v = Math.max(0.1, v); if (S.sel.kind === 'clip' || S.sel.kind === 'overlay') o.out = o.in + v; else o.dur = v; }
   else if (k === 'start' || k === 'fadeIn' || k === 'fadeOut') o[k] = Math.max(0, v);
   else o[k] = v;
   const out = e.target.closest('.f') && e.target.closest('.f').querySelector('output');
   if (out) out.textContent = k === 'volume' ? pct(v) : v;
   renderTimeline();
+  if (k === 'size') renderInspector();
   if (k === 'fit' && v === 'face') ensureFaces(mediaById(o.mediaId), o.in, o.out).catch(err => toast(err.message));
 });
 $('#inspector').addEventListener('focusout', () => { inspDirty = false; });
@@ -714,13 +853,15 @@ $('#inspector').addEventListener('click', e => {
 
 /* ---------------- timeline mouse ---------------- */
 const inner = $('#inner');
-const timeAtX = clientX => (clientX - inner.getBoundingClientRect().left) / S.pps;
+const timeAtX = clientX => Math.max(0, (clientX - inner.getBoundingClientRect().left - LABW) / S.pps);
 function onDrag(move, up) {
   const mv = e => move(e), u = e => { removeEventListener('pointermove', mv); removeEventListener('pointerup', u); up && up(e); };
   addEventListener('pointermove', mv); addEventListener('pointerup', u);
 }
 inner.addEventListener('pointerdown', e => {
   if (S.exporting || e.button !== 0) return;
+  if (e.target.dataset.rmtrack) { const [k, i] = e.target.dataset.rmtrack.split(':'); removeTrack(k, +i); return; }
+  if (e.target.closest('.lab') && !e.target.closest('#rrow')) return;
   e.preventDefault();
   const cd = e.target.closest('.clip');
   if (!cd) { // scrub
@@ -737,7 +878,7 @@ inner.addEventListener('pointerdown', e => {
   S.sel = { kind, id }; markSel(); renderInspector();
   onDrag(ev => {
     if (!moved) { if (Math.abs(ev.clientX - sx) < 3) return; moved = true; pushHist(); }
-    applyDrag(kind, o, orig, mode, (ev.clientX - sx) / S.pps, cd);
+    applyDrag(kind, o, orig, mode, (ev.clientX - sx) / S.pps, cd, ev);
   }, ev => {
     if (moved && kind === 'clip' && mode === 'move') {
       const dt = (ev.clientX - sx) / S.pps, center = orig.start + dt + (o.out - o.in) / 2;
@@ -748,7 +889,12 @@ inner.addEventListener('pointerdown', e => {
     if (moved) renderAll();
   });
 });
-function applyDrag(kind, o, orig, mode, dt, el) {
+function applyDrag(kind, o, orig, mode, dt, el, ev) {
+  // dragging up/down moves text, music and overlay items to another track of the same kind
+  if (mode === 'move' && kind !== 'clip' && ev) {
+    const row = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.trow');
+    if (row && row.dataset.kind === kind) o.track = +row.dataset.track;
+  }
   const MIN = 0.1, m = o.mediaId && mediaById(o.mediaId);
   const maxOut = m && m.type !== 'image' ? m.duration : Infinity;
   if (kind === 'clip') {
@@ -760,6 +906,10 @@ function applyDrag(kind, o, orig, mode, dt, el) {
     if (mode === 'move') o.start = Math.max(0, orig.start + dt);
     else if (mode === 'r') o.dur = Math.max(MIN, orig.dur + dt);
     else { const ns = clamp(orig.start + dt, 0, orig.start + orig.dur - MIN); o.dur = orig.dur - (ns - orig.start); o.start = ns; }
+  } else if (kind === 'overlay' && m && m.type === 'image') {
+    if (mode === 'move') o.start = Math.max(0, orig.start + dt);
+    else if (mode === 'r') o.out = Math.max(o.in + MIN, orig.out + dt);
+    else { const d = clamp(dt, -orig.start, orig.out - orig.in - MIN); o.start = orig.start + d; o.out = orig.out - d; }
   } else {
     if (mode === 'move') o.start = Math.max(0, orig.start + dt);
     else if (mode === 'r') o.out = clamp(orig.out + dt, o.in + MIN, maxOut);
@@ -767,11 +917,43 @@ function applyDrag(kind, o, orig, mode, dt, el) {
   }
   renderTimeline(); renderInspector();
 }
+/* ---------------- zoom ---------------- */
+const ZMIN = 2, ZMAX = 800; // pixels per second
+const zoomToSlider = p => Math.round(Math.log(p / ZMIN) / Math.log(ZMAX / ZMIN) * 1000);
+const sliderToZoom = v => ZMIN * Math.pow(ZMAX / ZMIN, v / 1000);
+// Zoom while keeping time `at` (default: the playhead) at the same spot on screen.
+function setZoom(p, at = S.time, clientX = null) {
+  const sc = $('#scroll'), r = sc.getBoundingClientRect();
+  const vx = clientX != null ? clientX - r.left : clamp(LABW + at * S.pps - sc.scrollLeft, LABW, sc.clientWidth);
+  S.pps = clamp(p, ZMIN, ZMAX); $('#zoom').value = zoomToSlider(S.pps);
+  renderTimeline();
+  sc.scrollLeft = Math.max(0, LABW + at * S.pps - vx);
+}
+const zoomBy = f => setZoom(S.pps * f);
+function zoomFit() { const sc = $('#scroll'); setZoom((sc.clientWidth - LABW - 30) / Math.max(1, total()), 0); sc.scrollLeft = 0; }
 $('#scroll').addEventListener('wheel', e => {
-  if (!e.ctrlKey && !e.metaKey) return;
-  e.preventDefault(); setZoom(S.pps * (e.deltaY < 0 ? 1.15 : 1 / 1.15));
+  if (!e.ctrlKey && !e.metaKey && !e.altKey) return;   // plain wheel scrolls; Ctrl/Alt + wheel (or trackpad pinch) zooms
+  e.preventDefault();
+  setZoom(S.pps * Math.pow(1.0015, -e.deltaY), timeAtX(e.clientX), e.clientX);
 }, { passive: false });
-function setZoom(p) { S.pps = clamp(p, 8, 300); $('#zoom').value = S.pps; renderTimeline(); }
+$('#z-in').onclick = () => zoomBy(1.4);
+$('#z-out').onclick = () => zoomBy(1 / 1.4);
+$('#z-fit').onclick = zoomFit;
+$('#add-track').onchange = e => { if (e.target.value) addTrack(e.target.value); e.target.value = ''; };
+
+/* ---------------- preview / timeline divider ---------------- */
+function setTimelineHeight(h, save = true) {
+  h = clamp(h, 120, window.innerHeight - 220);
+  document.documentElement.style.setProperty('--tlh', h + 'px');
+  if (save) localStorage.setItem('22clips-tlh', h);
+}
+setTimelineHeight(+localStorage.getItem('22clips-tlh') || 260, false);
+$('#split').addEventListener('pointerdown', e => {
+  e.preventDefault(); $('#split').classList.add('drag');
+  const y0 = e.clientY, h0 = $('#tl').getBoundingClientRect().height;
+  onDrag(ev => setTimelineHeight(h0 - (ev.clientY - y0)), () => { $('#split').classList.remove('drag'); renderTimeline(); });
+});
+$('#split').addEventListener('dblclick', () => { setTimelineHeight(260); renderTimeline(); });
 
 /* ---------------- export ---------------- */
 let rec = null, chunks = [], expMime = '', expUrl = null;
@@ -833,7 +1015,34 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.ad
 
 $('#btn-import').onclick = $('#dropzone').onclick = () => $('#file').click();
 $('#file').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
-$('#binlist').addEventListener('click', e => { const id = e.target.dataset.add; if (id) addMedia(mediaById(id)); });
+$('#binlist').addEventListener('click', e => {
+  if (e.target.dataset.add) addMedia(mediaById(e.target.dataset.add));
+  if (e.target.dataset.ov) addOverlay(mediaById(e.target.dataset.ov));
+});
+// drag media from the bin onto a track
+$('#binlist').addEventListener('dragstart', e => { const it = e.target.closest('[data-drag]'); if (it) { e.dataTransfer.setData('text/x-media', it.dataset.drag); e.dataTransfer.effectAllowed = 'copy'; } });
+const isMediaDrag = e => [...e.dataTransfer.types].includes('text/x-media');
+$('#rows').addEventListener('dragover', e => {
+  if (!isMediaDrag(e)) return; e.preventDefault();
+  document.querySelectorAll('.trow.drop').forEach(r => r.classList.remove('drop'));
+  e.target.closest('.trow')?.classList.add('drop');
+});
+$('#rows').addEventListener('dragleave', e => { if (!e.relatedTarget || !$('#rows').contains(e.relatedTarget)) document.querySelectorAll('.trow.drop').forEach(r => r.classList.remove('drop')); });
+$('#rows').addEventListener('drop', e => {
+  if (!isMediaDrag(e)) return; e.preventDefault(); e.stopPropagation();
+  document.querySelectorAll('.trow.drop').forEach(r => r.classList.remove('drop'));
+  const row = e.target.closest('.trow'), m = mediaById(e.dataTransfer.getData('text/x-media')); if (!row || !m) return;
+  const t = timeAtX(e.clientX), kind = row.dataset.kind, track = +row.dataset.track;
+  if (kind === 'overlay') addOverlay(m, t, track);
+  else if (kind === 'audio') {
+    if (m.type !== 'audio') return toast('Drop music or sound files here. Videos go on the Video or Overlay track.');
+    addMedia(m); const a = S.audios[S.audios.length - 1]; a.start = t; a.track = track; renderAll();
+  } else if (kind === 'clip') {
+    if (m.type === 'audio') return toast('Drop music on a Music track');
+    addMedia(m); const c = S.clips.pop(); layout();
+    S.clips.splice(S.clips.filter(x => x.start + (x.out - x.in) / 2 < t).length, 0, c); renderAll();
+  } else toast('Use “T Add text” for text tracks');
+});
 $('#btn-text').onclick = addText;
 $('#btn-split').onclick = splitAtPlayhead;
 $('#btn-del').onclick = deleteSelected;
@@ -846,10 +1055,10 @@ $('#btn-export').onclick = () => startExport();
 $('#btn-cc').onclick = () => { S.cap.on = true; S.sel = null; renderAll(); if (timelineVideosNeedingTranscript().length) generateCaptions(); };
 $('#btn-ac').onclick = openAC;
 $('#aspect').onchange = e => setAspect(e.target.value);
-$('#zoom').oninput = e => setZoom(+e.target.value);
+$('#zoom').oninput = e => setZoom(sliderToZoom(+e.target.value));
 
 let dragDepth = 0;
-addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; $('#dropmask').style.display = 'block'; });
+addEventListener('dragenter', e => { e.preventDefault(); if (![...e.dataTransfer.types].includes('Files')) return; dragDepth++; $('#dropmask').style.display = 'block'; });
 addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('#dropmask').style.display = 'none'; } });
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; $('#dropmask').style.display = 'none'; if (e.dataTransfer.files.length) importFiles([...e.dataTransfer.files]); });
@@ -869,6 +1078,8 @@ addEventListener('keydown', e => {
   else if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); deleteSelected(); }
   else if (k === 'ArrowLeft') { e.preventDefault(); seek(S.time - (e.shiftKey ? 1 : 1 / 30)); }
   else if (k === 'ArrowRight') { e.preventDefault(); seek(S.time + (e.shiftKey ? 1 : 1 / 30)); }
+  else if (k === '=' || k === '+') zoomBy(1.4);
+  else if (k === '-' || k === '_') zoomBy(1 / 1.4);
   else if (k === 'Home') seek(0);
   else if (k === 'End') seek(total());
   else if (k === 'Escape') { S.sel = null; markSel(); renderInspector(); }
@@ -949,27 +1160,50 @@ self.onmessage = async ({ data: d }) => {
   asrWorker = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
   return asrWorker;
 }
-async function decode16k(m) {
+async function decode16k(m, onProgress) {
   if (m.pcm) return m.pcm;
-  if (!m.file) throw new Error('Please re-import this file to transcribe it');
-  const buf = await m.file.arrayBuffer();
-  let ab;
-  try { ab = await new OfflineAudioContext(1, 16000, 16000).decodeAudioData(buf); }
-  catch (e) { throw new Error("Couldn't read the audio in " + m.name + ' (does it have sound?)'); }
-  let d;
-  if (ab.numberOfChannels > 1) {
-    d = new Float32Array(ab.length);
-    for (let c = 0; c < ab.numberOfChannels; c++) { const x = ab.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] += x[i] / ab.numberOfChannels; }
-  } else d = ab.getChannelData(0).slice();
-  m.pcm = d;
-  const step = 8000, en = new Float32Array(Math.ceil(d.length / step)); // loudness every 0.5 s
-  for (let k = 0; k < en.length; k++) {
-    let s = 0, n = 0;
-    for (let i = k * step; i < Math.min(d.length, (k + 1) * step); i += 4) { s += d[i] * d[i]; n++; }
-    en[k] = Math.sqrt(s / Math.max(1, n));
+  if (!m.file) throw new Error('Please re-import ' + m.name + ' and try again');
+  let d = null;
+  const nativePath = window.native && window.native.pathFor(m.file);
+  if (nativePath) {
+    // Desktop app: FFmpeg streams the audio out of the file, any size or format.
+    try {
+      const ab = await window.native.extractAudio(nativePath, sec => onProgress && onProgress(sec / Math.max(1, m.duration)));
+      d = new Float32Array(ab);
+    } catch (e) { throw new Error("Couldn't read the audio in " + m.name + ': ' + String(e.message || e).replace(/^Error invoking remote method 'extract-audio': (Error: )?/, '')); }
+    if (!d.length) throw new Error(m.name + ' has no sound track.');
+  } else {
+    // Browser version: has to load the whole file into memory (Chrome can't do this above ~2 GB).
+    if (m.file.size > 1.9e9) throw new Error(m.name + ' is ' + (m.file.size / 1e9).toFixed(1) + ' GB, too big for the browser version. Use the 22-clips desktop app.');
+    let buf;
+    try { buf = await m.file.arrayBuffer(); }
+    catch (e) { throw new Error("Couldn't open " + m.name + ' (' + (e.name || 'error') + '). If it is in OneDrive or another synced folder, make sure it is downloaded to this computer.'); }
+    let ab;
+    try { ab = await new OfflineAudioContext(1, 16000, 16000).decodeAudioData(buf); }
+    catch (e) { throw new Error("Couldn't read the audio in " + m.name + ' (does it have sound?)'); }
+    if (ab.numberOfChannels > 1) {
+      d = new Float32Array(ab.length);
+      for (let c = 0; c < ab.numberOfChannels; c++) { const x = ab.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] += x[i] / ab.numberOfChannels; }
+    } else d = ab.getChannelData(0).slice();
   }
+  m.pcm = d;
+  m.feat = audioFeatures(d);
+  const L = m.feat.rms, en = new Float32Array(Math.ceil(L.length / 50)); // loudness every 0.5 s
+  for (let k = 0; k < en.length; k++) { let s = 0, n = 0; for (let i = k * 50; i < Math.min(L.length, k * 50 + 50); i++) { s += L[i] * L[i]; n++; } en[k] = Math.sqrt(s / Math.max(1, n)); }
   m.energy = en;
   return d;
+}
+// Per 10 ms of audio: loudness (rms, dB) and "sharpness" (energy of the sample-to-sample
+// change, which is high for cracks, claps and hits and low for rumble and voices' low end).
+function audioFeatures(d) {
+  const H = 160, n = Math.floor(d.length / H);
+  const rms = new Float32Array(n), db = new Float32Array(n), hf = new Float32Array(n);
+  for (let f = 0; f < n; f++) {
+    let s = 0, h = 0, prev = f ? d[f * H - 1] : 0;
+    for (let i = f * H; i < f * H + H; i++) { const x = d[i]; s += x * x; const df = x - prev; h += df * df; prev = x; }
+    rms[f] = Math.sqrt(s / H); db[f] = 10 * Math.log10(s / H + 1e-10); hf[f] = h / H;
+  }
+  return { fps: 100, rms, db, hf, n };
 }
 // Cut audio into <30 s windows, splitting at the quietest moment so words aren't chopped.
 function splitWindows(pcm) {
@@ -992,7 +1226,7 @@ async function transcribe(m, q = 'base', lang = 'en', label = '') {
   busy('Transcribing' + label, 'Reading the audio…', 0);
   let cancelled = false;
   busyCancel = () => { cancelled = true; };
-  const pcm = await decode16k(m);
+  const pcm = await decode16k(m, f => busy(null, `Reading the audio… ${Math.round(f * 100)}%`, f));
   if (cancelled) throw new Error('Cancelled');
   const wins = splitWindows(pcm), segs = [], w = getASR();
   await new Promise((res, rej) => {
@@ -1042,11 +1276,155 @@ function sentences(m) {
 /* ---------- highlight finder ---------- */
 const HOOK_RE = /\b(secrets?|mistakes?|never|always|best|worst|stop|why|how|truth|nobody|everyone|crazy|insane|biggest|only|hacks?|tips?|tricks?|money|free|wrong|actually|reali[sz]ed?|learned|changed|problem|important|favou?rite|honestly|warning|shocking|easy|simple|huge|love|hate|amazing|incredible|seriously|literally|imagine|story|happened|finally|nobody|guarantee|mind|lesson|regret|wish|exactly|proof|results?)\b/gi;
 const FILLER_RE = /^(and|so|um+|uh+|but|like|yeah|okay|ok|right|anyway|also|because|or|then)\b/i;
-function findClips(m, minL, maxL, n) {
-  const sents = sentences(m), W = m.transcript.words, E = m.energy && m.energy.length ? m.energy : new Float32Array([1]);
-  let eMean = 0; for (const v of E) eMean += v; eMean /= E.length;
-  let eSd = 0; for (const v of E) eSd += (v - eMean) ** 2; eSd = Math.sqrt(eSd / E.length) || 1e-9;
-  const cands = [];
+// Announcer calls, strongest first. [regex, weight, tag]
+const CALLS = [
+  [/\b(home ?runs?|homers?|homered|grand slam|walk[- ]?off|dingers?|moon ?shots?|taters?|outta here|out of here|see (ya|you later)|goodbye|it'?s gone|gone|no doubt(er)?|bombs?|launch(ed|es)|crush(ed|es)|blast(ed)?|demolish(ed)|obliterat\w*|souvenir|upper deck|into the seats|over the (wall|fence)|way back|tape measure|touch 'em all)\b/gi, 3, 'hr'],
+  [/\b(base hit|single[ds]?|doubles?|doubled|triples?|tripled|line drive|liner|roped|smoked|ripped|laser|off the wall|in the gap|gapper|down the line|scores?|scoring|rbi|go-ahead|ties? (it|the game)|takes the lead)\b/gi, 1.6, 'hit'],
+  [/\b(diving|robbed|robs|what a (catch|play|grab|swing|hit|throw|shot)|unbelievable|incredible|oh my|wow|are you kidding|can you believe|strikes? (him )?out|struck out|punch(es|ed)? (him )?out|rings? him up|caught looking|double play|gunned|cannon|nails? him|got him)\b/gi, 1.3, 'play']
+];
+const TAGS = { hr: ['hr', 'Home run'], hit: ['', 'Big hit'], contact: ['other', 'Ball in play'], play: ['', 'Big play'], crowd: ['', 'Crowd erupts'], loud: ['', 'Loud moment'], talk: ['talk', 'Talking point'], other: ['other', 'Another good moment'] };
+const MODE_HELP = {
+  baseball: 'Listens for the crack of the bat followed by the crowd going wild, plus the announcer\'s calls ("it\'s gone!", "home run"). Works without a transcript; transcribing adds the announcer calls.',
+  talk: 'Finds strong hooks and complete thoughts in what people say. Needs a transcript (done automatically).',
+  loud: 'Finds the moments where the audio gets much louder than usual: crowds, reactions, hype. No transcript needed.'
+};
+function rollingMedian(a, r) {
+  const out = new Float32Array(a.length), buf = [];
+  for (let i = 0; i < a.length; i++) {
+    buf.length = 0;
+    for (let k = Math.max(0, i - r); k <= Math.min(a.length - 1, i + r); k++) buf.push(a[k]);
+    buf.sort((x, y) => x - y); out[i] = buf[buf.length >> 1];
+  }
+  return out;
+}
+// First index with W[i].e > t (words are sorted by time).
+function wordAfter(W, t) { let lo = 0, hi = W.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (W[mid].e > t) hi = mid; else lo = mid + 1; } return lo; }
+function wordsIn(m, s, e) {
+  const W = m.transcript && m.transcript.words; if (!W || !W.length) return [];
+  const out = []; for (let i = wordAfter(W, s); i < W.length && W[i].s < e; i++) out.push(W[i]); return out;
+}
+// Loudness per second, the usual level around it, and bat-crack-like sounds.
+function analyzeAudio(m) {
+  if (m._an) return m._an;
+  const F = m.feat, n = Math.max(1, Math.ceil(F.n / 100));
+  const db = new Float32Array(n);
+  for (let s = 0; s < n; s++) {
+    let p = 0, c = 0; for (let f = s * 100; f < Math.min(F.n, s * 100 + 100); f++) { p += F.rms[f] * F.rms[f]; c++; }
+    db[s] = 10 * Math.log10(p / Math.max(1, c) + 1e-10);
+  }
+  const base = rollingMedian(db, 20), ex = new Float32Array(n);
+  for (let s = 0; s < n; s++) ex[s] = db[s] - base[s];
+  // Sharpness in dB per 10 ms, and its usual level around each second.
+  const hd = new Float32Array(F.n);
+  for (let f = 0; f < F.n; f++) hd[f] = 10 * Math.log10(F.hf[f] + 1e-12);
+  const hsec = new Float32Array(n), tmp = [];
+  for (let s = 0; s < n; s++) { tmp.length = 0; for (let f = s * 100; f < Math.min(F.n, s * 100 + 100); f++) tmp.push(hd[f]); tmp.sort((x, y) => x - y); hsec[s] = tmp.length ? tmp[tmp.length >> 1] : -120; }
+  const hbg = rollingMedian(hsec, 5);
+  // A bat crack: a sudden, very sharp sound well above the background that dies away within ~0.1 s.
+  const cracks = [];
+  for (let f = 8; f < F.n - 20; f++) {
+    const pk = hd[f];
+    if (pk < hd[f - 1] || pk < hd[f + 1]) continue;
+    let prior = -200; for (let k = f - 8; k <= f - 3; k++) prior = Math.max(prior, hd[k]);
+    if (pk - prior < 12) continue;
+    const above = pk - hbg[Math.floor(f / 100)];
+    if (above < 24) continue;
+    let after = 0; for (let k = f + 8; k < f + 18; k++) after += hd[k]; after /= 10;
+    if (pk - after < 8) continue;
+    cracks.push({ t: f / 100, sharp: above });
+    f += 40;
+  }
+  return (m._an = { n, db, base, ex, cracks });
+}
+// How much the crowd/announcers get louder right after time t (0 = nothing, ~10 = huge).
+function reaction(an, t) {
+  const s0 = Math.floor(t), db = an.db, ex = an.ex;
+  let pre = 0, c = 0; for (let s = Math.max(0, s0 - 6); s < s0; s++) { pre += db[s]; c++; }
+  pre = c ? pre / c : an.base[Math.min(an.n - 1, s0)];
+  // Compared with the usual level of the last ~40 s, so the announcer simply talking again doesn't count.
+  let peakEx = 0, rise = 0, loud = 0;
+  for (let k = 1; k <= 10 && s0 + k < an.n; k++) {
+    const i = s0 + k, nx = Math.min(an.n - 1, i + 1);
+    peakEx = Math.max(peakEx, (ex[i - 1] + ex[i] + ex[nx]) / 3);
+    rise = Math.max(rise, (db[i - 1] + db[i] + db[nx]) / 3 - pre);
+    if (ex[i] > 4) loud++;
+  }
+  return clamp(peakEx, 0, 20) * 0.3 + loud * 0.25 + clamp(rise, 0, 15) * 0.1;
+}
+// Stretches where it gets clearly louder than usual for a couple of seconds.
+function loudStretches(an) {
+  const out = []; let st = -1, pk = 0;
+  for (let s = 0; s <= an.n; s++) {
+    const v = s < an.n ? (an.ex[Math.max(0, s - 1)] + an.ex[s] + an.ex[Math.min(an.n - 1, s + 1)]) / 3 : -99;
+    if (v > 3) { if (st < 0) { st = s; pk = 0; } pk = Math.max(pk, v); }
+    else if (st >= 0) { if (s - st >= 2) out.push({ s: st, e: s, peak: pk }); st = -1; }
+  }
+  return out;
+}
+function callHits(m) {
+  const W = m.transcript && m.transcript.words; if (!W) return [];
+  const out = [];
+  for (const w of W) {
+    const ctx = w.w.toLowerCase().replace(/[^a-z' -]/g, '');
+    for (const [re, wt, tag] of CALLS) { re.lastIndex = 0; if (re.test(ctx)) { out.push({ t: w.s, wt, tag }); break; } }
+  }
+  // two-word calls ("it's gone", "home run", "way back") split across words
+  for (let i = 0; i + 1 < W.length; i++) {
+    const two = (W[i].w + ' ' + W[i + 1].w).toLowerCase().replace(/[^a-z' -]/g, '');
+    if (!/\s/.test(two)) continue;
+    for (const [re, wt, tag] of CALLS) { re.lastIndex = 0; const mm = re.exec(two); if (mm && mm[0].includes(' ')) { out.push({ t: W[i].s, wt, tag }); break; } }
+  }
+  return out;
+}
+// Window of the wanted length around an anchor, nudged so words aren't cut, inside the video.
+function windowAt(m, a, L, pre, minL, maxL) {
+  let s = a - pre, e = s + L;
+  const W = m.transcript && m.transcript.words;
+  if (W && W.length) {
+    const i = wordAfter(W, s); if (i < W.length && W[i].s < s && s - W[i].s < 1.5) s = W[i].s - 0.1;
+    const j = wordAfter(W, e); if (j < W.length && W[j].s < e && W[j].e - e < 1.5) e = W[j].e + 0.25;
+  }
+  if (e - s > maxL) e = s + maxL;
+  if (e - s < minL) e = s + minL;
+  const dur = m.duration;
+  if (e > dur) { s -= e - dur; e = dur; }
+  if (s < 0) { e = Math.min(dur, e - s); s = 0; }
+  return [s, e];
+}
+function sportEvents(m, mode) {
+  const an = analyzeAudio(m), ev = [];
+  if (mode === 'baseball') {
+    for (const c of an.cracks) {
+      const r = reaction(an, c.t);
+      ev.push({ a: c.t, score: clamp((c.sharp - 24) / 15, 0, 1.2) + r, tag: r >= 2 ? 'hit' : 'contact', crack: true });
+    }
+    for (const h of callHits(m)) ev.push({ a: h.t - 4, score: h.wt, tag: h.tag, call: true });
+  }
+  for (const st of loudStretches(an)) {
+    const a = mode === 'baseball' ? st.s - 2.5 : st.s - 1.5;
+    ev.push({ a, score: (mode === 'baseball' ? 0.25 : 0.45) * st.peak + Math.min(8, st.e - st.s) * 0.25, tag: mode === 'baseball' ? 'crowd' : 'loud' });
+  }
+  // Merge everything that happens within ~10 s into one moment.
+  ev.sort((x, y) => x.a - y.a);
+  const groups = [];
+  for (const e of ev) {
+    const g = groups.at(-1);
+    if (g && e.a - g.a0 < 10) g.items.push(e); else groups.push({ a0: e.a, items: [e] });
+  }
+  const rank = { hr: 5, hit: 4, play: 3, crowd: 2, contact: 1, loud: 1 };
+  return groups.map(g => {
+    const sc = g.items.map(x => x.score).sort((x, y) => y - x);
+    const score = sc[0] + 0.5 * sc.slice(1, 4).reduce((p, x) => p + x, 0);
+    const hits = g.items.filter(x => x.crack).sort((x, y) => y.score - x.score);
+    const a = hits.length ? hits[0].a : Math.min(...g.items.map(x => x.a));
+    let tag = g.items.reduce((best, x) => (rank[x.tag] || 0) > (rank[best] || 0) ? x.tag : best, g.items[0].tag);
+    if (tag === 'hr' && score < 3) tag = 'hit';
+    return { a, score, tag };
+  });
+}
+function talkCandidates(m, minL, maxL) {
+  const sents = sentences(m), W = m.transcript.words, an = m.feat ? analyzeAudio(m) : null, cands = [];
+  const target = (minL + maxL) / 2;
   for (let i = 0; i < sents.length; i++) {
     const first = sents[i].text;
     let hook = 0;
@@ -1056,35 +1434,78 @@ function findClips(m, minL, maxL, n) {
     if (/\byou(r|'re)?\b/i.test(first)) hook += 0.5;
     if (FILLER_RE.test(first)) hook -= 1.5;
     if (first.split(' ').length < 4) hook -= 0.5;
-    let text = '';
+    const ends = [];
     for (let j = i; j < sents.length; j++) {
-      text += (j > i ? ' ' : '') + sents[j].text;
-      const s = sents[i].s, e = sents[j].e, d = e - s;
+      const d = sents[j].e - sents[i].s;
       if (d > maxL) break;
-      if (d < minL) continue;
-      const nWords = sents[j].i1 - sents[i].i0 + 1;
-      const kw = Math.min(3, (text.match(HOOK_RE) || []).length / d * 30);  // punchy words per 30 s
-      const pace = clamp((nWords / d - 2) / 1.2, -1, 1);                    // talking speed
-      let eS = 0, eN = 0;
-      for (let k = Math.floor(s * 2); k < Math.min(E.length, Math.ceil(e * 2)); k++) { eS += E[k]; eN++; }
-      const ez = clamp(((eN ? eS / eN : eMean) - eMean) / eSd, -1.5, 1.5);  // louder = more energy
-      let maxGap = 0;
-      for (let k = sents[i].i0 + 1; k <= sents[j].i1; k++) maxGap = Math.max(maxGap, W[k].s - W[k - 1].e);
-      const end = /[.!?]["')]?$/.test(sents[j].text) ? 0.5 : -0.5;           // finishes a thought
-      const lenPref = -Math.abs(d - (minL + maxL) / 2) / (maxL - minL) * 0.6;
-      const score = hook * 1.2 + kw * 0.6 + pace * 0.6 + ez * 0.8 + end + lenPref - (maxGap > 2.5 ? 1.5 : 0);
-      cands.push({ s, e, score, title: first, text });
+      if (d >= minL) ends.push([sents[j].e, /[.!?]["')]?$/.test(sents[j].text) ? 0.5 : -0.2]);
+    }
+    // No sentence ends at a good length (long run-on speech): cut at the nearest word instead.
+    if (!ends.length) ends.push([windowAt(m, sents[i].s, target, 0, minL, maxL)[1], -0.6]);
+    for (const [e, endBonus] of ends) {
+      const s = sents[i].s, d = e - s, ws = wordsIn(m, s, e), text = ws.map(w => w.w).join(' ');
+      const kw = Math.min(3, (text.match(HOOK_RE) || []).length / d * 30);
+      const pace = clamp((ws.length / d - 2) / 1.2, -1, 1);
+      let ez = 0;
+      if (an) { let t = 0, c = 0; for (let k = Math.floor(s); k < Math.min(an.n, Math.ceil(e)); k++) { t += an.ex[k]; c++; } ez = clamp((c ? t / c : 0) / 3, -1.5, 1.5); }
+      const lenPref = -Math.abs(d - target) / Math.max(1, maxL - minL) * 0.6;
+      cands.push({ s, e, score: hook * 1.2 + kw * 0.6 + pace * 0.6 + ez * 0.8 + endBonus + lenPref, tag: 'talk', title: first });
     }
   }
-  cands.sort((a, b) => b.score - a.score);
-  const picked = [];
+  return cands;
+}
+// Returns up to n non-overlapping clips, best first. Always fills up with the next-best stretches.
+function findClips(m, mode, minL, maxL, n) {
+  const dur = m.duration, target = (minL + maxL) / 2;
+  let cands = [];
+  if (mode === 'talk') cands = talkCandidates(m, minL, maxL);
+  else for (const ev of sportEvents(m, mode)) {
+    // Bigger moments get longer clips (time for the trot, the celebration, the replay).
+    const L = minL + (maxL - minL) * clamp(0.25 + ev.score * 0.08, 0.25, 1);
+    const pre = clamp(L * 0.3, 2, 12);
+    const [s, e] = windowAt(m, ev.a, L, pre, minL, maxL);
+    cands.push({ s, e, a: ev.a, score: ev.score, tag: ev.tag });
+  }
+  cands.sort((x, y) => y.score - x.score);
+  const picked = [], free = c => !picked.some(p => c.s < p.e + 0.5 && c.e > p.s - 0.5);
   for (const c of cands) {
     if (picked.length >= n) break;
-    if (!picked.some(p => c.s < p.e && c.e > p.s)) picked.push(c);
+    if (free(c)) { picked.push(c); continue; }
+    // Overlaps a better clip: slide it out of the way as long as it still shows the moment itself.
+    if (c.a == null) continue;
+    const L = c.e - c.s, p = picked.find(p => c.s < p.e + 0.5 && c.e > p.s - 0.5);
+    for (const s2 of [p.e + 0.5, p.s - 0.5 - L]) {
+      const c2 = { ...c, s: Math.max(0, s2), e: Math.min(dur, Math.max(0, s2) + L) };
+      if (c2.e - c2.s >= minL - 0.01 && c2.s <= c.a - 1 && c2.e >= c.a + 4 && free(c2)) { picked.push(c2); break; }
+    }
   }
-  const hi = picked.length ? picked[0].score : 0, lo = picked.length ? picked.at(-1).score : 0;
-  return picked.map(c => ({ ...c, s: Math.max(0, c.s - 0.15), e: Math.min(m.duration, c.e + 0.35),
-    pct: Math.round(72 + 25 * (hi === lo ? 1 : (c.score - lo) / (hi - lo))) }));
+  const nMain = picked.length;
+  // Not enough standout moments: add the liveliest remaining stretches so you always get n clips.
+  if (picked.length < n && dur >= minL) {
+    const an = m.feat ? analyzeAudio(m) : null, W = m.transcript && m.transcript.words;
+    // First try clips of the middle length; if that still isn't enough, use the shortest allowed length.
+    for (const len of [target, minL]) {
+    if (picked.length >= n) break;
+    const fill = [], step = Math.max(1, Math.min(minL, len) / 4);
+    for (let s0 = 0; s0 + minL <= dur + 0.01; s0 += step) {
+      const [s, e] = windowAt(m, s0, len, 0, minL, maxL);
+      let sc = 0;
+      if (an) { let t = 0, c = 0; for (let k = Math.floor(s); k < Math.min(an.n, Math.ceil(e)); k++) { t += Math.max(0, an.ex[k]) + (an.db[k] > -60 ? 0.3 : 0); c++; } sc += c ? t / c : 0; }
+      if (W) { const ws = wordsIn(m, s, e); sc += Math.min(2, ws.length / (e - s) / 2) + Math.min(2, (ws.map(w => w.w).join(' ').match(HOOK_RE) || []).length * 0.3); }
+      fill.push({ s, e, score: sc, tag: 'other' });
+    }
+    fill.sort((x, y) => y.score - x.score);
+    for (const c of fill) { if (picked.length >= n) break; if (free(c)) picked.push(c); }
+    }
+  }
+  const main = picked.slice(0, nMain), hi = main.length ? main[0].score : 1, lo = main.length ? main.at(-1).score : 0;
+  return picked.map((c, i) => {
+    const ws = wordsIn(m, c.s, c.e), text = ws.map(w => w.w).join(' ');
+    const [cls, label] = TAGS[c.tag] || TAGS.other;
+    const pct = i < nMain ? Math.round(70 + 28 * (hi === lo ? 1 : (c.score - lo) / (hi - lo))) : Math.round(45 + 20 * (1 - (i - nMain) / Math.max(1, picked.length - nMain)));
+    const title = c.title || (mode === 'talk' || !text ? label + ' at ' + fmt(c.a ?? c.s).slice(0, 5) : '“' + trunc(text, 70) + '”');
+    return { s: Math.max(0, c.s - (mode === 'talk' ? 0.15 : 0)), e: Math.min(dur, c.e + (mode === 'talk' ? 0.35 : 0)), a: c.a, tag: c.tag, cls, label, title, text, pct };
+  }).sort((x, y) => y.pct - x.pct);
 }
 
 /* ---------- face tracking (auto-reframe) ---------- */
@@ -1227,22 +1648,28 @@ function downloadSRT() {
 }
 
 /* ---------- Auto Clips screen ---------- */
-const AC_ = { clips: [], selA: null, selB: null };
+const AC_ = { clips: [], selA: null, selB: null, cur: -1 };
+const acV = $('#ac-v');
 function openAC() { pause(); $('#ac').hidden = false; renderACSource(); }
 function acMedia() { return mediaById($('#ac-src').value); }
+const acMode = () => $('#ac-mode').value;
 function renderACSource() {
   const sel = $('#ac-src'), vids = S.media.filter(m => m.type === 'video'), cur = sel.value;
   sel.innerHTML = vids.length ? vids.map(m => `<option value="${m.id}">${esc(m.name)} (${fmt(m.duration)})</option>`).join('')
                               : '<option value="">Import a video first</option>';
   if (vids.length) sel.value = vids.some(m => m.id === cur) && $('#ac').hidden ? cur : vids[vids.length - 1].id;
-  if (sel.value !== cur) { AC_.clips = []; AC_.selA = AC_.selB = null; }
+  if (sel.value !== cur) { AC_.clips = []; AC_.selA = AC_.selB = null; AC_.cur = -1; }
   if (!$('#ac').hidden) renderACAll();
 }
 function renderACAll() {
-  const m = acMedia();
-  $('#ac-txs').textContent = !m ? '' : m.transcript ? `✓ Transcribed (${m.transcript.words.length} words)` : 'Not transcribed yet.';
+  const m = acMedia(), mode = acMode();
+  $('#ac-modehelp').textContent = MODE_HELP[mode];
+  $('#ac-txopt').textContent = mode === 'talk' ? '' : '(optional)';
+  $('#ac-txs').textContent = !m ? '' : m.transcript ? `✓ Transcribed (${m.transcript.words.length} words)` : mode === 'talk' ? 'Not transcribed yet.' : 'Not transcribed. Clips will be found from the game sound alone.';
   $('#ac-tx').textContent = m && m.transcript ? 'Transcribe again' : 'Transcribe';
-  renderACTranscript(); renderACList();
+  const url = m ? m.url : '';
+  if (acV.dataset.src !== url) { acV.dataset.src = url; if (url) acV.src = url; else acV.removeAttribute('src'); }
+  renderACTranscript(); renderACList(); drawACGraph();
 }
 function selRange() {
   if (AC_.selA == null) return [null, null];
@@ -1251,30 +1678,112 @@ function selRange() {
 }
 function renderACTranscript() {
   const m = acMedia(), el = $('#ac-tr'), bar = $('#ac-selbar');
-  if (!m || !m.transcript) { el.innerHTML = '<p class="muted">The transcript appears here after you transcribe.</p>'; bar.innerHTML = ''; return; }
+  if (!m || !m.transcript) {
+    el.innerHTML = `<p class="muted">${acMode() === 'talk' ? 'The transcript appears here after you transcribe.' : 'No transcript (that\'s OK for sports). Transcribe if you also want the clipper to listen for the announcer\'s calls and to add captions.'}</p>`;
+    bar.innerHTML = ''; return;
+  }
   const ss = sentences(m), [a, b] = selRange();
   let h = '', last = -999;
   ss.forEach((s, i) => {
-    if (s.s - last >= 30) { h += `${i ? '<br><br>' : ''}<span class="ts">${fmt(s.s).slice(0, 5)}</span>`; last = s.s; }
+    if (s.s - last >= 30) { h += `${i ? '<br><br>' : ''}<span class="ts" data-t="${s.s}">${fmt(s.s).slice(0, 5)}</span>`; last = s.s; }
     h += `<span class="sn${a != null && i >= a && i <= b ? ' in' : ''}" data-i="${i}">${esc(s.text)}</span> `;
   });
   el.innerHTML = h || '<p class="muted">No speech found in this video.</p>';
   bar.innerHTML = a != null
     ? `<span>${fmt(ss[a].s)} → ${fmt(ss[b].e)} (${Math.round(ss[b].e - ss[a].s)} s)</span><button class="primary" data-sb="mk">＋ Make clip</button><button data-sb="clr">Clear</button>`
-    : '<span class="muted">Click a sentence to start a clip, shift-click to end it.</span>';
+    : '<span class="muted">Click a sentence to start a clip, shift-click to end it. Click a time to jump there.</span>';
 }
 function renderACList() {
   const el = $('#ac-list');
-  if (!AC_.clips.length) { el.innerHTML = '<p class="muted">Transcribe a video, then click <b>Find clips</b>. You can also pick a clip yourself from the transcript on the right.</p>'; return; }
-  el.innerHTML = AC_.clips.map((c, i) => `
-    <div class="card">
+  if (!AC_.clips.length) {
+    el.innerHTML = `<p class="muted">Pick the kind of video, then click <b>Find clips</b>. You can also play the video above and press <b>＋ Clip here</b> to make one yourself.</p>`;
+    return;
+  }
+  el.innerHTML = `<h3 style="margin-top:0">${AC_.clips.length} clips</h3>` + AC_.clips.map((c, i) => `
+    <div class="card${i === AC_.cur ? ' sel' : ''}" data-card="${i}">
       <div class="top">
-        <div class="score${c.pct == null ? ' man' : ''}" title="Highlight score">${c.pct == null ? 'Mine' : c.pct}</div>
-        <div style="flex:1;min-width:0"><div class="ttl">${esc(trunc(c.title, 90))}</div><div class="muted">${fmt(c.s)} → ${fmt(c.e)} · ${Math.round(c.e - c.s)} s</div></div>
+        <div class="th" style="${c.thumb ? `background-image:url(${c.thumb})` : ''}"><div class="score${c.pct == null ? ' man' : ''}" title="Highlight score">${c.pct == null ? 'Mine' : c.pct}</div></div>
+        <div style="flex:1;min-width:0">
+          <div class="ttl"><span class="tag ${c.cls || 'other'}">${esc(c.label || 'Your clip')}</span>${esc(trunc(c.title, 90))}</div>
+          <div class="muted">#${i + 1} · ${fmt(c.s)} → ${fmt(c.e)} · ${Math.round(c.e - c.s)} s</div>
+          <div style="margin-top:6px"><span class="nudge">Start <button data-nd="s,-1" data-i="${i}">−1s</button><button data-nd="s,1" data-i="${i}">+1s</button></span><span class="nudge">End <button data-nd="e,-1" data-i="${i}">−1s</button><button data-nd="e,1" data-i="${i}">+1s</button></span></div>
+        </div>
       </div>
-      <div class="txt">${esc(c.text)}</div>
-      <div class="btns"><button class="primary" data-ca="open" data-i="${i}">✎ Open in editor</button><button data-ca="exp" data-i="${i}">⬇ Export</button><button class="danger" data-ca="del" data-i="${i}" title="Remove">✕</button></div>
+      ${c.text ? `<div class="txt">${esc(c.text)}</div>` : ''}
+      <div class="btns"><button data-ca="play" data-i="${i}">▶ Preview</button><button class="primary" data-ca="open" data-i="${i}">✎ Open in editor</button><button data-ca="exp" data-i="${i}">⬇ Export</button><button class="danger" data-ca="del" data-i="${i}" title="Remove">✕</button></div>
     </div>`).join('');
+}
+// Activity graph of the whole video with the clips marked on it.
+function drawACGraph() {
+  const cv = $('#ac-graph'), m = acMedia(), dpr = devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  if (!m || !m.duration) return;
+  const X = t => t / m.duration * W, an = m._an;
+  g.font = '11px system-ui'; g.textBaseline = 'middle';
+  if (an) {
+    g.fillStyle = '#3d4350';
+    for (let x = 0; x < W; x++) {
+      const s0 = Math.floor(x / W * an.n), s1 = Math.max(s0 + 1, Math.floor((x + 1) / W * an.n));
+      let v = 0; for (let s = s0; s < s1 && s < an.n; s++) v = Math.max(v, an.db[s] - an.base[s] + 4);
+      const h = clamp(v / 16, 0.02, 1) * (H - 6); g.fillRect(x, H - h, 1, h);
+    }
+  } else { g.fillStyle = '#6b7280'; g.fillText('The activity graph appears after Find clips', 8, H / 2); }
+  AC_.clips.forEach((c, i) => {
+    g.fillStyle = i === AC_.cur ? 'rgba(77,141,255,.55)' : 'rgba(138,92,255,.42)';
+    g.fillRect(X(c.s), 0, Math.max(2, X(c.e) - X(c.s)), H);
+    if (X(c.e) - X(c.s) > 12) { g.fillStyle = '#fff'; g.fillText(String(i + 1), X(c.s) + 3, 9); }
+  });
+  g.fillStyle = '#fff'; g.fillRect(X(acV.currentTime || 0) - 1, 0, 2, H);
+}
+function acPreview(i, play = true) {
+  const c = AC_.clips[i]; if (!c) return;
+  AC_.cur = i;
+  document.querySelectorAll('#ac-list .card').forEach(el => el.classList.toggle('sel', +el.dataset.card === i));
+  $('#ac-pinfo').textContent = `Clip #${i + 1}: ${fmt(c.s)} → ${fmt(c.e)} (${Math.round(c.e - c.s)} s)`;
+  acV.currentTime = c.s; if (play) acV.play().catch(() => {});
+  drawACGraph();
+}
+acV.addEventListener('timeupdate', () => {
+  const c = AC_.clips[AC_.cur];
+  if (c && !acV.paused && acV.currentTime >= c.e) {
+    if ($('#ac-loop').checked) acV.currentTime = c.s; else acV.pause();
+  }
+  drawACGraph();
+});
+acV.addEventListener('seeked', drawACGraph);
+$('#ac-graph').addEventListener('pointerdown', e => {
+  const m = acMedia(); if (!m) return;
+  const r = e.currentTarget.getBoundingClientRect(), t = clamp((e.clientX - r.left) / r.width, 0, 1) * m.duration;
+  const i = AC_.clips.findIndex(c => t >= c.s && t <= c.e);
+  if (i >= 0 && i !== AC_.cur) { acPreview(i, false); $(`#ac-list [data-card="${i}"]`)?.scrollIntoView({ block: 'nearest' }); }
+  else if (i < 0) { AC_.cur = -1; document.querySelectorAll('#ac-list .card.sel').forEach(el => el.classList.remove('sel')); $('#ac-pinfo').textContent = 'Click a clip to preview it.'; }
+  acV.currentTime = t; drawACGraph();
+});
+new ResizeObserver(() => drawACGraph()).observe($('#ac-graph'));
+// Thumbnails, one at a time, from a hidden copy of the video.
+let thumbJob = 0;
+async function makeThumbs(m) {
+  const job = ++thumbJob, v = document.createElement('video');
+  v.muted = true; v.preload = 'auto'; v.src = m.url;
+  try { await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = rej; }); } catch { return; }
+  const cv = document.createElement('canvas'); cv.width = 224; cv.height = 126;
+  const g = cv.getContext('2d');
+  for (const c of AC_.clips) {
+    if (job !== thumbJob) break;
+    if (c.thumb) continue;
+    const t = c.a != null ? clamp(c.a + 0.5, c.s, c.e) : (c.s + c.e) / 2;
+    v.currentTime = t;
+    await new Promise(r => { const done = () => { v.removeEventListener('seeked', done); r(); }; v.addEventListener('seeked', done); setTimeout(done, 4000); });
+    const k = Math.max(cv.width / v.videoWidth, cv.height / v.videoHeight);
+    g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
+    g.drawImage(v, (cv.width - v.videoWidth * k) / 2, (cv.height - v.videoHeight * k) / 2, v.videoWidth * k, v.videoHeight * k);
+    c.thumb = cv.toDataURL('image/jpeg', 0.7);
+    const i = AC_.clips.indexOf(c), th = $(`#ac-list [data-card="${i}"] .th`);
+    if (th) th.style.backgroundImage = `url(${c.thumb})`;
+  }
+  v.removeAttribute('src'); v.load();
 }
 const clipName = (i, c) => `clip-${i + 1}-` + (c.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'short');
 async function loadClipIntoEditor(m, c) {
@@ -1282,32 +1791,76 @@ async function loadClipIntoEditor(m, c) {
   if (face) await ensureFaces(m, c.s, c.e);
   pushHist();
   S.clips = [{ id: uid(), mediaId: m.id, in: c.s, out: c.e, volume: 1, fadeIn: 0, fadeOut: 0, fit: vert ? (face ? 'face' : 'cover') : 'contain' }];
-  S.texts = []; S.audios = []; S.sel = null; S.time = 0;
+  S.texts = []; S.audios = []; S.overlays = []; S.sel = null; S.time = 0;
   setAspect(vert ? '9:16' : '16:9');
-  S.cap.on = $('#ac-cap').checked;
+  S.cap.on = $('#ac-cap').checked && !!m.transcript;
   renderAll();
 }
 async function acTranscribe(m) {
-  try { await transcribe(m, $('#ac-q').value, $('#ac-lang').value); AC_.clips = []; AC_.selA = AC_.selB = null; return true; }
+  try { await transcribe(m, $('#ac-q').value, $('#ac-lang').value); AC_.clips = []; AC_.selA = AC_.selB = null; AC_.cur = -1; return true; }
   catch (e) { busyEnd(); if (e.message !== 'Cancelled') toast(e.message); return false; }
   finally { renderACAll(); }
 }
-$('#ac-close').onclick = () => { $('#ac').hidden = true; };
+function acLengths() {
+  let a = +$('#ac-min').value || 15, b = +$('#ac-max').value || 30;
+  a = clamp(Math.round(a), 3, 600); b = clamp(Math.round(b), a + 2, 900);
+  $('#ac-min').value = a; $('#ac-max').value = b;
+  return [a, b];
+}
+// Remember the user's choices
+for (const id of ['ac-mode', 'ac-len', 'ac-min', 'ac-max', 'ac-n', 'ac-face']) {
+  const el = $('#' + id), v = localStorage.getItem('22clips-' + id);
+  if (v != null) { if (el.type === 'checkbox') el.checked = v === '1'; else el.value = v; }
+  el.addEventListener('change', () => localStorage.setItem('22clips-' + id, el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value));
+}
+if (!$('#ac-mode').value) $('#ac-mode').value = 'baseball';
+if ($('#ac-len').value !== 'custom') [$('#ac-min').value, $('#ac-max').value] = $('#ac-len').value.split(',');
+$('#ac-len').addEventListener('change', e => {
+  if (e.target.value === 'custom') { $('#ac-min').focus(); return; }
+  [$('#ac-min').value, $('#ac-max').value] = e.target.value.split(',');
+  localStorage.setItem('22clips-ac-min', $('#ac-min').value); localStorage.setItem('22clips-ac-max', $('#ac-max').value);
+});
+for (const id of ['ac-min', 'ac-max']) $('#' + id).addEventListener('input', () => { $('#ac-len').value = 'custom'; localStorage.setItem('22clips-ac-len', 'custom'); });
+$('#ac-mode').addEventListener('change', () => {
+  if (acMode() !== 'talk' && localStorage.getItem('22clips-ac-face') == null) $('#ac-face').checked = false;
+  renderACAll();
+});
+if (acMode() !== 'talk' && localStorage.getItem('22clips-ac-face') == null) $('#ac-face').checked = false;
+$('#ac-close').onclick = () => { acV.pause(); $('#ac').hidden = true; };
 $('#ac-import').onclick = () => $('#file').click();
-$('#ac-src').onchange = () => { AC_.clips = []; AC_.selA = AC_.selB = null; renderACAll(); };
+$('#ac-src').onchange = () => { AC_.clips = []; AC_.selA = AC_.selB = null; AC_.cur = -1; renderACAll(); };
 $('#ac-tx').onclick = () => { const m = acMedia(); if (!m) return toast('Import a video first'); acTranscribe(m); };
 $('#ac-find').onclick = async () => {
   const m = acMedia(); if (!m) return toast('Import a video first');
-  if (!m.transcript && !(await acTranscribe(m))) return;
-  if (!m.energy) await decode16k(m).catch(() => {});
-  const [a, b] = $('#ac-len').value.split(',').map(Number);
-  AC_.clips = findClips(m, a, b, +$('#ac-n').value);
-  if (!AC_.clips.length) toast('No clips that long were found. Try a shorter clip length.');
-  renderACList();
+  const mode = acMode(), [a, b] = acLengths(), n = +$('#ac-n').value;
+  if (mode === 'talk' && !m.transcript && !(await acTranscribe(m))) return;
+  if (!m.feat) {
+    busy('Finding clips', 'Listening to the audio…', 0);
+    try { await decode16k(m, f => busy(null, `Listening to the audio… ${Math.round(f * 100)}%`, f)); }
+    catch (e) { busyEnd(); return toast(e.message); }
+    busyEnd();
+  }
+  if (b > m.duration + 1) toast(`This video is only ${Math.round(m.duration)} s long, so the clips will be shorter.`);
+  AC_.clips = findClips(m, mode, Math.min(a, m.duration), Math.min(b, m.duration), n);
+  AC_.cur = -1;
+  if (!AC_.clips.length) toast('No clips found. Is the video shorter than the clip length?');
+  else if (AC_.clips.length < n) toast(`Found ${AC_.clips.length}: that's all that fits without overlapping. Try shorter clips for more.`);
+  renderACList(); drawACGraph();
+  if (AC_.clips.length) { acPreview(0, false); makeThumbs(m); }
+};
+$('#ac-here').onclick = () => {
+  const m = acMedia(); if (!m) return toast('Import a video first');
+  const [a, b] = acLengths(), L = Math.min(m.duration, (a + b) / 2);
+  const [s, e] = windowAt(m, acV.currentTime || 0, L, L * 0.3, Math.min(a, m.duration), Math.min(b, m.duration));
+  const ws = wordsIn(m, s, e).map(w => w.w).join(' ');
+  AC_.clips.unshift({ s, e, title: ws ? trunc(ws, 70) : 'Clip at ' + fmt(acV.currentTime).slice(0, 5), text: ws, pct: null, label: 'Your clip', cls: 'other' });
+  renderACList(); acPreview(0); makeThumbs(m);
 };
 $('#ac-tr').addEventListener('click', e => {
+  if (e.target.dataset.t != null) { acV.currentTime = +e.target.dataset.t; return; }
   const i = e.target.dataset.i; if (i == null) return;
   if (e.shiftKey && AC_.selA != null) AC_.selB = +i; else { AC_.selA = +i; AC_.selB = null; }
+  const m = acMedia(); if (m && !e.shiftKey) acV.currentTime = sentences(m)[+i].s;
   renderACTranscript();
 });
 $('#ac-selbar').addEventListener('click', e => {
@@ -1315,21 +1868,34 @@ $('#ac-selbar').addEventListener('click', e => {
   if (act === 'mk') {
     const m = acMedia(), ss = sentences(m), [a, b] = selRange();
     AC_.clips.unshift({ s: Math.max(0, ss[a].s - 0.15), e: Math.min(m.duration, ss[b].e + 0.35), title: ss[a].text,
-      text: ss.slice(a, b + 1).map(x => x.text).join(' '), pct: null });
-    renderACList();
+      text: ss.slice(a, b + 1).map(x => x.text).join(' '), pct: null, label: 'Your clip', cls: 'other' });
+    renderACList(); acPreview(0); makeThumbs(m);
   }
   AC_.selA = AC_.selB = null; renderACTranscript();
 });
 $('#ac-list').addEventListener('click', async e => {
-  const act = e.target.dataset.ca; if (!act) return;
+  const nd = e.target.dataset.nd;
+  if (nd) {
+    const c = AC_.clips[+e.target.dataset.i], m = acMedia(), [k, d] = nd.split(','); if (!c || !m) return;
+    if (k === 's') c.s = clamp(c.s + +d, 0, c.e - 1); else c.e = clamp(c.e + +d, c.s + 1, m.duration);
+    c.text = wordsIn(m, c.s, c.e).map(w => w.w).join(' ');
+    const i = +e.target.dataset.i; renderACList(); acPreview(i, true);
+    if (k === 'e') acV.currentTime = Math.max(c.s, c.e - 3);  // hear the new ending
+    return;
+  }
+  const act = e.target.dataset.ca;
+  if (!act) { const card = e.target.closest('[data-card]'); if (card) acPreview(+card.dataset.card); return; }
   const i = +e.target.dataset.i, c = AC_.clips[i], m = acMedia(); if (!c || !m) return;
-  if (act === 'del') { AC_.clips.splice(i, 1); renderACList(); return; }
+  if (act === 'play') { acPreview(i); return; }
+  if (act === 'del') { AC_.clips.splice(i, 1); if (AC_.cur >= AC_.clips.length) AC_.cur = -1; renderACList(); drawACGraph(); return; }
+  acV.pause();
   try { await loadClipIntoEditor(m, c); } catch (err) { if (err.message !== 'Cancelled') toast(err.message); return; }
   if (act === 'open') { $('#ac').hidden = true; toast('Clip loaded. Undo (Ctrl+Z) brings back your previous edit.'); }
   else await startExport(clipName(i, c));
 });
 $('#ac-all').onclick = async () => {
   const m = acMedia(); if (!m || !AC_.clips.length) return toast('Find some clips first');
+  acV.pause();
   for (let i = 0; i < AC_.clips.length; i++) {
     const c = AC_.clips[i];
     try { await loadClipIntoEditor(m, c); } catch (err) { if (err.message !== 'Cancelled') toast(err.message); return; }

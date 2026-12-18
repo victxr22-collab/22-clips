@@ -1,8 +1,37 @@
 // 22-clips desktop app — wraps the editor (app/index.html) in its own window.
-const { app, BrowserWindow, dialog, shell, Menu, Notification } = require('electron');
+const { app, BrowserWindow, dialog, shell, Menu, Notification, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const updater = require('./updater');
+const { spawn } = require('child_process');
+
+// FFmpeg ships inside the installed app; while developing, the system one is used.
+const FFMPEG = app.isPackaged ? path.join(process.resourcesPath, 'ffmpeg.exe') : (process.env.FFMPEG_PATH || 'ffmpeg');
+
+// Audio for captions and the clipper: mono, 16 kHz, 32-bit float. Streams the file,
+// so even multi-GB recordings work (loading them whole is what caused the permission error).
+ipcMain.handle('extract-audio', (e, file) => new Promise((resolve, reject) => {
+  if (typeof file !== 'string' || !file || !fs.existsSync(file)) return reject(new Error('File not found: ' + file));
+  const ff = spawn(FFMPEG, ['-nostdin', '-v', 'error', '-progress', 'pipe:2', '-nostats', '-i', file,
+    '-map', 'a:0', '-vn', '-ac', '1', '-ar', '16000', '-f', 'f32le', 'pipe:1'], { windowsHide: true });
+  const chunks = []; let err = '', lastSent = 0;
+  ff.stdout.on('data', c => chunks.push(c));
+  ff.stderr.on('data', d => {
+    const s = d.toString(); err = (err + s).slice(-4000);
+    const m = s.match(/out_time_us=(\d+)/g);
+    if (m) { const sec = parseInt(m[m.length - 1].split('=')[1], 10) / 1e6; if (sec - lastSent > 1) { lastSent = sec; e.sender.send('extract-progress', sec); } }
+  });
+  ff.on('error', er => reject(new Error("Couldn't start FFmpeg: " + er.message)));
+  ff.on('close', code => {
+    const buf = Buffer.concat(chunks);
+    if (code !== 0 && !buf.length) {
+      const why = /matches no streams|does not contain any stream/i.test(err) ? 'This video has no sound track.' : (err.split('\n').filter(l => l && !/=/.test(l)).pop() || 'FFmpeg exit code ' + code);
+      return reject(new Error(why));
+    }
+    // hand over a tight ArrayBuffer of floats
+    resolve(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length - (buf.length % 4)));
+  });
+}));
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -21,7 +50,7 @@ function createWindow() {
     title: '22-clips',
     icon: path.join(__dirname, 'build', 'icon.ico'),
     show: false,
-    webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false }
+    webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') }
   });
   win.maximize();
   win.once('ready-to-show', () => win.show());
