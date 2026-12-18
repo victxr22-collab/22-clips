@@ -7,7 +7,7 @@
 ![The 22-clips editor](docs/editor.png)
 
 ## What it does
-- **Edit:** import videos, photos and music. Split (press **S**), trim, reorder, delete, undo. Works with huge files (2 GB+ recordings).
+- **Edit:** import videos, photos and music. Split (press **S**), trim, reorder, delete, undo. Works with huge files (2 GB+ recordings) and almost any format: MP4, MOV, MKV, iPhone/GoPro HEVC, camcorder .MTS, AVI, WMV… (formats the editor can't play are converted once, automatically).
 - **Tracks:** add as many text, music/sound and overlay tracks as you need. Overlays can be full-screen B-roll or a picture-in-picture box.
 - **Timeline:** zoom in and out (**Ctrl + scroll**, **=** and **−**, or **Fit**), and drag the bar above the timeline to make it taller or shorter.
 - **Text and music:** titles, background music, fades, volume per clip.

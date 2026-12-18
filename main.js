@@ -1,5 +1,7 @@
 // 22-clips desktop app — wraps the editor (app/index.html) in its own window.
-const { app, BrowserWindow, dialog, shell, Menu, Notification, ipcMain } = require('electron');
+const { app, BrowserWindow, dialog, shell, Menu, Notification, ipcMain, protocol } = require('electron');
+const crypto = require('crypto');
+const { Readable } = require('stream');
 const path = require('path');
 const fs = require('fs');
 const updater = require('./updater');
@@ -32,6 +34,92 @@ ipcMain.handle('extract-audio', (e, file) => new Promise((resolve, reject) => {
     resolve(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length - (buf.length % 4)));
   });
 }));
+
+// ---------- videos the editor can't play directly ----------
+// Some formats (HEVC/H.265 from phones and GoPros, camcorder .MTS, AVI, WMV, AC-3 sound…) can't be
+// played by the editor. Those are converted once to a normal MP4 kept in a cache folder, and served
+// to the editor through clips://media/<id> (with seeking support).
+const CACHE = () => path.join(app.getPath('userData'), 'converted');
+protocol.registerSchemesAsPrivileged([{ scheme: 'clips', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true, corsEnabled: true } }]);
+
+ipcMain.handle('probe-media', (_e, file) => new Promise(resolve => {
+  if (typeof file !== 'string' || !fs.existsSync(file)) return resolve(null);
+  const ff = spawn(FFMPEG, ['-hide_banner', '-nostdin', '-i', file], { windowsHide: true });
+  let err = '';
+  ff.stderr.on('data', d => { err += d; });
+  ff.on('error', () => resolve(null));
+  ff.on('close', () => {
+    const v = err.match(/Stream #[^\n]*Video: (\w+)/), a = err.match(/Stream #[^\n]*Audio: (\w+)/), d = err.match(/Duration: (\d+):(\d+):([\d.]+)/);
+    const pix = err.match(/Stream #[^\n]*Video: [^\n]*?(yuv\w+|p010\w*)/);
+    resolve({ video: v ? v[1] : null, audio: a ? a[1] : null, pix: pix ? pix[1] : null,
+      duration: d ? +d[1] * 3600 + +d[2] * 60 + +d[3] : 0, invalid: /Invalid data found/i.test(err) });
+  });
+}));
+
+let converting = null;
+ipcMain.handle('convert-media', (e, file, mode) => new Promise((resolve, reject) => {
+  if (typeof file !== 'string' || !fs.existsSync(file)) return reject(new Error('File not found'));
+  const st = fs.statSync(file), audioOnly = mode === 'audio-only';
+  const id = crypto.createHash('sha1').update([file, st.size, st.mtimeMs, mode, 2].join('|')).digest('hex').slice(0, 20) + (audioOnly ? '.m4a' : '.mp4');
+  const dir = CACHE(), out = path.join(dir, id);
+  fs.mkdirSync(dir, { recursive: true });
+  if (fs.existsSync(out)) { try { fs.utimesSync(out, new Date(), new Date()); } catch {} return resolve(id); } // converted before
+  const part = out + '.part';
+  const args = ['-nostdin', '-y', '-v', 'error', '-progress', 'pipe:2', '-nostats', '-i', file];
+  if (audioOnly) args.push('-map', '0:a:0', '-vn', '-c:a', 'aac', '-b:a', '192k');
+  else {
+    args.push('-map', '0:v:0', '-map', '0:a:0?');
+    if (mode === 'remux') args.push('-c', 'copy');
+    else if (mode === 'audio') args.push('-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k');
+    else args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p',
+      '-vf', "scale=w='min(1920,iw)':h='min(1920,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
+      '-c:a', 'aac', '-b:a', '192k');
+  }
+  args.push('-movflags', '+faststart', '-f', audioOnly ? 'ipod' : 'mp4', part);
+  const ff = spawn(FFMPEG, args, { windowsHide: true });
+  converting = ff;
+  let err = '', last = 0;
+  ff.stderr.on('data', d => {
+    const s = d.toString(); err = (err + s).slice(-4000);
+    const m = s.match(/out_time_us=(\d+)/g);
+    if (m) { const sec = parseInt(m[m.length - 1].split('=')[1], 10) / 1e6; if (sec - last > 1) { last = sec; e.sender.send('convert-progress', sec); } }
+  });
+  ff.on('error', er => reject(new Error("Couldn't start FFmpeg: " + er.message)));
+  ff.on('close', code => {
+    converting = null;
+    if (code === 0) { fs.renameSync(part, out); return resolve(id); }
+    try { fs.unlinkSync(part); } catch {}
+    if (ff.killed) return reject(new Error('Cancelled'));
+    reject(new Error(err.split('\n').filter(l => l && !/=/.test(l)).pop() || 'FFmpeg exit code ' + code));
+  });
+}));
+ipcMain.handle('convert-cancel', () => { if (converting) converting.kill(); });
+
+function serveConverted(req) {
+  const id = decodeURIComponent(new URL(req.url).pathname.replace(/^\//, ''));
+  if (!/^[0-9a-f]{20}\.(mp4|m4a)$/.test(id)) return new Response('Not found', { status: 404 });
+  const file = path.join(CACHE(), id);
+  if (!fs.existsSync(file)) return new Response('Not found', { status: 404 });
+  const size = fs.statSync(file).size;
+  const headers = { 'Content-Type': id.endsWith('.m4a') ? 'audio/mp4' : 'video/mp4', 'Accept-Ranges': 'bytes', 'Access-Control-Allow-Origin': '*' };
+  const range = /bytes=(\d*)-(\d*)/.exec(req.headers.get('range') || '');
+  if (range && (range[1] || range[2])) {
+    let start = range[1] ? +range[1] : Math.max(0, size - +range[2]), end = range[1] && range[2] ? Math.min(+range[2], size - 1) : size - 1;
+    if (start >= size) return new Response(null, { status: 416, headers: { ...headers, 'Content-Range': `bytes */${size}` } });
+    return new Response(Readable.toWeb(fs.createReadStream(file, { start, end })), { status: 206,
+      headers: { ...headers, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1) } });
+  }
+  return new Response(Readable.toWeb(fs.createReadStream(file)), { status: 200, headers: { ...headers, 'Content-Length': String(size) } });
+}
+// Converted copies are only needed while you edit; clear out ones older than two weeks.
+function cleanCache() {
+  try {
+    for (const f of fs.readdirSync(CACHE())) {
+      const p = path.join(CACHE(), f);
+      if (f.endsWith('.part') || Date.now() - fs.statSync(p).mtimeMs > 14 * 864e5) fs.unlinkSync(p);
+    }
+  } catch {}
+}
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -94,5 +182,5 @@ const menu = Menu.buildFromTemplate([
 
 app.setAppUserModelId('com.twentytwoclips.editor');
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-app.whenReady().then(() => { Menu.setApplicationMenu(menu); createWindow(); updater.init(() => win); });
+app.whenReady().then(() => { protocol.handle('clips', serveConverted); cleanCache(); Menu.setApplicationMenu(menu); createWindow(); updater.init(() => win); });
 app.on('window-all-closed', () => app.quit());

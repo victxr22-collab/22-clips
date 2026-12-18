@@ -208,7 +208,7 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
   </div>
 </div>
 
-<input type="file" id="file" multiple accept="video/*,image/*,audio/*" hidden>
+<input type="file" id="file" multiple accept="video/*,image/*,audio/*,.mp4,.m4v,.mov,.mkv,.webm,.avi,.wmv,.flv,.mts,.m2ts,.ts,.mpg,.mpeg,.vob,.3gp,.mxf,.mp3,.wav,.m4a,.aac,.ogg,.flac,.opus,.wma,.aif,.aiff" hidden>
 <div id="pool"></div>
 <div id="dropmask"></div>
 <div id="toast"></div>
@@ -377,33 +377,91 @@ function makeThumb(src, w, h) {
   const k = Math.max(160 / w, 90 / h); x.drawImage(src, (160 - w * k) / 2, (90 - h * k) / 2, w * k, h * k);
   return c.toDataURL('image/jpeg', 0.7);
 }
+const EXT = {
+  video: /\.(mp4|m4v|mov|mkv|webm|avi|wmv|flv|mts|m2ts|ts|mpg|mpeg|vob|3gp|mxf|dv|ogv|insv|lrv)$/i,
+  audio: /\.(mp3|wav|m4a|aac|ogg|oga|flac|opus|wma|aif|aiff|ac3|amr)$/i,
+  image: /\.(jpe?g|png|gif|webp|bmp|avif)$/i
+};
+const kindOf = f => f.type.startsWith('video') ? 'video' : f.type.startsWith('image') ? 'image' : f.type.startsWith('audio') ? 'audio'
+  : EXT.video.test(f.name) ? 'video' : EXT.audio.test(f.name) ? 'audio' : EXT.image.test(f.name) ? 'image' : null;
+// What the editor (Chromium) can play without help.
+const OK_V = ['h264', 'vp8', 'vp9', 'av1'], OK_A = ['aac', 'mp3', 'opus', 'vorbis', 'flac'];
+const OK_BOX = /\.(mp4|m4v|mov|webm|mkv)$/i, OK_AUDIO_FILE = /\.(mp3|wav|m4a|aac|ogg|oga|flac|opus)$/i;
+function convertPlan(f, type, info) {
+  if (!info) return null;
+  if (type === 'audio') return OK_AUDIO_FILE.test(f.name) && (!info.audio || OK_A.includes(info.audio) || /^pcm/.test(info.audio)) ? null : 'audio-only';
+  if (!info.video) return 'audio-only';
+  const vOk = OK_V.includes(info.video) && !/10le|12le|422|444/.test(info.pix || ''), aOk = !info.audio || OK_A.includes(info.audio);
+  if (vOk && aOk && OK_BOX.test(f.name)) return null;
+  if (info.video === 'h264' && !/10le|12le|422|444/.test(info.pix || '')) return aOk ? 'remux' : 'audio';
+  return 'full';
+}
+// Converts a file in the desktop app; returns a URL the editor can play.
+async function convertForEditing(f, path, mode, dur) {
+  const what = mode === 'full' ? 'Converting it to a format the editor can play (one time only, next time it opens instantly)' : 'Preparing it (a few seconds)';
+  busy('Opening ' + f.name, what + '…', 0);
+  busyCancel = () => window.native.cancelConvert();
+  try {
+    const id = await window.native.convert(path, mode, sec => {
+      const fr = dur ? clamp(sec / dur, 0, 1) : 0;
+      busy(null, `${what}… ${Math.round(fr * 100)}%`, fr);
+    });
+    return 'clips://media/' + id;
+  } finally { busyEnd(); }
+}
+function loadEl(type, url, cors) {
+  return new Promise((res, rej) => {
+    const el = document.createElement(type);
+    el.preload = 'auto'; el.playsInline = true; if (cors) el.crossOrigin = 'anonymous';
+    el.onloadedmetadata = () => { el.onerror = null; res(el); };
+    el.onerror = () => { const c = el.error && el.error.code; el.remove(); rej(new Error(c === 4 ? 'format not supported' : c === 3 ? 'the file looks damaged' : 'could not read it')); };
+    el.src = url; $('#pool').appendChild(el);
+  });
+}
 async function importFiles(files) {
   ensureAudio();
   for (const f of files) {
-    const type = f.type.startsWith('video') ? 'video' : f.type.startsWith('image') ? 'image' : f.type.startsWith('audio') ? 'audio' : null;
-    if (!type) { toast('Skipped ' + f.name + ' (unsupported type)'); continue; }
-    const url = URL.createObjectURL(f);
+    const type = kindOf(f);
+    if (!type) { toast(`Skipped ${f.name}: 22-clips doesn't know this file type`, 6000); continue; }
+    let url = URL.createObjectURL(f), cors = false;
     const m = { id: uid(), name: f.name, type, url, file: f, duration: 3, el: null, thumb: '' };
+    const path = window.native && window.native.pathFor && window.native.probe ? window.native.pathFor(f) : '';
     try {
       if (type === 'image') {
         const img = new Image(); img.src = url; await img.decode();
         m.el = img; m.thumb = makeThumb(img, img.naturalWidth, img.naturalHeight);
       } else {
-        const el = document.createElement(type);
-        el.preload = 'auto'; el.playsInline = true; el.src = url;
-        $('#pool').appendChild(el);
-        await once(el, 'loadedmetadata');
+        // Desktop app: check the format first and convert anything the editor can't play.
+        const info = path ? await window.native.probe(path) : null;
+        let plan = convertPlan(f, type, info);
+        if (plan) { url = await convertForEditing(f, path, plan, info.duration); cors = true; }
+        let el;
+        try { el = await loadEl(type, url, cors); }
+        catch (e) {
+          if (!path || cors) throw e;
+          url = await convertForEditing(f, path, type === 'audio' ? 'audio-only' : 'full', info && info.duration); cors = true;   // it said it could play it, but couldn't
+          el = await loadEl(type, url, cors);
+        }
         if (!isFinite(el.duration)) { // some recorded files report Infinity until seeked
           el.currentTime = 1e7; await once(el, 'seeked'); el.currentTime = 0;
+        }
+        if (type === 'video' && !el.videoWidth && path && !cors) {   // sound plays but the picture can't be decoded (e.g. HEVC)
+          el.remove(); url = await convertForEditing(f, path, 'full', el.duration); cors = true; el = await loadEl(type, url, cors);
         }
         m.duration = el.duration;
         if (type === 'video') {
           el.currentTime = Math.min(0.5, el.duration / 2); await once(el, 'seeked');
           m.thumb = makeThumb(el, el.videoWidth, el.videoHeight);
         }
+        if (cors) { URL.revokeObjectURL(m.url); m.url = url; m.cors = true; }
         hookAudio(el); m.el = el;
       }
-    } catch (e) { console.error(e); toast('Could not open ' + f.name + ' — try converting it to MP4'); continue; }
+    } catch (e) {
+      console.error(e);
+      if (e.message === 'Cancelled') { toast('Stopped opening ' + f.name); continue; }
+      toast(`Could not open ${f.name}: ${e.message}.` + (path ? '' : ' Try the 22-clips desktop app, or convert it to MP4.'), 9000);
+      continue;
+    }
     S.media.push(m);
     const hadNothing = !S.clips.length && !S.audios.length;
     renderBin(); renderACSource();
@@ -413,7 +471,7 @@ async function importFiles(files) {
 function ovEl(m) {
   if (m.type === 'image') return m.el;
   if (!m.ovEl) {
-    const el = document.createElement(m.type); el.preload = 'auto'; el.playsInline = true; el.src = m.url;
+    const el = document.createElement(m.type); el.preload = 'auto'; el.playsInline = true; if (m.cors) el.crossOrigin = 'anonymous'; el.src = m.url;
     $('#pool').appendChild(el); hookAudio(el); m.ovEl = el;
   }
   return m.ovEl;
@@ -1011,7 +1069,7 @@ $('#exp-cancel').onclick = () => {
 
 /* ---------------- misc UI ---------------- */
 let toastT;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 
 $('#btn-import').onclick = $('#dropzone').onclick = () => $('#file').click();
 $('#file').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
@@ -1528,7 +1586,7 @@ async function ensureFaces(m, a, b) {
   try {
     let det;
     try { det = await getFaceDetector(); } catch (e) { throw new Error("Couldn't load the face detector. You need internet the first time."); }
-    v.muted = true; v.preload = 'auto'; v.src = m.url; $('#pool').appendChild(v);
+    v.muted = true; v.preload = 'auto'; if (m.cors) v.crossOrigin = 'anonymous'; v.src = m.url; $('#pool').appendChild(v);
     await once(v, 'loadeddata');
     const cw = 640, ch = Math.max(1, Math.round(640 * v.videoHeight / v.videoWidth));
     const c = document.createElement('canvas'); c.width = cw; c.height = ch;
@@ -1668,7 +1726,7 @@ function renderACAll() {
   $('#ac-txs').textContent = !m ? '' : m.transcript ? `✓ Transcribed (${m.transcript.words.length} words)` : mode === 'talk' ? 'Not transcribed yet.' : 'Not transcribed. Clips will be found from the game sound alone.';
   $('#ac-tx').textContent = m && m.transcript ? 'Transcribe again' : 'Transcribe';
   const url = m ? m.url : '';
-  if (acV.dataset.src !== url) { acV.dataset.src = url; if (url) acV.src = url; else acV.removeAttribute('src'); }
+  if (acV.dataset.src !== url) { acV.dataset.src = url; if (m && m.cors) acV.crossOrigin = 'anonymous'; else acV.removeAttribute('crossorigin'); if (url) acV.src = url; else acV.removeAttribute('src'); }
   renderACTranscript(); renderACList(); drawACGraph();
 }
 function selRange() {
@@ -1766,7 +1824,7 @@ new ResizeObserver(() => drawACGraph()).observe($('#ac-graph'));
 let thumbJob = 0;
 async function makeThumbs(m) {
   const job = ++thumbJob, v = document.createElement('video');
-  v.muted = true; v.preload = 'auto'; v.src = m.url;
+  v.muted = true; v.preload = 'auto'; if (m.cors) v.crossOrigin = 'anonymous'; v.src = m.url;
   try { await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = rej; }); } catch { return; }
   const cv = document.createElement('canvas'); cv.width = 224; cv.height = 126;
   const g = cv.getContext('2d');
