@@ -83,6 +83,16 @@ h3{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute
 .f{display:block;margin-bottom:10px}
 .f>span{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-bottom:4px}
 .row{display:flex;gap:8px}.row>*{flex:1}
+.vline{position:absolute;inset:2px 0;width:100%;height:calc(100% - 4px);pointer-events:none;overflow:visible}
+.vline polyline{fill:none;stroke:#ffd400;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.vdot{position:absolute;width:6px;height:6px;margin:-1px 0 0 -3px;border-radius:50%;background:#ffd400;pointer-events:none}
+.duckb{position:absolute;right:3px;top:1px;font-size:10px;pointer-events:none;opacity:.85}
+.keys-box{background:var(--panel2);border-radius:8px;padding:8px;margin:0 0 10px}
+.keys-box .kh{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px}
+.keys-box .kh button{font-size:11px;padding:3px 7px}
+.krow{display:flex;align-items:center;gap:6px;margin-top:6px}
+.krow input{flex:1;min-width:0}.krow output{width:38px;font-size:11px;text-align:right}
+.krow button{font-size:11px;padding:2px 6px}
 .capstyles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:4px 0 10px}
 .capstyles button{padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;border:2px solid transparent}
 .capstyles button.on{border-color:var(--accent,#7c5cff)}
@@ -470,7 +480,8 @@ const S = {
   media: [],   // {id,name,type,url,duration,el,thumb}
   clips: [],   // main video track, played back-to-back: {id,mediaId,in,out,volume,fadeIn,fadeOut,fit}
   texts: [],   // {id,text,start,dur,size,color,font,pos,bold,outline,bg}
-  audios: [],  // {id,mediaId,track,start,in,out,volume,fadeIn,fadeOut}
+  audios: [],  // {id,mediaId,track,start,in,out,volume,fadeIn,fadeOut,duck,duckTo,keys:[{t,v}]}
+  mix: { norm: true },   // norm: even out the loudness of the export
   overlays: [], // {id,mediaId,track,start,in,out,volume,fadeIn,fadeOut,size,corner,scale,fit}
   tracks: { text: 1, audio: 1, overlay: 1 }, // how many rows of each kind
   sel: null,   // {kind:'clip'|'text'|'audio', id}
@@ -681,7 +692,7 @@ function addMedia(m) {
   pushHist();
   let o;
   if (m.type === 'audio') {
-    o = { id: uid(), mediaId: m.id, track: freeTrack('audio', S.time, m.duration), start: S.time, in: 0, out: m.duration, volume: 1, fadeIn: 0, fadeOut: 0 };
+    o = { id: uid(), mediaId: m.id, track: freeTrack('audio', S.time, m.duration), start: S.time, in: 0, out: m.duration, volume: 1, fadeIn: 0, fadeOut: 0, ...(m.duration > 20 ? { duck: true, duckTo: 0.3 } : {}) };
     S.audios.push(o); S.sel = { kind: 'audio', id: o.id };
   } else {
     if (!bothAllows(m)) { hist.pop(); return false; }
@@ -886,6 +897,70 @@ function drawFrame() {
   for (const x of S.texts) if (t >= x.start && t < x.start + x.dur) drawText(x);
 }
 
+/* ---------------- audio polish ---------------- */
+// Volume points: [{t: seconds in the source file, v: 0..2}] multiply the item's volume, straight lines between them.
+// Using the file's own time keeps them on the right sound when the item is split, trimmed or moved.
+function keyGain(o, lt) {
+  const K = o.keys; if (!K || !K.length) return 1;
+  lt += o.in;
+  if (lt <= K[0].t) return K[0].v;
+  for (let i = 1; i < K.length; i++) if (lt <= K[i].t) { const a = K[i - 1], b = K[i]; return a.v + (b.v - a.v) * (lt - a.t) / Math.max(1e-6, b.t - a.t); }
+  return K[K.length - 1].v;
+}
+// The same as an FFmpeg expression of t (t = seconds into the item).
+function keyExpr(o) {
+  const K = o.keys; if (!K || !K.length) return '';
+  return keyExprAt(K).replace(/\bt\b/g, `(t+${r3(o.in)})`);
+}
+function keyExprAt(K) {
+  let e = K[K.length - 1].v.toFixed(3);
+  for (let i = K.length - 1; i >= 1; i--) {
+    const a = K[i - 1], b = K[i], sl = ((b.v - a.v) / Math.max(1e-6, b.t - a.t)).toFixed(5);
+    e = `if(lte(t,${r3(b.t)}),${a.v.toFixed(3)}+(${sl})*(t-${r3(a.t)}),${e})`;
+  }
+  return `if(lte(t,${r3(K[0].t)}),${K[0].v.toFixed(3)},${e})`;
+}
+// When someone talks on the main video track (timeline seconds), joined across short pauses.
+const DUCK_A = 0.15, DUCK_R = 0.5;
+function voiceRanges() {
+  const key = S.clips.map(c => c.mediaId + c.in + c.out + c.start + c.volume).join() + S.media.map(m => m.feat ? 1 : 0).join();
+  if (S._vr && S._vr.key === key) return S._vr.r;
+  const r = []; layout();
+  for (const c of S.clips) {
+    const m = mediaById(c.mediaId); if (!m || m.type !== 'video' || !m.feat || !(c.volume > 0)) continue;
+    for (const [a, b] of soundRanges(m, c.in, c.out, silenceLevel(m, 0.35), 0.4, 0.05)) {
+      const x = c.start + a - c.in, y = c.start + b - c.in, L = r[r.length - 1];
+      if (L && x - L[1] < DUCK_A + DUCK_R + 0.1) L[1] = y; else r.push([x, y]);
+    }
+  }
+  S._vr = { key, r }; return r;
+}
+// How much talking there is at timeline time t: 0 (none) .. 1 (talking), with soft edges.
+function voiceAmt(t) {
+  for (const [a, b] of voiceRanges()) {
+    if (t < a - DUCK_A) return 0;
+    if (t <= b + DUCK_R) return t < a ? (t - a + DUCK_A) / DUCK_A : t > b ? 1 - (t - b) / DUCK_R : 1;
+  }
+  return 0;
+}
+const duckGain = (o, t) => o.duck ? 1 - (1 - (o.duckTo ?? 0.3)) * voiceAmt(t) : 1;
+// The same as an FFmpeg expression of t (t = seconds into the item, which starts at timeline time t0).
+function duckExpr(o, t0, d) {
+  if (!o.duck) return '';
+  const R = voiceRanges().filter(([a, b]) => b + DUCK_R > t0 && a - DUCK_A < t0 + d);
+  if (!R.length) return '';
+  const T = `(t+${r3(t0)})`, sum = R.map(([a, b]) => `clip((${T}-${r3(a - DUCK_A)})/${DUCK_A},0,1)*clip((${r3(b + DUCK_R)}-${T})/${DUCK_R},0,1)`).join('+');
+  return `(1-${(1 - (o.duckTo ?? 0.3)).toFixed(3)}*min(1,${sum}))`;
+}
+// Ducking needs the sound levels of the videos on the main track; read them in the background once.
+async function prepDuck() {
+  if (!S.audios.some(a => a.duck) && !S.overlays.some(o => o.duck)) return;
+  for (const c of S.clips) {
+    const m = mediaById(c.mediaId);
+    if (m && m.type === 'video' && !m.feat && !m._featBusy) { m._featBusy = true; try { await ensureFeatures(m); } catch (e) {} m._featBusy = false; }
+  }
+}
+
 /* ---------------- media sync ---------------- */
 // The element the preview uses for a video: the smooth preview copy when it's ready, the original for export.
 const pv = m => (!S.exporting && m.pel && m.pelReady) ? m.pel : m.el;
@@ -894,18 +969,18 @@ function syncMedia() {
   const c = clipAt(t);
   if (c) {
     const m = mediaById(c.mediaId), lt = t - c.start;
-    if (m && m.type === 'video') active.set(pv(m), { local: c.in + lt, gain: c.volume * fade(lt, c.out - c.in, c.fadeIn, c.fadeOut) });
+    if (m && m.type === 'video') active.set(pv(m), { local: c.in + lt, gain: c.volume * fade(lt, c.out - c.in, c.fadeIn, c.fadeOut) * keyGain(c, lt) });
   }
   for (const a of S.audios) {
     const d = a.out - a.in, lt = t - a.start;
     if (lt >= 0 && lt < d) {
       const m = mediaById(a.mediaId);
-      if (m) active.set(m.el, { local: a.in + lt, gain: a.volume * fade(lt, d, a.fadeIn, a.fadeOut) });
+      if (m) active.set(m.el, { local: a.in + lt, gain: a.volume * fade(lt, d, a.fadeIn, a.fadeOut) * keyGain(a, lt) * duckGain(a, t) });
     }
   }
   for (const o of S.overlays) {
     const d = o.out - o.in, lt = t - o.start, m = mediaById(o.mediaId);
-    if (m && m.type === 'video' && lt >= 0 && lt < d) active.set(ovEl(m), { local: o.in + lt, gain: o.volume * fade(lt, d, o.fadeIn, o.fadeOut) });
+    if (m && m.type === 'video' && lt >= 0 && lt < d) active.set(ovEl(m), { local: o.in + lt, gain: o.volume * fade(lt, d, o.fadeIn, o.fadeOut) * keyGain(o, lt) * duckGain(o, t) });
   }
   // pre-roll the next video clip so the cut is seamless
   let next = null;
@@ -1030,18 +1105,30 @@ function renderTimeline() {
     const lane = row.lastChild;
     if (r.kind === 'clip') for (const c of S.clips) {
       const m = mediaById(c.mediaId);
-      lane.appendChild(clipDiv('clip', c, c.start * S.pps, (c.out - c.in) * S.pps, m ? m.name : '?', m ? m.type : 'video', m && m.thumb));
+      lane.appendChild(volMark(c, clipDiv('clip', c, c.start * S.pps, (c.out - c.in) * S.pps, m ? m.name : '?', m ? m.type : 'video', m && m.thumb)));
     }
     if (r.kind === 'text') for (const x of S.texts) if ((x.track || 0) === r.track) lane.appendChild(clipDiv('text', x, x.start * S.pps, x.dur * S.pps, 'T  ' + x.text.replace(/\n/g, ' '), 'text'));
     if (r.kind === 'audio') for (const a of S.audios) if ((a.track || 0) === r.track) {
-      const m = mediaById(a.mediaId); lane.appendChild(clipDiv('audio', a, a.start * S.pps, (a.out - a.in) * S.pps, '♪ ' + (m ? m.name : '?'), 'audio'));
+      const m = mediaById(a.mediaId); lane.appendChild(volMark(a, clipDiv('audio', a, a.start * S.pps, (a.out - a.in) * S.pps, '♪ ' + (m ? m.name : '?'), 'audio')));
     }
     if (r.kind === 'overlay') for (const o of S.overlays) if ((o.track || 0) === r.track) {
-      const m = mediaById(o.mediaId); lane.appendChild(clipDiv('overlay', o, o.start * S.pps, (o.out - o.in) * S.pps, (o.size === 'pip' ? '▣ ' : o.size === 'logo' ? '◈ ' : '') + (m ? m.name : '?'), 'overlay', m && m.thumb));
+      const m = mediaById(o.mediaId); lane.appendChild(volMark(o, clipDiv('overlay', o, o.start * S.pps, (o.out - o.in) * S.pps, (o.size === 'pip' ? '▣ ' : o.size === 'logo' ? '◈ ' : '') + (m ? m.name : '?'), 'overlay', m && m.thumb)));
     }
     rowsEl.appendChild(row);
   }
   updPlayhead();
+}
+// Draws the volume-change line and a 🎙 badge for auto-ducking on a timeline item.
+function volMark(o, div) {
+  const K = (o.keys || []).filter(k => k.t >= o.in - 0.01 && k.t <= o.out + 0.01), d = o.out - o.in;
+  if (K.length && d > 0) {
+    const y = v => 10 + (1 - Math.min(2, v) / 2) * 80;
+    const pts = [[0, keyGain(o, 0)], ...K.map(k => [(k.t - o.in) / d * 100, k.v]), [100, keyGain(o, d)]];
+    div.insertAdjacentHTML('beforeend', `<svg class="vline" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts.map(([x, v]) => `${x.toFixed(2)},${y(v).toFixed(1)}`).join(' ')}"/></svg>` +
+      K.map(k => `<i class="vdot" style="left:${((k.t - o.in) / d * 100).toFixed(2)}%;top:${y(k.v).toFixed(1)}%"></i>`).join(''));
+  }
+  if (o.duck) div.insertAdjacentHTML('beforeend', '<span class="duckb" title="Lowers while you talk">🎙</span>');
+  return div;
 }
 function addTrack(kind) {
   pushHist(); S.tracks[kind]++; renderTimeline();
@@ -1083,6 +1170,9 @@ function renderInspector() {
       <label class="chk"><input type="checkbox" data-cap="upper"${C.upper ? ' checked' : ''}> ALL CAPS</label>
       ${field('Spoken language', `<select data-cap="lang"><option value="en"${C.lang === 'en' ? ' selected' : ''}>English</option><option value=""${C.lang ? '' : ' selected'}>Other (auto-detect)</option></select>`)}
       <button data-cact="srt">⬇ Download subtitles (.srt)</button>
+      <h3 style="margin-top:18px">Sound</h3>
+      <label class="chk"><input type="checkbox" data-mix="norm"${S.mix.norm ? ' checked' : ''}> 🔊 Even out loudness on export (−14 LUFS, what YouTube, TikTok and Instagram play at)</label>
+      <p class="muted">Select a music clip to lower it automatically while you talk, or to add volume changes.</p>
       <p class="muted">Upload the .srt file to YouTube Studio for closed captions.</p>`;
     el.innerHTML = capHtml + `<h3 style="margin-top:18px">How it works</h3>
       <p class="muted">1. Import your recording.<br>2. Put the playhead where you want to cut and press <kbd>S</kbd>.<br>3. Click the bad part and press <kbd>Delete</kbd>.<br>4. Add text or music if you like.<br>5. Click <b>Export video</b>.</p>
@@ -1106,7 +1196,7 @@ function renderInspector() {
     el.innerHTML = `<h3>${isImg ? 'Photo' : 'Video'} clip</h3><div class="nm">${esc(m.name)}</div>` +
       (isImg ? num('Duration (seconds)', 'dur', o.out - o.in)
              : `<p class="muted">Using ${fmt(o.in)} → ${fmt(o.out)} of the original (${fmt(o.out - o.in)} long). Drag the clip's edges to trim.</p>` +
-               range('Volume', 'volume', o.volume, 0, 2, 0.01, pct)) +
+               range('Volume', 'volume', o.volume, 0, 2, 0.01, pct) + keysUI(o)) +
       `<div class="row">${num('Fade in (s)', 'fadeIn', o.fadeIn)}${num('Fade out (s)', 'fadeOut', o.fadeOut)}</div>` +
       (S.fmt !== '9:16' ? selectF(isBoth() ? 'Landscape framing' : 'Framing', 'fit', o.fit, [['contain', 'Fit (show whole picture)'], ['cover', 'Fill (crop to frame)']].concat(isImg ? [] : [['face', 'Follow face (auto-reframe)']])) : '') +
       (S.fmt === '9:16' || isBoth() ? selectF(isBoth() ? 'Vertical framing' : 'Framing', 'vfit', fitFor(o, 'v'), [['cover', 'Full screen gameplay'], ['contain', 'Fit (black bars)']]
@@ -1133,7 +1223,7 @@ function renderInspector() {
         : o.size === 'pip'
         ? `<div class="row">${selectF('Corner', 'corner', o.corner, [['tr', 'Top right'], ['tl', 'Top left'], ['br', 'Bottom right'], ['bl', 'Bottom left']])}</div>` + range('Box size', 'scale', o.scale, 0.15, 0.7, 0.01, pct)
         : selectF('Framing', 'fit', o.fit, [['cover', 'Fill (crop to frame)'], ['contain', 'Fit (show whole picture)']])) +
-      (isImg ? '' : range('Volume', 'volume', o.volume, 0, 2, 0.01, pct) + '<p class="muted">Overlays start muted so your main audio keeps playing.</p>') +
+      (isImg ? '' : range('Volume', 'volume', o.volume, 0, 2, 0.01, pct) + '<p class="muted">Overlays start muted so your main audio keeps playing.</p>' + (o.volume > 0 ? duckUI(o) + keysUI(o) : '')) +
       `<div class="row">${num('Fade in (s)', 'fadeIn', o.fadeIn)}${num('Fade out (s)', 'fadeOut', o.fadeOut)}</div>` +
       actions();
   } else {
@@ -1141,15 +1231,48 @@ function renderInspector() {
     el.innerHTML = `<h3>Music / audio</h3><div class="nm">${esc(m.name)}</div>` +
       num('Starts at (s)', 'start', o.start) +
       range('Volume', 'volume', o.volume, 0, 2, 0.01, pct) +
-      `<p class="muted">Tip: 20–40% works well for background music under talking.</p>` +
+      duckUI(o) + keysUI(o) +
       `<div class="row">${num('Fade in (s)', 'fadeIn', o.fadeIn)}${num('Fade out (s)', 'fadeOut', o.fadeOut)}</div>` +
       actions('<button data-act="fitlen">Fit to video length</button>');
   }
 }
+// "Lower under voice" for music and sound.
+function duckUI(o) {
+  return `<label class="chk"><input type="checkbox" data-k="duck"${o.duck ? ' checked' : ''}> 🎙 Lower it while I talk (auto-ducking)</label>` +
+    (o.duck ? range('Level while talking', 'duckTo', o.duckTo ?? 0.3, 0.05, 0.8, 0.01, pct) : '');
+}
+// Volume points: change the volume over time.
+function keysUI(o) {
+  const lt = S.time - (o.start ?? 0), d = o.out - o.in, inside = lt >= 0 && lt <= d + 1e-6;
+  return `<div class="keys-box"><div class="kh"><b>Volume changes</b><button data-key="add"${inside ? '' : ' disabled title="Move the playhead over this clip first"'}>＋ Point at playhead</button></div>` +
+    ((o.keys || []).map((k, i) => k.t < o.in - 0.01 || k.t > o.out + 0.01 ? '' : `<div class="krow"><button data-key="go" data-i="${i}" title="Go to this point">${fmt((o.start ?? 0) + k.t - o.in)}</button>` +
+      `<input type="range" data-key="v" data-i="${i}" min="0" max="2" step="0.01" value="${k.v}"><output>${pct(k.v)}</output><button data-key="del" data-i="${i}" title="Remove">✕</button></div>`).join('') ||
+      `<p class="muted" style="margin:4px 0 0">Add points to make it louder or quieter at certain moments, for example music that drops when a clip starts.</p>`) + `</div>`;
+}
+$('#inspector').addEventListener('click', e => {
+  const b = e.target.closest('[data-key]'); if (!b || b.tagName === 'INPUT' || !S.sel) return;
+  const o = find(S.sel.kind, S.sel.id); if (!o) return;
+  const a = b.dataset.key, i = +b.dataset.i;
+  if (a === 'add') {
+    const lt = clamp(S.time - (o.start ?? 0), 0, o.out - o.in);
+    pushHist(); o.keys = (o.keys || []).filter(k => Math.abs(k.t - o.in - lt) > 0.05);
+    o.keys.push({ t: +(o.in + lt).toFixed(3), v: +(o.volume > 0 ? keyGain(o, lt) : 1).toFixed(2) }); o.keys.sort((x, y) => x.t - y.t);
+  } else if (a === 'del') { pushHist(); o.keys.splice(i, 1); if (!o.keys.length) delete o.keys; }
+  else if (a === 'go') { seek((o.start ?? 0) + o.keys[i].t - o.in); draw(); }
+  renderAll();
+});
+$('#inspector').addEventListener('input', e => {
+  if (e.target.dataset.key !== 'v' || !S.sel) return;
+  const o = find(S.sel.kind, S.sel.id); if (!o) return;
+  if (!inspDirty) { pushHist(); inspDirty = true; }
+  o.keys[+e.target.dataset.i].v = parseFloat(e.target.value);
+  e.target.nextElementSibling.textContent = pct(o.keys[+e.target.dataset.i].v);
+  renderTimeline();
+});
 function markSel() {
   document.querySelectorAll('.clip').forEach(d => d.classList.toggle('sel', !!S.sel && d.dataset.id === S.sel.id));
 }
-function renderAll() { renderTimeline(); renderInspector(); }
+function renderAll() { renderTimeline(); renderInspector(); prepDuck(); }
 
 /* ---------------- inspector events ---------------- */
 $('#inspector').addEventListener('input', e => {
@@ -1162,6 +1285,7 @@ $('#inspector').addEventListener('input', e => {
   if (k === 'dur') { v = Math.max(0.1, v); if (S.sel.kind === 'clip' || S.sel.kind === 'overlay') o.out = o.in + v; else o.dur = v; }
   else if (k === 'start' || k === 'fadeIn' || k === 'fadeOut') o[k] = Math.max(0, v);
   else o[k] = v;
+  if (k === 'duck') { if (v && o.duckTo == null) o.duckTo = 0.3; prepDuck(); renderInspector(); }
   const out = e.target.closest('.f') && e.target.closest('.f').querySelector('output');
   if (out) out.textContent = k === 'volume' ? pct(v) : v;
   renderTimeline();
@@ -1183,6 +1307,11 @@ $('#inspector').addEventListener('input', e => {
   if (k === 'on' && S.cap.on && timelineVideosNeedingTranscript().length) generateCaptions();
   saveCapStyle(); if (k !== 'on' && k !== 'lang') paintCapTiles();
 });
+$('#inspector').addEventListener('input', e => {
+  const k = e.target.dataset.mix; if (!k) return;
+  S.mix[k] = e.target.checked; try { localStorage.setItem('22clips-mix', JSON.stringify(S.mix)); } catch (er) {}
+});
+try { Object.assign(S.mix, JSON.parse(localStorage.getItem('22clips-mix') || '{}')); } catch (e) {}
 // Remembers the caption look (not on/off) for the next edit.
 function saveCapStyle() { const { on, ...rest } = S.cap; try { localStorage.setItem('22clips-cap', JSON.stringify(rest)); } catch (e) {} }
 try { const sv = JSON.parse(localStorage.getItem('22clips-cap') || 'null'); if (sv) Object.assign(S.cap, sv, { on: S.cap.on }); } catch (e) {}
@@ -1629,7 +1758,8 @@ function fitFilter(fit, W, H, faceX) {
   if (fit === 'contain') return `scale=${W}:${H}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=black`;
   return `scale=${W}:${H}:force_original_aspect_ratio=increase:force_divisible_by=2,` + (faceX ? `crop=w=${W}:h=${H}:x='${faceX}':y=(ih-${H})/2` : `crop=${W}:${H}`);
 }
-const afx = (vol, fi, fo, d) => `asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=${(+vol).toFixed(3)}` +
+const afx = (vol, fi, fo, d, ex = '') => `asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=${(+vol).toFixed(3)}` +
+  (ex ? `,volume='${ex}':eval=frame` : '') +
   (fi > 0 ? `,afade=t=in:st=0:d=${r3(fi)}` : '') + (fo > 0 ? `,afade=t=out:st=${r3(Math.max(0, d - fo))}:d=${r3(fo)}` : '') + `,apad,atrim=duration=${r3(d)}`;
 // What the text/picture layer looks like at time t, as a short key (same key = same picture).
 function gfxKey(t, L, layer, top) {
@@ -1698,6 +1828,7 @@ async function fastExport(name, title, tgt = { W: cv1.width, H: cv1.height, fk: 
   $('#exp-cancel').textContent = 'Cancel'; $('#exp-bar').style.width = '0';
   const msg = t => { $('#exp-msg').textContent = t; };
   msg('Getting your files ready…');
+  await prepDuck();
   const W = tgt.W, H = tgt.H, T = total(), mainDur = layout();
   const inputs = [], g = [], extraA = [];
   const add = inp => inputs.push(inp) - 1;
@@ -1708,7 +1839,7 @@ async function fastExport(name, title, tgt = { W: cv1.width, H: cv1.height, fk: 
   for (const c of S.clips) {
     const m = mediaById(c.mediaId); if (!m || c.out - c.in <= 0) continue;
     const G = groups[groups.length - 1], last = G && G[G.length - 1], fit = fitFor(c, tgt.fk);
-    if (last && last.mediaId === c.mediaId && m.type === 'video' && fit !== 'face' && fitFor(last, tgt.fk) === fit && last.volume === c.volume &&
+    if (last && last.mediaId === c.mediaId && m.type === 'video' && fit !== 'face' && fitFor(last, tgt.fk) === fit && last.volume === c.volume && !last.keys?.length && !c.keys?.length &&
         !(last.fadeOut > 0) && !(c.fadeIn > 0) && c.in >= last.out - 1e-6 && c.in - last.out < 30) G.push(c);
     else groups.push([c]);
   }
@@ -1737,7 +1868,7 @@ async function fastExport(name, title, tgt = { W: cv1.width, H: cv1.height, fk: 
     if (c.fadeIn > 0) vf += `,fade=t=in:st=0:d=${r3(c.fadeIn)}`;
     if (fadeOut > 0) vf += `,fade=t=out:st=${r3(Math.max(0, d - fadeOut))}:d=${r3(fadeOut)}`;
     g.push(`${src}${vf}[v${i}]`);
-    g.push(!img && m._hasAudio ? `[${k}:a]${apick}${afx(c.volume, c.fadeIn, fadeOut, d)}[a${i}]` : `anullsrc=r=48000:cl=stereo,atrim=duration=${r3(d)}[a${i}]`);
+    g.push(!img && m._hasAudio ? `[${k}:a]${apick}${afx(c.volume, c.fadeIn, fadeOut, d, keyExpr(c))}[a${i}]` : `anullsrc=r=48000:cl=stereo,atrim=duration=${r3(d)}[a${i}]`);
     segs.push(i);
   }
   if (segs.length) {
@@ -1776,7 +1907,7 @@ async function fastExport(name, title, tgt = { W: cv1.width, H: cv1.height, fk: 
     if (o.size === 'logo' && (o.opacity ?? 1) < 1) vf += `,colorchannelmixer=aa=${(+o.opacity).toFixed(3)}`;
     vf += `,setpts=PTS+${r3(o.start)}/TB`;
     g.push(`[${k}:v]${vf}[ov${n}]`, `[${base}][ov${n}]overlay=x=${x}:y=${y}:eof_action=pass:format=auto[b${n}]`); base = 'b' + n;
-    if (m._hasAudio && o.volume > 0) { const ms = Math.round(o.start * 1000); g.push(`[${k}:a]${afx(o.volume, o.fadeIn, o.fadeOut, d)},adelay=${ms}|${ms}[oa${n}]`); extraA.push(`oa${n}`); }
+    if (m._hasAudio && o.volume > 0) { const ms = Math.round(o.start * 1000); g.push(`[${k}:a]${afx(o.volume, o.fadeIn, o.fadeOut, d, [keyExpr(o), duckExpr(o, o.start, d)].filter(Boolean).join('*'))},adelay=${ms}|${ms}[oa${n}]`); extraA.push(`oa${n}`); }
     n++;
   }
   // music and sound tracks
@@ -1784,9 +1915,11 @@ async function fastExport(name, title, tgt = { W: cv1.width, H: cv1.height, fk: 
     const m = mediaById(a.mediaId), d = a.out - a.in; if (!m || m.type === 'image' || d <= 0) continue;
     const p = await mediaPath(m); if (!m._hasAudio) continue;
     const k = add({ path: p, ss: a.in, t: d }), ms = Math.round(a.start * 1000);
-    g.push(`[${k}:a]${afx(a.volume, a.fadeIn, a.fadeOut, d)},adelay=${ms}|${ms}[xa${j}]`); extraA.push(`xa${j}`);
+    g.push(`[${k}:a]${afx(a.volume, a.fadeIn, a.fadeOut, d, [keyExpr(a), duckExpr(a, a.start, d)].filter(Boolean).join('*'))},adelay=${ms}|${ms}[xa${j}]`); extraA.push(`xa${j}`);
   }
-  g.push(extraA.length ? `[ma]${extraA.map(l => `[${l}]`).join('')}amix=inputs=${extraA.length + 1}:duration=first:normalize=0,atrim=duration=${r3(T)}[aout]` : `[ma]anull[aout]`);
+  g.push(extraA.length ? `[ma]${extraA.map(l => `[${l}]`).join('')}amix=inputs=${extraA.length + 1}:duration=first:normalize=0,atrim=duration=${r3(T)}[am]` : `[ma]anull[am]`);
+  // even out the loudness to what YouTube, TikTok and Instagram play at (−14 LUFS), without clipping
+  g.push(S.mix.norm ? `[am]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,atrim=duration=${r3(T)}[aout]` : `[am]anull[aout]`);
   // the last picture layer, captions and text on top
   await pictures(nL - 1);
   g.push(`[${base}]format=yuv420p[vout]`);
@@ -2617,7 +2750,7 @@ function placeBrand(it, m) {
     S.sel = { kind: 'clip', id: c.id }; return;
   }
   if (role === 'sound' || m.type === 'audio') {
-    const a = { id: uid(), mediaId: m.id, track: freeTrack('audio', S.time, m.duration), start: S.time, in: 0, out: m.duration, volume: 1, fadeIn: 0, fadeOut: 0 };
+    const a = { id: uid(), mediaId: m.id, track: freeTrack('audio', S.time, m.duration), start: S.time, in: 0, out: m.duration, volume: 1, fadeIn: 0, fadeOut: 0, ...(m.duration > 20 ? { duck: true, duckTo: 0.3 } : {}) };
     S.audios.push(a); S.sel = { kind: 'audio', id: a.id }; return;
   }
   const whole = role === 'logo' || role === 'frame', start = whole ? 0 : S.time;
