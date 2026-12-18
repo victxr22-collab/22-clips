@@ -102,6 +102,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 #pool{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;overflow:hidden}
 #overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:100}
 #overlay[hidden]{display:none}
+#exp-social{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+#exp-social h3{margin:0 0 10px;font-size:15px;text-transform:none;letter-spacing:0;color:var(--text)}
+#exp-social .soc{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#exp-social .soc button{min-width:96px}
 #overlay .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;width:380px;text-align:center}
 .bar{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden;margin:14px 0}
 .bar i{display:block;height:100%;width:0;background:var(--accent)}
@@ -257,6 +261,14 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
     <div class="btns" style="justify-content:center">
       <a id="exp-dl" hidden><button class="primary">Download again</button></a>
       <button id="exp-cancel">Cancel</button>
+    </div>
+    <div id="exp-social" hidden>
+      <h3>Post it to your socials?</h3>
+      <div class="soc">
+        <button data-soc="tiktok">TikTok</button><button data-soc="youtube">YouTube</button><button data-soc="instagram">Instagram</button><button data-soc="x">X</button><button data-soc="facebook">Facebook</button>
+      </div>
+      <button id="exp-show" style="margin-top:8px">📂 Show the video file</button>
+      <p class="muted" style="font-size:11.5px;margin:8px 0 0">Opens the site's own upload page in your browser. Drag your video in and post it yourself. 22-clips never posts for you or asks for your passwords.</p>
     </div>
   </div>
 </div>
@@ -1159,7 +1171,7 @@ async function startExport(name = 'my-video', title = 'Exporting…') {
   if (!expMime) { toast('This browser cannot export. Please use Chrome or Edge.'); return false; }
   ensureAudio(); await AC.resume();
   pause(); S.sel = null; renderAll();
-  $('#overlay').hidden = false; $('#exp-title').textContent = title; $('#exp-dl').hidden = true;
+  $('#overlay').hidden = false; $('#exp-title').textContent = title; $('#exp-dl').hidden = true; $('#exp-social').hidden = true;
   $('#exp-cancel').textContent = 'Cancel'; $('#exp-bar').style.width = '0';
   $('#exp-msg').textContent = 'Export plays your video in real time. Keep this tab open and visible until it finishes.';
   S.exporting = true; seek(0);
@@ -1182,6 +1194,7 @@ async function startExport(name = 'my-video', title = 'Exporting…') {
     $('#exp-title').textContent = 'Done! 🎉';
     $('#exp-msg').textContent = `Saved as ${file} in Downloads › 22-clips (File menu › Open exports folder).` + (ext === 'webm' ? ' YouTube accepts WebM files directly.' : '');
     $('#exp-bar').style.width = '100%'; $('#exp-cancel').textContent = 'Close';
+    $('#exp-social').hidden = !(window.native && window.native.openSocial);
     if (expResolve) { expResolve(true); expResolve = null; }
   };
   rec.start(1000);
@@ -1192,6 +1205,8 @@ function finishExport() {
   S.exporting = false;
   setTimeout(() => { if (rec && rec.state !== 'inactive') rec.stop(); }, 250);
 }
+$('#exp-social').addEventListener('click', e => { const k = e.target.dataset.soc; if (k) window.native.openSocial(k); });
+$('#exp-show').onclick = () => window.native.showExport();
 $('#exp-cancel').onclick = () => {
   if (S.exporting) { S.exporting = false; pause(); if (rec) { rec.onstop = null; if (rec.state !== 'inactive') rec.stop(); } }
   if (expResolve) { expResolve(false); expResolve = null; }

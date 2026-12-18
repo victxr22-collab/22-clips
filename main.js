@@ -143,6 +143,14 @@ ipcMain.handle('probe-media', (_e, file) => new Promise(resolve => {
   });
 }));
 
+const SOCIALS = {
+  tiktok: 'https://www.tiktok.com/tiktokstudio/upload',
+  youtube: 'https://www.youtube.com/upload',
+  instagram: 'https://www.instagram.com/',
+  x: 'https://x.com/compose/post',
+  facebook: 'https://www.facebook.com/reels/create'
+};
+let lastExport = '';
 let converting = null, proxying = null;
 ipcMain.handle('convert-media', (e, file, mode) => new Promise((resolve, reject) => {
   const isProxy = mode === 'proxy', channel = isProxy ? 'proxy-progress' : 'convert-progress';
@@ -237,12 +245,19 @@ function createWindow() {
   win.once('ready-to-show', () => win.show());
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
 
+  // "Post to your socials": opens the network's own upload page in the user's browser (they post it themselves).
+  ipcMain.handle('open-social', (_e, key) => { const u = SOCIALS[key]; if (u) shell.openExternal(u); });
+  ipcMain.handle('show-export', () => {
+    if (lastExport && fs.existsSync(lastExport)) return shell.showItemInFolder(lastExport);
+    const d = path.join(app.getPath('downloads'), '22-clips'); fs.mkdirSync(d, { recursive: true }); shell.openPath(d);
+  });
   // Exports and subtitle files go straight to Downloads\22-clips (no Save dialog for every clip).
   win.webContents.session.on('will-download', (_e, item) => {
     const dir = path.join(app.getPath('downloads'), '22-clips');
     fs.mkdirSync(dir, { recursive: true });
     const target = uniquePath(dir, item.getFilename());
     item.setSavePath(target);
+    if (/\.(mp4|webm)$/i.test(target)) lastExport = target;
     item.once('done', (_ev, state) => {
       if (state !== 'completed') return;
       const n = new Notification({ title: '22-clips', body: `Saved ${path.basename(target)} (click to show)`, icon: path.join(__dirname, 'build', 'icon-256.png') });

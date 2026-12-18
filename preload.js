@@ -2,6 +2,9 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('native', {
+  // Opens a social network's upload page in the browser; shows the exported video in its folder.
+  openSocial: key => ipcRenderer.invoke('open-social', key),
+  showExport: () => ipcRenderer.invoke('show-export'),
   // Real path of a file the user picked or dropped (empty if unknown).
   pathFor: file => { try { return webUtils.getPathForFile(file) || ''; } catch { return ''; } },
   // Mono 16 kHz audio as Float32 samples, read with FFmpeg (works for any size/format).
