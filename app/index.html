@@ -272,16 +272,16 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
 
 <div id="teach" hidden>
   <div class="t-win">
-    <div class="ac-head"><b style="font-size:15px">🎯 Teach it your home runs</b>
-      <span class="muted">Show it the graphic your game or broadcast puts on screen for a home run. It then finds every one in your videos.</span>
+    <div class="ac-head"><b style="font-size:15px" id="t-title">🎯 Teach it your home runs</b>
+      <span class="muted">Show it the graphic your game or broadcast puts on screen for this moment. It then finds every one in your videos.</span>
       <div class="spacer"></div><button id="t-close">✕ Close</button></div>
     <div class="t-body">
       <div class="t-steps">
-        <p><b>1.</b> Choose 2–10 of your home run clips (clips you already made are perfect).</p>
-        <button id="t-pick" class="primary">Choose home run clips</button>
+        <p><b>1.</b> Choose 2–10 clips of this moment (clips you already made are perfect).</p>
+        <button id="t-pick" class="primary">Choose clips</button>
         <input type="file" id="t-file" multiple accept="video/*,.mp4,.mov,.mkv,.webm,.ts,.mts" hidden>
         <p id="t-n" class="muted"></p>
-        <p><b>2.</b> In the strip below, click the moment the home run graphic (like <i>HOME RUN!</i>) is on screen.</p>
+        <p><b>2.</b> In the strip below, click a frame where the game's graphic for it is on screen (like <i>HOME RUN!</i>, <i>GOAL!</i> or <i>VICTORY ROYALE</i>).</p>
         <p><b>3.</b> Drag a box around the graphic's words. Keep it tight and leave out things that change, like the distance.</p>
         <p><b>4.</b> Click <b>Check my clips</b>. If a clip shows the graphic somewhere else, open that clip and box it there too.</p>
         <div class="t-actions"><button id="t-check" class="magic">✓ Check my clips</button><button id="t-save" class="primary" disabled>Save</button></div>
@@ -313,7 +313,7 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
       <select id="ac-mode" style="width:100%">
         <option value="baseball">⚾ Baseball: big hits &amp; home runs</option>
         <option value="talk">🎙 Talking: podcast, vlog, interview</option>
-        <option value="loud">🔊 Loudest moments (any sport, gaming)</option>
+        <option value="loud">🎮 Gaming &amp; loudest moments (any game or sport)</option>
       </select>
       <p id="ac-modehelp" class="muted" style="margin:6px 0 0"></p>
       <div id="ac-hrbox"></div>
@@ -1489,7 +1489,7 @@ const TAGS = { hr: ['hr', 'Home run'], hit: ['', 'Big hit'], contact: ['other', 
 const MODE_HELP = {
   baseball: 'Listens for the crack of the bat followed by the crowd going wild, plus the announcer\'s calls ("it\'s gone!", "home run"). Works without a transcript; transcribing adds the announcer calls.',
   talk: 'Finds strong hooks and complete thoughts in what people say. Needs a transcript (done automatically).',
-  loud: 'Finds the moments where the audio gets much louder than usual: crowds, reactions, hype. No transcript needed.'
+  loud: 'Finds the moments where the audio gets much louder than usual: hype, reactions, crowds. For the best results in a game, teach it the graphic the game shows for your big moments (GOAL!, VICTORY, MULTI KILL…) below.'
 };
 function rollingMedian(a, r) {
   const out = new Float32Array(a.length), buf = [];
@@ -1596,7 +1596,6 @@ function windowAt(m, a, L, pre, minL, maxL) {
 }
 function sportEvents(m, mode, prof) {
   const an = analyzeAudio(m), ev = [];
-  if (mode === 'baseball' && prof) ev.push(...bannerEvents(m, prof));
   if (mode === 'baseball') {
     for (const c of an.cracks) {
       const r = reaction(an, c.t);
@@ -1619,11 +1618,11 @@ function sportEvents(m, mode, prof) {
   return groups.map(g => {
     const sc = g.items.map(x => x.score).sort((x, y) => y - x);
     const score = sc[0] + 0.5 * sc.slice(1, 4).reduce((p, x) => p + x, 0);
-    const hits = g.items.filter(x => x.crack).sort((x, y) => y.score - x.score), ban = g.items.find(x => x.banner);
+    const hits = g.items.filter(x => x.crack).sort((x, y) => y.score - x.score), ban = g.items.filter(x => x.banner).sort((x, y) => y.score - x.score)[0];
     const a = ban ? ban.a : hits.length ? hits[0].a : Math.min(...g.items.map(x => x.a));
     let tag = g.items.reduce((best, x) => (rank[x.tag] || 0) > (rank[best] || 0) ? x.tag : best, g.items[0].tag);
     if (tag === 'hr' && score < 3) tag = 'hit';
-    return { a, score, tag: ban ? 'hr' : tag, banner: !!ban };
+    return { a, score, tag: ban ? 'hr' : tag, banner: !!ban, pre: ban ? ban.pre : 0.5 };
   });
 }
 function talkCandidates(m, minL, maxL) {
@@ -1662,13 +1661,21 @@ function talkCandidates(m, minL, maxL) {
 function findClips(m, mode, minL, maxL, n, prof = null, onlyHR = false) {
   const dur = m.duration, target = (minL + maxL) / 2;
   let cands = [];
-  if (mode === 'talk') cands = talkCandidates(m, minL, maxL);
+  // Moments found by a taught game graphic come first, whatever the mode.
+  if (prof) for (const ev of bannerEvents(m, prof)) {
+    let s, e;
+    if (ev.before != null || ev.after != null) {   // exact timing around the graphic (ignores the clip length setting)
+      s = Math.max(0, ev.a - (ev.before ?? maxL * ev.pre)); e = Math.min(dur, ev.a + (ev.after ?? maxL * (1 - ev.pre)));
+      if (e - s < 1) e = Math.min(dur, s + 1);
+    } else [s, e] = windowAt(m, ev.a, maxL, maxL * ev.pre, minL, maxL);
+    cands.push({ s, e, a: ev.a, score: ev.score, tag: 'hr', moment: ev.moment, banner: true });
+  }
+  if (onlyHR) {} else if (mode === 'talk') cands.push(...talkCandidates(m, minL, maxL));
   else for (const ev of sportEvents(m, mode, prof)) {
-    if (onlyHR && !ev.banner) continue;
     // Bigger moments get longer clips (time for the trot, the celebration, the replay).
     const L = minL + (maxL - minL) * clamp(0.25 + ev.score * 0.08, 0.25, 1);
     // Home run graphic: place it where it sits in your own clips; otherwise start a bit before the swing.
-    const pre = ev.banner ? L * prof.pre : clamp(L * 0.3, 2, 12);
+    const pre = ev.banner ? L * ev.pre : clamp(L * 0.3, 2, 12);
     const [s, e] = windowAt(m, ev.a, L, pre, minL, maxL);
     cands.push({ s, e, a: ev.a, score: ev.score, tag: ev.tag });
   }
@@ -1707,7 +1714,8 @@ function findClips(m, mode, minL, maxL, n, prof = null, onlyHR = false) {
   const main = picked.slice(0, nMain), hi = main.length ? main[0].score : 1, lo = main.length ? main.at(-1).score : 0;
   return picked.map((c, i) => {
     const ws = wordsIn(m, c.s, c.e), text = ws.map(w => w.w).join(' ');
-    const [cls, label] = TAGS[c.tag] || TAGS.other;
+    let [cls, label] = TAGS[c.tag] || TAGS.other;
+    if (c.moment) label = c.moment;
     const pct = i < nMain ? Math.round(70 + 28 * (hi === lo ? 1 : (c.score - lo) / (hi - lo))) : Math.round(45 + 20 * (1 - (i - nMain) / Math.max(1, picked.length - nMain)));
     const title = c.title || (mode === 'talk' || !text ? label + ' at ' + fmt(c.a ?? c.s).slice(0, 5) : '“' + trunc(text, 70) + '”');
     return { s: Math.max(0, c.s - (mode === 'talk' ? 0.15 : 0)), e: Math.min(dur, c.e + (mode === 'talk' ? 0.35 : 0)), a: c.a, tag: c.tag, cls, label, title, text, pct };
@@ -1973,22 +1981,40 @@ $('#bklist').addEventListener('click', async e => {
 });
 
 /* ---------- Teaching the home run graphic ---------- */
-const HRKEY = '22clips-hr-graphic';
-function hrProfile() {
-  try {
-    const p = JSON.parse(localStorage.getItem(HRKEY) || 'null'); if (!p) return null;
-    p.templates.forEach(t => t.data = Float32Array.from(t.data)); return p;
-  } catch { return null; }
+// One saved home run graphic per game. { games: [{ id, name, prof }], sel: id | 'all' }
+const HRKEY = '22clips-hr-graphic', GAMESKEY = '22clips-hr-games';
+function hrStore() {
+  let st = null;
+  try { st = JSON.parse(localStorage.getItem(GAMESKEY) || 'null'); } catch {}
+  if (!st) {
+    st = { games: [], sel: null };
+    try { const old = JSON.parse(localStorage.getItem(HRKEY) || 'null'); if (old) st.games.push({ id: 'g' + Date.now().toString(36), name: 'My game', prof: old }); } catch {}
+    st.sel = st.games.length ? st.games[0].id : null;
+    localStorage.setItem(GAMESKEY, JSON.stringify(st)); localStorage.removeItem(HRKEY);
+  }
+  return st;
 }
-const TEACH = { ex: [], cur: 0, t: 0, boxes: [], drag: null, profile: null };
+const saveStore = st => localStorage.setItem(GAMESKEY, JSON.stringify(st));
+const loadProf = p => p && { ...p, templates: p.templates.map(t => ({ ...t, data: Float32Array.from(t.data) })) };
+// The trained games to look for right now (the chosen one, or all of them).
+function hrProfiles() {
+  const st = hrStore(), list = st.sel === 'all' ? st.games : st.games.filter(g => g.id === st.sel);
+  return list.filter(g => g.prof).map(g => ({ ...loadProf(g.prof), game: g.name, moment: g.moment || 'Home run', before: g.before ?? 'auto', after: g.after ?? 'auto' }));
+}
+const hrProfile = () => hrProfiles()[0] || null;
+const TEACH = { ex: [], cur: 0, t: 0, boxes: [], drag: null, profile: null, game: null };
 const grayToCanvas = (cv, fr) => {
   const g = cv.getContext('2d'), im = g.createImageData(Match.FW, Match.FH);
   for (let i = 0; i < fr.length; i++) { const v = fr[i]; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
   if (cv.width === Match.FW) g.putImageData(im, 0, 0);
   else { const tmp = document.createElement('canvas'); tmp.width = Match.FW; tmp.height = Match.FH; tmp.getContext('2d').putImageData(im, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(tmp, 0, 0, cv.width, cv.height); }
 };
-function openTeach() {
+function openTeach(gameId) {
   if (!(window.native && window.native.exampleFrames)) return toast('Teaching needs the 22-clips desktop app', 5000);
+  const g = hrStore().games.find(x => x.id === gameId); if (!g) return;
+  if (TEACH.game !== gameId) { TEACH.ex = []; TEACH.boxes = []; TEACH.profile = null; $('#t-res').innerHTML = ''; $('#t-save').disabled = true; }
+  TEACH.game = gameId;
+  $('#t-title').textContent = `🎯 Teach it: ${g.moment || 'Home run'} in ${g.name}`;
   $('#teach').hidden = false; renderTeach();
 }
 function renderTeach() {
@@ -2045,7 +2071,7 @@ $('#t-file').onchange = async e => {
 };
 // Finds the marked graphic(s) in every clip, adds the versions it finds elsewhere on screen, and picks a safe threshold.
 async function teachCheck() {
-  if (!TEACH.boxes.length) return toast('First drag a box around the home run graphic');
+  if (!TEACH.boxes.length) return toast("First drag a box around the game's graphic");
   busy('Checking your clips', 'Looking for the graphic in every clip…', 0); await sleep(30);
   const templates = TEACH.boxes.map(b => ({ ...Match.makeTemplate(TEACH.ex[b.e].frames[b.t], b.x, b.y, b.w, b.h), pos: [[b.x, b.y]] }));
   const W = Match.FW, H = Match.FH;
@@ -2074,6 +2100,11 @@ async function teachCheck() {
   // Where in the user's own clips the graphic shows up (used to place the clip around it).
   const rel = found.map((b, i) => b.score >= prof.thr && TEACH.ex[i].times.length ? TEACH.ex[i].times[b.k] / (TEACH.ex[i].times.at(-1) + 0.5) : null).filter(v => v != null).sort((a, b) => a - b);
   prof.pre = rel.length ? clamp(rel[rel.length >> 1], 0.2, 0.8) : 0.5;
+  // ...and in seconds: how long before and after the graphic your own clips run
+  const med = a => { a = a.filter(v => v != null).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : null; };
+  const okIdx = found.map((b, i) => b.score >= prof.thr ? i : -1).filter(i => i >= 0);
+  prof.beforeS = med(okIdx.map(i => TEACH.ex[i].times[found[i].k]));
+  prof.afterS = med(okIdx.map(i => TEACH.ex[i].times.at(-1) + 0.5 - TEACH.ex[i].times[found[i].k]));
   busyEnd();
   let ok = 0;
   TEACH.ex.forEach((ex, i) => { ex.found = found[i].score >= prof.thr; if (ex.found) ok++; });
@@ -2088,53 +2119,122 @@ async function teachCheck() {
 $('#t-check').onclick = teachCheck;
 $('#t-save').onclick = () => {
   const p = TEACH.profile; if (!p) return;
-  localStorage.setItem(HRKEY, JSON.stringify({ ...p, templates: p.templates.map(t => ({ w: t.w, h: t.h, pos: t.pos, data: Array.from(t.data, v => Math.round(v * 1e5) / 1e5) })) }));
+  const st = hrStore(), g = st.games.find(x => x.id === TEACH.game); if (!g) return;
+  g.prof = { ...p, templates: p.templates.map(t => ({ w: t.w, h: t.h, pos: t.pos, data: Array.from(t.data, v => Math.round(v * 1e5) / 1e5) })) };
+  saveStore(st);
   for (const m of S.media) delete m._hr;
-  $('#teach').hidden = true; renderHRBox(); updHowMany(); toast('Saved. Auto Clips now looks for your home run graphic.', 4000);
+  $('#teach').hidden = true; renderHRBox(); updHowMany(); toast(`Saved. Auto Clips now knows the ${(g.moment || 'home run').toLowerCase()} graphic in ${g.name}.`, 4000);
 };
+const plural = w => /s$/i.test(w) ? w : w + 's';
+const secLabel = v => v >= 60 ? (v % 60 ? `${Math.floor(v / 60)} min ${v % 60} s` : `${v / 60} min`) : `${v} s`;
+function timingUI(g) {
+  const auto = (k, learned) => `<option value="auto"${(g[k] ?? 'auto') === 'auto' ? ' selected' : ''}>Like my clips${learned != null ? ` (${Math.round(learned)} s)` : ''}</option>`;
+  const opt = (k, vals) => vals.map(v => `<option value="${v}"${String(g[k]) === String(v) ? ' selected' : ''}>${secLabel(v)}</option>`).join('');
+  const custom = (k, vals) => g[k] != null && g[k] !== 'auto' && !vals.includes(+g[k]) ? `<option value="${g[k]}" selected>${secLabel(+g[k])}</option>` : '';
+  const B = [0, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300], A = [0, 3, 5, 10, 15, 20, 30, 45, 60, 120];
+  return `<div class="row" style="margin-top:6px">
+    <label class="f"><span>Start the clip</span><select data-time="before">${auto('before', g.prof && g.prof.beforeS)}${opt('before', B)}${custom('before', B)}<option value="custom">Custom…</option></select></label>
+    <label class="f"><span>Keep going</span><select data-time="after">${auto('after', g.prof && g.prof.afterS)}${opt('after', A)}${custom('after', A)}<option value="custom">Custom…</option></select></label></div>
+    <div class="muted" style="font-size:11px;margin-top:2px">before / after the ${esc((g.moment || 'home run').toLowerCase())} graphic or animation</div>
+    <div id="hr-custom" hidden style="margin-top:4px"><input type="number" id="hr-secs" min="0" max="1800" style="width:80px"> seconds <button data-hr="secs" class="primary">OK</button></div>`;
+}
 function renderHRBox() {
   const el = $('#ac-hrbox'); if (!el) return;
-  if (acMode() !== 'baseball') { el.hidden = true; return; }
   el.hidden = false;
-  const p = hrProfile();
-  el.innerHTML = p
-    ? `<b>✓ Knows your home run graphic</b><br><span class="muted">Found in ${p.found} of your example clips.</span><br>
-       <label class="chk" style="margin:6px 0 0"><input type="checkbox" id="ac-onlyhr"${localStorage.getItem('22clips-onlyhr') !== '0' ? ' checked' : ''}> Only home runs (finds all of them)</label>
-       <button id="ac-teach">Teach again</button><button id="ac-forget" class="danger">Forget</button>`
-    : `<b>🎯 Best results:</b> teach it what a home run looks like in your game or broadcast, using a few of your home run clips.<br><button id="ac-teach" class="primary">Teach it my home runs</button>`;
+  const st = hrStore(), g = st.games.find(x => x.id === st.sel), taught = st.games.filter(x => x.prof), base = acMode() === 'baseball';
+  if (!st.games.length) {
+    el.innerHTML = `<b>🎯 Best results:</b> teach it the graphic your game shows for a big moment (${base ? '<i>HOME RUN!</i>' : '<i>GOAL!</i>, <i>VICTORY</i>, <i>HOME RUN!</i>'}…) using a few of your clips. Works for any game.<br><button data-hr="add" class="primary">＋ Add a game</button>`;
+    return;
+  }
+  const opts = `<option value=""${!st.sel ? ' selected' : ''}>None (don't look for a graphic)</option>` +
+    st.games.map(x => `<option value="${x.id}"${x.id === st.sel ? ' selected' : ''}>${esc(x.name)} · ${esc(x.moment || 'Home run')}${x.prof ? '' : ' (not taught yet)'}</option>`).join('') +
+    (taught.length > 1 ? `<option value="all"${st.sel === 'all' ? ' selected' : ''}>All my games (${taught.length})</option>` : '');
+  const mom = g ? (g.moment || 'Home run') : 'moment';
+  const status = !st.sel ? `<span class="muted">Not looking for a game graphic.</span>`
+    : st.sel === 'all' ? `<span class="muted">Looks for every graphic you've taught.</span>`
+    : g && g.prof ? `<b style="color:#7be0a0">✓ Taught</b> <span class="muted">(found in ${g.prof.found} of your clips)</span>`
+    : `<span class="muted">Not taught yet. Click <b>Teach</b> and use a few clips of ${esc(plural(mom.toLowerCase()))} from this game.</span>`;
+  const onlyLabel = st.sel === 'all' ? 'Only the moments I taught' : 'Only ' + esc(plural(mom.toLowerCase()));
+  el.innerHTML = `<label class="f" style="margin:0"><span>Game</span><select id="hr-game">${opts}</select></label>
+    <div id="hr-rename" hidden style="margin-top:6px">
+      <input id="hr-name" maxlength="40" placeholder="Game, e.g. MVP Baseball 2005, Fortnite">
+      <input id="hr-moment" maxlength="30" placeholder="Moment, e.g. Home run, Goal, Victory" style="margin-top:4px">
+      <button data-hr="ok" class="primary" style="margin-top:4px">OK</button></div>
+    <div style="margin-top:6px">${status}</div>
+    ${g ? timingUI(g) : ''}
+    ${(st.sel === 'all' ? taught.length : g && g.prof) ? `<label class="chk" style="margin:6px 0 0"><input type="checkbox" id="ac-onlyhr"${localStorage.getItem('22clips-onlyhr') !== '0' ? ' checked' : ''}> ${onlyLabel} (finds all of them)</label>` : ''}
+    <div>${g ? `<button data-hr="teach"${!g.prof ? ' class="primary"' : ''}>${g.prof ? 'Teach again' : 'Teach'}</button><button data-hr="rename" title="Rename this game or moment">✎ Rename</button><button data-hr="del" class="danger" title="Delete this game">✕</button>` : ''}<button data-hr="add">＋ Add game</button></div>`;
 }
 $('#ac-hrbox').addEventListener('click', e => {
-  if (e.target.id === 'ac-teach') openTeach();
-  if (e.target.id === 'ac-forget' && confirm('Forget the home run graphic you taught it?')) { localStorage.removeItem(HRKEY); for (const m of S.media) delete m._hr; renderHRBox(); updHowMany(); }
+  const act = e.target.dataset.hr; if (!act) return;
+  const st = hrStore(), g = st.games.find(x => x.id === st.sel);
+  const edit = (name, moment) => { $('#hr-rename').hidden = false; $('#hr-name').value = name; $('#hr-moment').value = moment; $('#hr-name').focus(); $('#hr-name').select(); };
+  if (act === 'add') {
+    const g2 = { id: 'g' + Date.now().toString(36), name: 'Game ' + (st.games.length + 1), moment: acMode() === 'baseball' ? 'Home run' : 'Highlight', prof: null };
+    st.games.push(g2); st.sel = g2.id; saveStore(st); renderHRBox(); updHowMany(); edit('', g2.moment);
+  }
+  if (act === 'rename' && g) edit(g.name, g.moment || 'Home run');
+  if (act === 'ok' && g) {
+    const v = $('#hr-name').value.trim(), mo = $('#hr-moment').value.trim();
+    if (v) g.name = v; if (mo) g.moment = mo[0].toUpperCase() + mo.slice(1);
+    saveStore(st); renderHRBox(); updHowMany();
+  }
+  if (act === 'teach' && g) openTeach(g.id);
+  if (act === 'secs' && g) { const k = $('#hr-custom').dataset.k, v = clamp(Math.round(+$('#hr-secs').value || 0), 0, 1800); g[k] = v; saveStore(st); renderHRBox(); }
+  if (act === 'del' && g && confirm(`Delete ${g.name} and what it learned?`)) {
+    st.games = st.games.filter(x => x !== g); st.sel = st.games.length ? st.games[0].id : ''; saveStore(st);
+    for (const m of S.media) delete m._hr; renderHRBox(); updHowMany();
+  }
 });
-$('#ac-hrbox').addEventListener('change', e => { if (e.target.id === 'ac-onlyhr') { localStorage.setItem('22clips-onlyhr', e.target.checked ? '1' : '0'); updHowMany(); } });
+$('#ac-hrbox').addEventListener('keydown', e => {
+  if ((e.target.id === 'hr-name' || e.target.id === 'hr-moment') && e.key === 'Enter') $('[data-hr="ok"]').click();
+  if (e.target.id === 'hr-secs' && e.key === 'Enter') $('[data-hr="secs"]').click();
+});
+$('#ac-hrbox').addEventListener('change', e => {
+  const tk = e.target.dataset.time;
+  if (tk) {
+    const st = hrStore(), g = st.games.find(x => x.id === st.sel); if (!g) return;
+    if (e.target.value === 'custom') { $('#hr-custom').hidden = false; $('#hr-custom').dataset.k = tk; $('#hr-secs').value = g[tk] !== 'auto' && g[tk] != null ? g[tk] : 30; $('#hr-secs').focus(); return; }
+    g[tk] = e.target.value === 'auto' ? 'auto' : +e.target.value; saveStore(st); return;
+  }
+  if (e.target.id === 'ac-onlyhr') { localStorage.setItem('22clips-onlyhr', e.target.checked ? '1' : '0'); updHowMany(); }
+  if (e.target.id === 'hr-game') { const st = hrStore(); st.sel = e.target.value; saveStore(st); renderHRBox(); updHowMany(); }
+});
 // "How many" doesn't apply when it's finding every home run.
 function updHowMany() {
-  const all = acMode() === 'baseball' && !!hrProfile() && $('#ac-onlyhr') && $('#ac-onlyhr').checked;
-  $('#ac-n').disabled = all; $('#ac-n').title = all ? 'Finds every home run in the video' : '';
-  $('#ac-n').parentElement.querySelector('span').textContent = all ? 'How many: all home runs' : 'How many';
+  const profs = hrProfiles(), all = profs.length > 0 && $('#ac-onlyhr') && $('#ac-onlyhr').checked;
+  const what = profs.length === 1 ? plural(profs[0].moment.toLowerCase()) : 'taught moments';
+  $('#ac-n').disabled = all; $('#ac-n').title = all ? 'Finds every one in the video' : '';
+  $('#ac-n').parentElement.querySelector('span').textContent = all ? 'How many: all ' + what : 'How many';
 }
-// Scan a whole video for the learned graphic (cached per video).
-async function scanHR(m, prof) {
-  if (m._hr && m._hr.v === prof.v) return m._hr;
+// Scan a whole video for the learned graphic(s) (cached per video and per set of games).
+async function scanHR(m, profs) {
+  const key = profs.map(p => p.v).join(',');
+  if (m._hr && m._hr.key === key) return m._hr;
   const path = window.native.pathFor(m.file), proxyId = m.pelReady ? m.pel.src.split('/').pop() : '';
-  busy('Finding home runs', proxyId ? 'Looking for your home run graphic…' : 'Looking for your home run graphic (faster once the smooth preview copy is ready)…', 0);
+  busy(profs.length > 1 ? 'Finding your moments' : 'Finding ' + plural(profs[0].moment.toLowerCase()), (profs.length > 1 ? `Looking for the graphics of ${profs.length} games` : `Looking for the ${profs[0].moment.toLowerCase()} graphic from ${profs[0].game}`) + (proxyId ? '…' : ' (faster once the smooth preview copy is ready)…'), 0);
   try {
-    const r = await window.native.scanGraphic(path, proxyId, { templates: prof.templates }, t => busy(null, null, t / m.duration));
-    return (m._hr = { v: prof.v, times: r.times, scores: r.scores });
+    const r = await window.native.scanGraphic(path, proxyId, profs.map(p => ({ templates: p.templates })), t => busy(null, null, t / m.duration));
+    return (m._hr = { key, times: r.times, scores: r.scores });
   } finally { busyEnd(); }
 }
-function bannerEvents(m, prof) {
+function bannerEvents(m, profs) {
   const h = m._hr; if (!h) return [];
-  const out = []; let g = null;
-  for (let i = 0; i < h.times.length; i++) {
-    if (h.scores[i] < prof.thr) continue;
-    const t = h.times[i];
-    if (g && t - g.last < 20) { g.last = t; g.n++; g.max = Math.max(g.max, h.scores[i]); }
-    else { g = { a: t, last: t, n: 1, max: h.scores[i] }; out.push(g); }
-  }
-  // one lucky frame isn't enough unless it's a very clear match
-  return out.filter(g => g.n >= 2 || g.max >= prof.thr + 0.1).map(g => ({ a: g.a, score: 12 + g.max, tag: 'hr', banner: true }));
+  const all = [];
+  profs.forEach((prof, pi) => {
+    const sc = h.scores[pi], out = []; let g = null;
+    for (let i = 0; i < h.times.length; i++) {
+      if (sc[i] < prof.thr) continue;
+      const t = h.times[i];
+      if (g && t - g.last < 20) { g.last = t; g.n++; g.max = Math.max(g.max, sc[i]); }
+      else { g = { a: t, last: t, n: 1, max: sc[i] }; out.push(g); }
+    }
+    // one lucky frame isn't enough unless it's a very clear match
+    // Seconds before/after the graphic: the game's setting, else what the user's own clips do.
+    const before = prof.before !== 'auto' ? +prof.before : prof.beforeS, after = prof.after !== 'auto' ? +prof.after : prof.afterS;
+    for (const g of out) if (g.n >= 2 || g.max >= prof.thr + 0.1) all.push({ a: g.a, score: 12 + g.max, tag: 'hr', banner: true, pre: prof.pre, moment: prof.moment, before, after });
+  });
+  return all;
 }
 
 /* ---------- Auto Clips screen ---------- */
@@ -2332,14 +2432,16 @@ $('#ac-find').onclick = async () => {
     busyEnd();
   }
   if (b > m.duration + 1) toast(`This video is only ${Math.round(m.duration)} s long, so the clips will be shorter.`);
-  const prof = mode === 'baseball' && window.native && window.native.scanGraphic ? hrProfile() : null;
-  if (prof) { try { await scanHR(m, prof); } catch (e) { toast("Couldn't look for the home run graphic: " + e.message, 6000); } }
+  let prof = null;
+  const profs = window.native && window.native.scanGraphic ? hrProfiles() : [];
+  if (profs.length) { try { await scanHR(m, profs); prof = profs; } catch (e) { toast("Couldn't look for the game graphic: " + e.message, 6000); } }
   const onlyHR = !!prof && $('#ac-onlyhr') && $('#ac-onlyhr').checked;
-  AC_.clips = findClips(m, mode, Math.min(a, m.duration), Math.min(b, m.duration), onlyHR ? 1e6 : n, prof && m._hr ? prof : null, onlyHR);
+  AC_.clips = findClips(m, mode, Math.min(a, m.duration), Math.min(b, m.duration), onlyHR ? 1e6 : n, prof, onlyHR);
   if (onlyHR) AC_.clips.sort((x, y) => x.s - y.s);   // every home run, in the order they happened
-  if (prof && m._hr) { const k = AC_.clips.filter(c => c.tag === 'hr').length; toast(k ? `Found ${k} home run${k > 1 ? 's' : ''}` + (onlyHR ? '' : ', then the next best moments') : 'No home run graphic found in this video', 5000); }
+  if (prof && m._hr) { const k = AC_.clips.filter(c => c.tag === 'hr').length, what = prof.length === 1 ? prof[0].moment.toLowerCase() : 'taught moment';
+    toast(k ? `Found ${k} ${k > 1 ? plural(what) : what}` + (onlyHR ? '' : ', then the next best moments') : `No ${what} graphic found in this video.` + (onlyHR ? ` Untick "Only ${plural(what)}" to get the best other moments, or teach it again with more clips.` : ''), 8000); }
   AC_.cur = -1;
-  if (!AC_.clips.length) toast('No clips found. Is the video shorter than the clip length?');
+  if (!AC_.clips.length && !onlyHR) toast('No clips found. Is the video shorter than the clip length?');
   else if (AC_.clips.length < n && !onlyHR) toast(`Found ${AC_.clips.length}: that's all that fits without overlapping. Try shorter clips for more.`);
   renderACList(); drawACGraph();
   if (AC_.clips.length) { acPreview(0, false); makeThumbs(m); }

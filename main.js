@@ -115,10 +115,11 @@ ipcMain.handle('scan-graphic', async (e, file, proxyId, profile) => {
   let src = file, keyOnly = false;
   if (typeof proxyId === 'string' && /^[0-9a-f]{20}\.mp4$/.test(proxyId) && fs.existsSync(path.join(CACHE(), proxyId))) { src = path.join(CACHE(), proxyId); keyOnly = true; }
   if (typeof src !== 'string' || !fs.existsSync(src)) throw new Error('File not found');
-  const scores = [];
-  const times = await grayFrames(src, { fps: keyOnly ? 0 : 3, keyOnly }, f => scores.push(Match.frameScore(f, profile)),
+  // One pass over the video scores it against every game's graphic at once.
+  const profiles = Array.isArray(profile) ? profile : [profile], scores = profiles.map(() => []);
+  const times = await grayFrames(src, { fps: keyOnly ? 0 : 3, keyOnly }, f => profiles.forEach((p, i) => scores[i].push(Match.frameScore(f, p))),
     t => e.sender.send('scan-progress', t));
-  return { times: Float32Array.from(times), scores: Float32Array.from(scores) };
+  return { times: Float32Array.from(times), scores: scores.map(a => Float32Array.from(a)) };
 });
 
 // ---------- videos the editor can't play directly ----------

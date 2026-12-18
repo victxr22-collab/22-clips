@@ -16,10 +16,11 @@
 - **Twitch VODs and long streams:** open multi-hour VODs (.mp4 or .ts) and find clips in them without running out of memory.
 - **Captions:** bold word-by-word captions like the big Shorts channels use, made automatically from your voice. You can also download a `.srt` subtitle file for YouTube Studio.
 - **✨ Auto Clips:** give it a long video and it finds the best moments, then turns them into vertical Shorts with captions. Watch each clip in the built-in preview, add your brand kit automatically, nudge the start and end, then export them one at a time or all at once.
-  - **🎯 Teach it your home runs:** give it a few home run clips and box the "HOME RUN!" graphic your game or broadcast shows. It then finds every home run in a whole VOD by that graphic, and frames each clip the way you frame yours.
+  - **🎯 Teach it your moments, for any game:** add a slot for each game you play (MVP Baseball, MLB The Show, Fortnite, GTA…), give it a few clips of the moment you want (home run, goal, victory, getaway…) and box the graphic or animation the game shows. It then finds every one in a whole VOD. Pick one game or "All my games".
+  - **⏱ Choose how much leads up to it:** start the clip 5 s, 30 s, 1 min, 5 min (or any number) before the graphic and keep going as long as you want after, or let it copy how you frame your own clips.
   - **⚾ Baseball mode:** listens for the crack of the bat followed by the crowd going wild, and for the announcer's calls ("it's gone!", "home run", "way back"), so you get the big hits and home runs, not just loud parts.
   - **🎙 Talking mode:** finds strong hooks and complete thoughts in podcasts and vlogs. The crop follows the speaker's face.
-  - **🔊 Loudest moments:** for any sport or gaming video.
+  - **🎮 Gaming & loudest moments:** for any sport or gaming video.
   - Any clip length you want (8 seconds up to several minutes) and up to 50 clips per video.
 - **Any format:** YouTube 16:9, Shorts/TikTok/Reels 9:16, or square 1:1, exported at 1080p.
 
