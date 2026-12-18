@@ -35,6 +35,41 @@ ipcMain.handle('extract-audio', (e, file) => new Promise((resolve, reject) => {
   });
 }));
 
+// Loudness/sharpness every 10 ms for the clipper, computed while FFmpeg streams the audio,
+// so even 8-hour Twitch VODs never need the whole soundtrack in memory.
+ipcMain.handle('audio-features', (e, file) => new Promise((resolve, reject) => {
+  if (typeof file !== 'string' || !file || !fs.existsSync(file)) return reject(new Error('File not found: ' + file));
+  const ff = spawn(FFMPEG, ['-nostdin', '-v', 'error', '-progress', 'pipe:2', '-nostats', '-i', file,
+    '-map', 'a:0', '-vn', '-ac', '1', '-ar', '16000', '-f', 'f32le', 'pipe:1'], { windowsHide: true });
+  const H = 160; let cap = 1 << 16, n = 0;
+  let rms = new Float32Array(cap), db = new Float32Array(cap), hf = new Float32Array(cap);
+  let carry = Buffer.alloc(0), prev = 0, s = 0, h = 0, k = 0, err = '', lastSent = 0;
+  ff.stdout.on('data', chunk => {
+    const buf = carry.length ? Buffer.concat([carry, chunk]) : chunk, cnt = buf.length >> 2;
+    for (let i = 0; i < cnt; i++) {
+      const x = buf.readFloatLE(i * 4), d = x - prev; prev = x; s += x * x; h += d * d;
+      if (++k === H) {
+        if (n === cap) { cap *= 2; for (const nm of ['rms', 'db', 'hf']) { const a = new Float32Array(cap), o = { rms, db, hf }[nm]; a.set(o); if (nm === 'rms') rms = a; else if (nm === 'db') db = a; else hf = a; } }
+        rms[n] = Math.sqrt(s / H); db[n] = 10 * Math.log10(s / H + 1e-10); hf[n] = h / H; n++; s = h = k = 0;
+      }
+    }
+    carry = buf.subarray(cnt * 4);
+  });
+  ff.stderr.on('data', d => {
+    const t = d.toString(); err = (err + t).slice(-4000);
+    const m = t.match(/out_time_us=(\d+)/g);
+    if (m) { const sec = parseInt(m[m.length - 1].split('=')[1], 10) / 1e6; if (sec - lastSent > 2) { lastSent = sec; e.sender.send('extract-progress', sec); } }
+  });
+  ff.on('error', er => reject(new Error("Couldn't start FFmpeg: " + er.message)));
+  ff.on('close', code => {
+    if (code !== 0 && !n) {
+      const why = /matches no streams|does not contain any stream/i.test(err) ? 'This video has no sound track.' : (err.split('\n').filter(l => l && !/=/.test(l)).pop() || 'FFmpeg exit code ' + code);
+      return reject(new Error(why));
+    }
+    resolve({ n, rms: rms.slice(0, n), db: db.slice(0, n), hf: hf.slice(0, n) });
+  });
+}));
+
 // ---------- videos the editor can't play directly ----------
 // Some formats (HEVC/H.265 from phones and GoPros, camcorder .MTS, AVI, WMV, AC-3 sound…) can't be
 // played by the editor. Those are converted once to a normal MP4 kept in a cache folder, and served
@@ -69,7 +104,7 @@ ipcMain.handle('convert-media', (e, file, mode) => new Promise((resolve, reject)
   if (audioOnly) args.push('-map', '0:a:0', '-vn', '-c:a', 'aac', '-b:a', '192k');
   else {
     args.push('-map', '0:v:0', '-map', '0:a:0?');
-    if (mode === 'remux') args.push('-c', 'copy');
+    if (mode === 'remux') args.push('-c', 'copy', '-avoid_negative_ts', 'make_zero');
     else if (mode === 'audio') args.push('-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k');
     else args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p',
       '-vf', "scale=w='min(1920,iw)':h='min(1920,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",

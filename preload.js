@@ -10,6 +10,12 @@ contextBridge.exposeInMainWorld('native', {
     ipcRenderer.on('extract-progress', h);
     return ipcRenderer.invoke('extract-audio', path).finally(() => ipcRenderer.removeListener('extract-progress', h));
   },
+  // Clipper data (loudness and sharpness every 10 ms) without loading the whole soundtrack.
+  audioFeatures: (path, onProgress) => {
+    const h = (_e, sec) => onProgress && onProgress(sec);
+    ipcRenderer.on('extract-progress', h);
+    return ipcRenderer.invoke('audio-features', path).finally(() => ipcRenderer.removeListener('extract-progress', h));
+  },
   // Which video/audio codecs a file uses, so the editor knows if it can play it.
   probe: path => ipcRenderer.invoke('probe-media', path),
   // Convert a file the editor can't play into a normal MP4; resolves with its id (clips://media/<id>).

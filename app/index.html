@@ -18,10 +18,10 @@ select,input[type=number],input[type=text],textarea{background:var(--panel2);bor
 textarea{resize:vertical;min-height:60px}
 input[type=range]{width:100%}
 input[type=color]{width:100%;height:30px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);padding:2px}
-#app{display:grid;grid-template-rows:auto minmax(0,1fr) 6px var(--tlh,260px);height:100vh}
-#split{background:var(--line);cursor:row-resize;position:relative;z-index:5}
+#app{display:grid;grid-template-rows:auto minmax(0,1fr) 12px var(--tlh,260px);height:100vh}
+#split{background:#2a2e37;cursor:row-resize;position:relative;z-index:5;border-top:1px solid #3a3f4b;border-bottom:1px solid #3a3f4b}
 #split:hover,#split.drag{background:var(--accent)}
-#split::after{content:'';position:absolute;left:50%;top:1px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:#5a606b}
+#split::after{content:'';position:absolute;left:50%;top:50%;width:48px;height:4px;margin:-2px 0 0 -24px;border-radius:2px;background:#8a90a0}
 header{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
 .brand{font-weight:800;letter-spacing:.02em;margin-right:6px}
 .brand span{color:var(--accent)}
@@ -45,6 +45,18 @@ h3{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute
 .mi .info{flex:1;min-width:0}
 .mi .info b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mi button{padding:3px 9px;font-weight:700}
+.bk-head{display:flex;align-items:center;justify-content:space-between;margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+.bk-head h3{margin:0}.bk-head button{padding:3px 9px}
+.bk-help{margin:4px 0 8px;font-size:12px}
+.bk{display:flex;gap:8px;align-items:center;padding:5px;border-radius:8px;border:1px solid transparent}
+.bk:hover{background:var(--panel2);border-color:var(--line)}
+.bk .th{width:48px;height:48px;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;font-size:18px;
+  background:#000}
+.bk .info{flex:1;min-width:0}
+.bk .info b{display:block;font-weight:500;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk select{width:100%;padding:2px 4px;font-size:11px;margin-top:2px}
+.bk button{padding:3px 7px;font-size:12px}
+.bk-btns{display:flex;flex-direction:column;gap:3px;flex:none}
 .drop{border:2px dashed var(--line);border-radius:10px;padding:18px 10px;text-align:center;color:var(--mute);margin-bottom:10px;cursor:pointer}
 .drop:hover{border-color:var(--accent);color:var(--text)}
 .f{display:block;margin-bottom:10px}
@@ -60,6 +72,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 #tl-bar{display:flex;gap:6px;align-items:center;padding:5px 10px;border-bottom:1px solid var(--line)}
 #tl-bar button{padding:3px 9px}
 #tl-bar select{width:auto;padding:3px 6px}
+#tl-bar .sep{width:1px;height:18px;background:var(--line);margin:0 4px}
 #tl-bar input[type=range]{width:130px}
 #scroll{overflow:auto;position:relative}
 #inner{position:relative;min-height:100%}
@@ -146,11 +159,6 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
   <header>
     <div class="brand"><img src="icon.png" alt="" style="width:22px;height:22px;vertical-align:-5px;margin-right:6px">22<span>-clips</span></div>
     <button id="btn-import">⬆ Import media</button>
-    <button id="btn-text">T Add text</button>
-    <button id="btn-split" title="Split at playhead (S)">✂ Split</button>
-    <button id="btn-del" class="danger" title="Delete selected (Del)">🗑 Delete</button>
-    <button id="btn-undo" title="Undo (Ctrl+Z)">↶</button>
-    <button id="btn-redo" title="Redo (Ctrl+Shift+Z)">↷</button>
     <button id="btn-cc" title="Auto captions for this edit">💬 Captions</button>
     <button id="btn-ac" class="magic" title="Find the best moments in a long video and turn them into Shorts">✨ Auto Clips</button>
     <div class="spacer"></div>
@@ -168,6 +176,10 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
       <h3>Media</h3>
       <div class="drop" id="dropzone">Drop videos, photos &amp; music here<br><small>or click to browse</small></div>
       <div id="binlist"></div>
+      <div class="bk-head"><h3>Brand kit</h3><button id="bk-add" title="Add logos, frames, intros, outros or sounds">＋ Add</button></div>
+      <p class="muted bk-help">Your logo, vertical frames, intro, outro and sounds. Saved in 22-clips, ready every time.</p>
+      <div id="bklist"></div>
+      <input type="file" id="bk-file" multiple accept="image/*,video/*,audio/*,.png,.webp,.gif,.mp4,.mov,.webm,.mp3,.wav,.m4a" hidden>
     </aside>
     <section id="viewer">
       <div id="stage"><canvas id="preview" width="1920" height="1080"></canvas></div>
@@ -184,12 +196,18 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
   <div id="split" title="Drag to resize the timeline (double-click to reset)"></div>
   <div id="tl">
     <div id="tl-bar">
-      <span class="muted">Timeline</span>
+      <button id="btn-undo" title="Undo (Ctrl+Z)">↶ Undo</button>
+      <button id="btn-redo" title="Redo (Ctrl+Shift+Z)">↷ Redo</button>
+      <span class="sep"></span>
+      <button id="btn-split" title="Split at playhead (S)">✂ Split</button>
+      <button id="btn-del" class="danger" title="Delete selected (Del)">🗑 Delete</button>
+      <span class="sep"></span>
+      <button id="btn-text" title="Add a title at the playhead">T Add text</button>
       <select id="add-track" title="Add another track">
         <option value="">＋ Add track</option>
         <option value="text">Text track</option>
         <option value="audio">Music / sound track</option>
-        <option value="overlay">Overlay video track (B-roll, picture-in-picture)</option>
+        <option value="overlay">Overlay track (B-roll, logo)</option>
       </select>
       <div class="spacer"></div>
       <span class="muted">Zoom</span>
@@ -270,6 +288,7 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
       <label class="chk"><input type="checkbox" id="ac-vert" checked> Vertical 9:16 (Shorts / TikTok / Reels)</label>
       <label class="chk"><input type="checkbox" id="ac-face" checked> Follow faces (turn off for game footage)</label>
       <label class="chk"><input type="checkbox" id="ac-cap" checked> Word-by-word captions</label>
+      <label class="chk"><input type="checkbox" id="ac-brand" checked> Add my brand kit (logo, frame, intro, outro)</label>
       <button id="ac-all" class="wide" style="margin-top:10px">⬇ Export all clips</button>
     </div>
     <div class="ac-col ac-mid">
@@ -418,8 +437,9 @@ function loadEl(type, url, cors) {
     el.src = url; $('#pool').appendChild(el);
   });
 }
-async function importFiles(files) {
+async function importFiles(files, opts = {}) {
   ensureAudio();
+  const made = [];
   for (const f of files) {
     const type = kindOf(f);
     if (!type) { toast(`Skipped ${f.name}: 22-clips doesn't know this file type`, 6000); continue; }
@@ -462,11 +482,13 @@ async function importFiles(files) {
       toast(`Could not open ${f.name}: ${e.message}.` + (path ? '' : ' Try the 22-clips desktop app, or convert it to MP4.'), 9000);
       continue;
     }
-    S.media.push(m);
+    if (opts.brandId) m.brandId = opts.brandId;
+    S.media.push(m); made.push(m);
     const hadNothing = !S.clips.length && !S.audios.length;
     renderBin(); renderACSource();
-    if (hadNothing && type !== 'audio' && $('#ac').hidden) addMedia(m); // first clip goes straight on the timeline
+    if (!opts.noAuto && hadNothing && type !== 'audio' && $('#ac').hidden) addMedia(m); // first clip goes straight on the timeline
   }
+  return made;
 }
 function ovEl(m) {
   if (m.type === 'image') return m.el;
@@ -594,7 +616,12 @@ function drawOverlay(o, t) {
   if (!sw || (!isImg && el.readyState < 2)) return;
   const W = cv.width, H = cv.height;
   ctx.save(); ctx.globalAlpha = fade(lt, d, o.fadeIn, o.fadeOut);
-  if (o.size === 'pip') {
+  if (o.size === 'logo') {
+    const w = Math.min(W, H) * o.scale, h = w * sh / sw, mg = Math.min(W, H) * 0.04;
+    const x = o.corner[1] === 'l' ? mg : o.corner[1] === 'c' ? (W - w) / 2 : W - w - mg, y = o.corner[0] === 't' ? mg : H - h - mg;
+    ctx.globalAlpha *= o.opacity ?? 1;
+    ctx.drawImage(el, x, y, w, h);
+  } else if (o.size === 'pip') {
     const w = W * o.scale, h = w * sh / sw, mg = Math.min(W, H) * 0.04;
     const x = o.corner[1] === 'l' ? mg : W - w - mg, y = o.corner[0] === 't' ? mg : H - h - mg, r = Math.min(w, h) * 0.06;
     ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
@@ -763,7 +790,7 @@ function renderTimeline() {
       const m = mediaById(a.mediaId); lane.appendChild(clipDiv('audio', a, a.start * S.pps, (a.out - a.in) * S.pps, '♪ ' + (m ? m.name : '?'), 'audio'));
     }
     if (r.kind === 'overlay') for (const o of S.overlays) if ((o.track || 0) === r.track) {
-      const m = mediaById(o.mediaId); lane.appendChild(clipDiv('overlay', o, o.start * S.pps, (o.out - o.in) * S.pps, (o.size === 'pip' ? '▣ ' : '') + (m ? m.name : '?'), 'overlay', m && m.thumb));
+      const m = mediaById(o.mediaId); lane.appendChild(clipDiv('overlay', o, o.start * S.pps, (o.out - o.in) * S.pps, (o.size === 'pip' ? '▣ ' : o.size === 'logo' ? '◈ ' : '') + (m ? m.name : '?'), 'overlay', m && m.thumb));
     }
     rowsEl.appendChild(row);
   }
@@ -844,8 +871,11 @@ function renderInspector() {
     const m = mediaById(o.mediaId), isImg = m.type === 'image';
     el.innerHTML = `<h3>Overlay ${isImg ? 'photo' : 'video'}</h3><div class="nm">${esc(m.name)}</div>` +
       `<div class="row">${num('Starts at (s)', 'start', o.start)}${isImg ? num('Duration (s)', 'dur', o.out - o.in) : ''}</div>` +
-      selectF('Size', 'size', o.size, [['full', 'Full screen (B-roll)'], ['pip', 'Small box (picture-in-picture)']]) +
-      (o.size === 'pip'
+      selectF('Size', 'size', o.size, [['full', 'Full screen (B-roll, frame)'], ['pip', 'Small box (picture-in-picture)'], ['logo', 'Logo / watermark (no border)']]) +
+      (o.size === 'logo'
+        ? `<div class="row">${selectF('Position', 'corner', o.corner, [['tr', 'Top right'], ['tl', 'Top left'], ['tc', 'Top middle'], ['br', 'Bottom right'], ['bl', 'Bottom left'], ['bc', 'Bottom middle']])}</div>` +
+          range('Logo size', 'scale', o.scale, 0.05, 0.6, 0.01, pct) + range('Opacity', 'opacity', o.opacity ?? 1, 0.1, 1, 0.01, pct)
+        : o.size === 'pip'
         ? `<div class="row">${selectF('Corner', 'corner', o.corner, [['tr', 'Top right'], ['tl', 'Top left'], ['br', 'Bottom right'], ['bl', 'Bottom left']])}</div>` + range('Box size', 'scale', o.scale, 0.15, 0.7, 0.01, pct)
         : selectF('Framing', 'fit', o.fit, [['cover', 'Fill (crop to frame)'], ['contain', 'Fit (show whole picture)']])) +
       (isImg ? '' : range('Volume', 'volume', o.volume, 0, 2, 0.01, pct) + '<p class="muted">Overlays start muted so your main audio keeps playing.</p>') +
@@ -1251,6 +1281,18 @@ async function decode16k(m, onProgress) {
   m.energy = en;
   return d;
 }
+// Clipper data only. In the desktop app this streams, so multi-hour VODs are fine.
+async function ensureFeatures(m, onProgress) {
+  if (m.feat) return m.feat;
+  const p = window.native && window.native.audioFeatures && m.file ? window.native.pathFor(m.file) : '';
+  if (!p) { await decode16k(m, onProgress); return m.feat; }
+  try {
+    const r = await window.native.audioFeatures(p, sec => onProgress && onProgress(sec / Math.max(1, m.duration)));
+    m.feat = { fps: 100, rms: r.rms, db: r.db, hf: r.hf, n: r.n };
+  } catch (e) { throw new Error("Couldn't read the audio in " + m.name + ': ' + String(e.message || e).replace(/^Error invoking remote method 'audio-features': (Error: )?/, '')); }
+  if (!m.feat.n) throw new Error(m.name + ' has no sound track.');
+  return m.feat;
+}
 // Per 10 ms of audio: loudness (rms, dB) and "sharpness" (energy of the sample-to-sample
 // change, which is high for cracks, claps and hits and low for rumble and voices' low end).
 function audioFeatures(d) {
@@ -1281,6 +1323,8 @@ function splitWindows(pcm) {
   return out;
 }
 async function transcribe(m, q = 'base', lang = 'en', label = '') {
+  if (m.duration > 3 * 3600 && !m.pcm)
+    throw new Error(`${m.name} is ${Math.round(m.duration / 360) / 10} hours long, too long to transcribe in one go. Find clips without a transcript (Baseball or Loudest mode), or cut the part you want first.`);
   busy('Transcribing' + label, 'Reading the audio…', 0);
   let cancelled = false;
   busyCancel = () => { cancelled = true; };
@@ -1705,6 +1749,125 @@ function downloadSRT() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([srt], { type: 'text/plain' })); a.download = 'my-video.srt'; a.click();
 }
 
+/* ---------- Brand kit (saved in the app with IndexedDB) ---------- */
+const BK = { db: null, items: [], urls: {} };
+const BK_ROLES = [['logo', 'Logo'], ['frame', 'Frame'], ['intro', 'Intro'], ['outro', 'Outro'], ['sound', 'Sound'], ['other', 'Other']];
+function bkDB() {
+  return BK.db || (BK.db = new Promise((res, rej) => {
+    const r = indexedDB.open('22clips-brand', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath: 'id' });
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+}
+async function bkTx(mode, fn) {
+  const db = await bkDB();
+  return new Promise((res, rej) => { const tx = db.transaction('items', mode), q = fn(tx.objectStore('items')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); });
+}
+async function bkLoad() { try { BK.items = ((await bkTx('readonly', st => st.getAll())) || []).sort((a, b) => a.added - b.added); } catch (e) { console.error(e); } renderBK(); }
+const bkUrl = it => BK.urls[it.id] || (BK.urls[it.id] = URL.createObjectURL(it.blob));
+function guessRole(f, type, w, h) {
+  const n = f.name.toLowerCase();
+  if (type === 'audio') return 'sound';
+  if (type === 'video') return /outro|end ?screen|ending/.test(n) ? 'outro' : /intro|opener|open/.test(n) ? 'intro' : 'other';
+  if (/frame|overlay|border|template/.test(n) || (w >= 720 && h >= 720 && (w / h > 1.5 || h / w > 1.5))) return 'frame';
+  return 'logo';
+}
+async function bkAdd(files) {
+  for (const f of files) {
+    const type = kindOf(f);
+    if (!type) { toast(`Skipped ${f.name}: not a picture, video or sound`, 5000); continue; }
+    if (f.size > 600e6) { toast(`${f.name} is too big for the brand kit (keep intros/outros short)`, 6000); continue; }
+    let thumb = '', w = 0, h = 0;
+    const url = URL.createObjectURL(f);
+    try {
+      if (type === 'image') { const img = new Image(); img.src = url; await img.decode(); w = img.naturalWidth; h = img.naturalHeight; }
+      else if (type === 'video') {
+        const v = await loadEl('video', url, false); v.currentTime = Math.min(0.5, v.duration / 2); await once(v, 'seeked');
+        w = v.videoWidth; h = v.videoHeight; thumb = makeThumb(v, w, h); v.remove();
+      }
+    } catch (e) { URL.revokeObjectURL(url); toast(`Couldn't open ${f.name}. Use PNG for logos/frames and MP4 for intros/outros.`, 7000); continue; }
+    URL.revokeObjectURL(url);
+    const it = { id: uid() + Date.now().toString(36), name: f.name, type: f.type || (type + '/*'), kind: type, role: guessRole(f, type, w, h), blob: f, thumb, added: Date.now() };
+    try { await bkTx('readwrite', st => st.put(it)); BK.items.push(it); }
+    catch (e) { toast("Couldn't save " + f.name + ' to the brand kit: ' + e.message, 6000); }
+  }
+  renderBK(); renderACBrand();
+}
+function renderBK() {
+  const el = $('#bklist');
+  if (!BK.items.length) { el.innerHTML = '<p class="muted" style="font-size:12px">Nothing yet. Click <b>＋ Add</b> to save your logo (PNG with a transparent background works best), vertical frame, intro or outro.</p>'; return; }
+  el.innerHTML = BK.items.map(it => `
+    <div class="bk">
+      <div class="th" style="${it.kind === 'image' ? `background:#2a2d35 url(${bkUrl(it)}) center/contain no-repeat` : it.thumb ? `background:#000 url(${it.thumb}) center/cover` : 'background:#000'}">${it.kind === 'audio' ? '♪' : ''}</div>
+      <div class="info"><b title="${esc(it.name)}">${esc(it.name)}</b>
+        <select data-bkrole="${it.id}" title="What is this?">${BK_ROLES.filter(([r]) => it.kind === 'audio' ? ['sound', 'other'].includes(r) : it.kind === 'video' ? r !== 'sound' : !['intro', 'outro', 'sound'].includes(r)).map(([r, l]) => `<option value="${r}"${r === it.role ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="bk-btns"><button class="primary" data-bkuse="${it.id}" title="Add to your edit">Use</button><button class="danger" data-bkdel="${it.id}" title="Remove from brand kit">✕</button></div>
+    </div>`).join('');
+}
+async function brandMedia(it) {
+  const have = S.media.find(x => x.brandId === it.id); if (have) return have;
+  const [m] = await importFiles([new File([it.blob], it.name, { type: it.blob.type || it.type })], { noAuto: true, brandId: it.id });
+  if (!m) throw new Error("Couldn't open " + it.name);
+  return m;
+}
+// Overlay track with nothing on it in [start, start+len); adds a new top track if all are busy.
+function freeOverlayTrack(start, len) {
+  for (let i = S.tracks.overlay - 1; i >= 0; i--)
+    if (!S.overlays.some(o => (o.track || 0) === i && o.start < start + len && o.start + (o.out - o.in) > start)) return i;
+  return S.tracks.overlay;
+}
+// Puts a brand item in the edit. Logos and frames cover the whole edit; intros/outros go at the ends.
+function placeBrand(it, m) {
+  const role = it.role;
+  if (role === 'intro' || role === 'outro') {
+    const c = { id: uid(), mediaId: m.id, in: 0, out: m.type === 'image' ? 3 : m.duration, volume: 1, fadeIn: 0, fadeOut: 0, fit: 'cover' };
+    if (role === 'intro') S.clips.unshift(c); else S.clips.push(c);
+    S.sel = { kind: 'clip', id: c.id }; return;
+  }
+  if (role === 'sound' || m.type === 'audio') {
+    const a = { id: uid(), mediaId: m.id, track: freeTrack('audio', S.time, m.duration), start: S.time, in: 0, out: m.duration, volume: 1, fadeIn: 0, fadeOut: 0 };
+    S.audios.push(a); S.sel = { kind: 'audio', id: a.id }; return;
+  }
+  const whole = role === 'logo' || role === 'frame', start = whole ? 0 : S.time;
+  const len = whole ? Math.max(3, total()) : m.type === 'image' ? 3 : m.duration;
+  const track = freeOverlayTrack(start, len); ovEl(m);
+  const o = { id: uid(), mediaId: m.id, track, start, in: 0, out: m.type === 'image' ? len : Math.min(len, m.duration), volume: 0, fadeIn: 0, fadeOut: 0,
+    size: role === 'logo' ? 'logo' : 'full', corner: 'tr', scale: 0.22, opacity: 1, fit: 'cover' };
+  S.tracks.overlay = Math.max(S.tracks.overlay, track + 1);
+  S.overlays.push(o); S.sel = { kind: 'overlay', id: o.id };
+}
+async function useBrand(it) {
+  try { const m = await brandMedia(it); pushHist(); placeBrand(it, m); renderAll(); toast(`Added ${it.name}` + (it.role === 'logo' || it.role === 'frame' ? ' over the whole video' : '')); }
+  catch (e) { toast(e.message, 6000); }
+}
+// For Auto Clips: intro, outro, then logo and frame over everything (first of each role).
+async function applyBrandKit() {
+  const pick = r => BK.items.find(it => it.role === r);
+  for (const r of ['intro', 'outro', 'frame', 'logo']) { const it = pick(r); if (it) placeBrand(it, await brandMedia(it)); }
+  S.sel = null;
+}
+function renderACBrand() {
+  const has = BK.items.some(it => ['logo', 'frame', 'intro', 'outro'].includes(it.role)), cb = $('#ac-brand');
+  cb.disabled = !has; cb.parentElement.title = has ? '' : 'Add a logo, frame, intro or outro to your brand kit first (left side of the editor)';
+  if (!has) cb.checked = false;
+}
+$('#bk-add').onclick = () => $('#bk-file').click();
+$('#bk-file').onchange = e => { bkAdd([...e.target.files]); e.target.value = ''; };
+$('#bklist').addEventListener('change', async e => {
+  const id = e.target.dataset.bkrole; if (!id) return;
+  const it = BK.items.find(x => x.id === id); it.role = e.target.value;
+  await bkTx('readwrite', st => st.put(it)); renderACBrand();
+});
+$('#bklist').addEventListener('click', async e => {
+  const u = e.target.dataset.bkuse, d = e.target.dataset.bkdel;
+  if (u) useBrand(BK.items.find(x => x.id === u));
+  if (d) {
+    const it = BK.items.find(x => x.id === d);
+    if (!confirm(`Remove ${it.name} from your brand kit?`)) return;
+    await bkTx('readwrite', st => st.delete(d)); BK.items = BK.items.filter(x => x.id !== d); renderBK(); renderACBrand();
+  }
+});
+
 /* ---------- Auto Clips screen ---------- */
 const AC_ = { clips: [], selA: null, selB: null, cur: -1 };
 const acV = $('#ac-v');
@@ -1852,6 +2015,7 @@ async function loadClipIntoEditor(m, c) {
   S.texts = []; S.audios = []; S.overlays = []; S.sel = null; S.time = 0;
   setAspect(vert ? '9:16' : '16:9');
   S.cap.on = $('#ac-cap').checked && !!m.transcript;
+  if ($('#ac-brand').checked) await applyBrandKit();
   renderAll();
 }
 async function acTranscribe(m) {
@@ -1866,7 +2030,7 @@ function acLengths() {
   return [a, b];
 }
 // Remember the user's choices
-for (const id of ['ac-mode', 'ac-len', 'ac-min', 'ac-max', 'ac-n', 'ac-face']) {
+for (const id of ['ac-mode', 'ac-len', 'ac-min', 'ac-max', 'ac-n', 'ac-face', 'ac-brand']) {
   const el = $('#' + id), v = localStorage.getItem('22clips-' + id);
   if (v != null) { if (el.type === 'checkbox') el.checked = v === '1'; else el.value = v; }
   el.addEventListener('change', () => localStorage.setItem('22clips-' + id, el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value));
@@ -1894,7 +2058,7 @@ $('#ac-find').onclick = async () => {
   if (mode === 'talk' && !m.transcript && !(await acTranscribe(m))) return;
   if (!m.feat) {
     busy('Finding clips', 'Listening to the audio…', 0);
-    try { await decode16k(m, f => busy(null, `Listening to the audio… ${Math.round(f * 100)}%`, f)); }
+    try { await ensureFeatures(m, f => busy(null, `Listening to the audio… ${Math.round(f * 100)}%`, f)); }
     catch (e) { busyEnd(); return toast(e.message); }
     busyEnd();
   }
@@ -1962,7 +2126,7 @@ $('#ac-all').onclick = async () => {
   }
 };
 
-renderBin(); renderAll(); requestAnimationFrame(loop);
+renderBin(); renderAll(); requestAnimationFrame(loop); bkLoad().then(renderACBrand);
 </script>
 </body>
 </html>
