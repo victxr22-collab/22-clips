@@ -22,6 +22,8 @@
   - **🎙 Talking mode:** finds strong hooks and complete thoughts in podcasts and vlogs. The crop follows the speaker's face.
   - **🎮 Gaming & loudest moments:** for any sport or gaming video.
   - Any clip length you want (8 seconds up to several minutes) and up to 50 clips per video.
+- **📱 Landscape + vertical from one edit:** pick Format › "16:9 + 9:16 · Both" to edit once and get two videos of exactly the same length: one for YouTube, one for Shorts / TikTok / Reels. You can also edit just one size.
+- **📐 Vertical layouts:** Facecam + whole gameplay, Facecam + gameplay filling, Full screen gameplay or Full screen camera. Box your webcam wherever it is on your screen, put it on top or at the bottom, set its height and zoom the gameplay from "fill" to "whole scene". Auto Clips can export every clip in both sizes.
 - **💾 Projects:** File › Save project (Ctrl+S) keeps your whole edit, captions and found clips in a small `.22clips` file that points to your videos. Reopen it any time from File › Open recent. If a video was moved, it asks you to find it. If 22-clips closes without saving, it offers your work back next time.
 - **⚡ Fast export:** your edit is rendered straight to an MP4 by FFmpeg instead of being played back in real time, using your graphics card (NVIDIA, Intel or AMD) when it can. You can keep using other apps while it works, and Cancel stops it cleanly.
 - **📲 Post to your socials:** after exporting, one click opens the TikTok, YouTube, Instagram, X or Facebook upload page in your browser, and "Show the video file" lets you drag the video right in. You post it yourself; 22-clips never posts for you or asks for your passwords.

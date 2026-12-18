@@ -35,7 +35,23 @@ h3{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute
 .muted{color:var(--mute);font-size:12px}
 #viewer{display:flex;flex-direction:column;min-height:0;min-width:0}
 #stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:14px;background:#0a0b0d}
-#preview{max-width:100%;max-height:100%;background:#000;box-shadow:0 0 0 1px var(--line)}
+#preview,#preview2{max-width:100%;max-height:100%;background:#000;box-shadow:0 0 0 1px var(--line)}
+#stage.both{gap:14px}
+#stage.both #preview{max-width:calc(100% - 14px - 30%)}
+#stage.both #preview2{max-width:30%}
+#cambox{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:95;display:flex;align-items:center;justify-content:center}
+#cambox[hidden]{display:none}
+#cambox .win{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(1000px,94vw);display:grid;grid-template-columns:1fr 190px;gap:16px}
+#cb-cv{width:100%;background:#000;cursor:crosshair;border-radius:6px}
+#cb-out{width:100%;background:#000;border-radius:6px}
+#cambox .tpl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+#cambox .tpl button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;font-size:11.5px;line-height:1.2}
+#cambox .tpl button.on{border-color:var(--accent,#5b8cff);background:rgba(91,140,255,.15)}
+#cambox .ic{width:22px;height:38px;border:1.5px solid currentColor;border-radius:3px;display:block;position:relative;opacity:.85}
+#cambox .ic-whole{background:linear-gradient(currentColor,currentColor) 0 0/100% 38% no-repeat,linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.35)) 0 62%/100% 24% no-repeat}
+#cambox .ic-fill{background:linear-gradient(currentColor,currentColor) 0 0/100% 38% no-repeat,linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.35)) 0 100%/100% 62% no-repeat}
+#cambox .ic-game{background:rgba(255,255,255,.35)}
+#cambox .ic-cam{background:currentColor}
 #transport{display:flex;align-items:center;gap:8px;justify-content:center;padding:6px;border-top:1px solid var(--line);background:var(--panel)}
 #timecode{font-variant-numeric:tabular-nums;color:var(--mute);min-width:130px;text-align:center}
 #play{min-width:70px}
@@ -191,6 +207,7 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
       <option value="16:9">16:9 · YouTube (1920×1080)</option>
       <option value="9:16">9:16 · Shorts (1080×1920)</option>
       <option value="1:1">1:1 · Square (1080×1080)</option>
+      <option value="both">16:9 + 9:16 · Both (same edit)</option>
     </select>
     <button id="btn-export" class="primary">Export video</button>
   </header>
@@ -206,7 +223,7 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
       <input type="file" id="bk-file" multiple accept="image/*,video/*,audio/*,.png,.webp,.gif,.mp4,.mov,.webm,.mp3,.wav,.m4a" hidden>
     </aside>
     <section id="viewer">
-      <div id="stage"><canvas id="preview" width="1920" height="1080"></canvas></div>
+      <div id="stage"><canvas id="preview" width="1920" height="1080"></canvas><canvas id="preview2" width="1080" height="1920" hidden></canvas></div>
       <div id="transport">
         <button id="btn-start" title="Go to start (Home)">⏮</button>
         <button id="play" title="Play / pause (Space)">▶ Play</button>
@@ -283,6 +300,32 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
   </div>
 </div>
 
+<div id="cambox" hidden>
+  <div class="win">
+    <div>
+      <b style="font-size:15px">📐 Vertical layout</b>
+      <div class="tpl" id="cb-tpl">
+        <button data-tpl="whole"><i class="ic ic-whole"></i>Facecam + whole gameplay</button>
+        <button data-tpl="fill"><i class="ic ic-fill"></i>Facecam + gameplay filling</button>
+        <button data-tpl="game"><i class="ic ic-game"></i>Full screen gameplay</button>
+        <button data-tpl="cam"><i class="ic ic-cam"></i>Full screen camera</button>
+      </div>
+      <p class="muted" id="cb-help" style="margin:6px 0 8px">Drag a box around your webcam.</p>
+      <canvas id="cb-cv" width="640" height="360"></canvas>
+      <label class="f" style="margin-top:8px"><span>Moment to look at</span><input type="range" id="cb-t" min="0" max="1" step="0.001" value="0.1"></label>
+    </div>
+    <div>
+      <canvas id="cb-out" width="180" height="320"></canvas>
+      <div id="cb-stack">
+        <label class="f" style="margin-top:8px"><span>Camera goes</span><select id="cb-pos"><option value="top">On top</option><option value="bottom">At the bottom</option></select></label>
+        <label class="f"><span>Camera height</span><input type="range" id="cb-split" min="0.2" max="0.6" step="0.01"></label>
+        <label class="f"><span>Gameplay zoom <small class="muted">fill ↔ whole scene</small></span><input type="range" id="cb-zoom" min="0" max="1" step="0.01"></label>
+        <label class="f"><span>Gameplay left ↔ right</span><input type="range" id="cb-gx" min="0" max="1" step="0.01"></label>
+      </div>
+      <div class="btns" style="margin-top:10px"><button id="cb-cancel">Cancel</button><button id="cb-ok" class="primary">Use this</button></div>
+    </div>
+  </div>
+</div>
 <div id="teach" hidden>
   <div class="t-win">
     <div class="ac-head"><b style="font-size:15px" id="t-title">🎯 Teach it your home runs</b>
@@ -345,8 +388,16 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
       <label class="f" style="margin-top:8px"><span>How many</span><select id="ac-n"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option><option>50</option></select></label>
       <button id="ac-find" class="magic wide" style="margin-top:8px">✨ Find clips</button>
       <h3>Clip style</h3>
-      <label class="chk"><input type="checkbox" id="ac-vert" checked> Vertical 9:16 (Shorts / TikTok / Reels)</label>
-      <label class="chk"><input type="checkbox" id="ac-face" checked> Follow faces (turn off for game footage)</label>
+      <label class="f"><span>Format</span><select id="ac-fmt">
+        <option value="9:16">Vertical 9:16 (Shorts / TikTok / Reels)</option>
+        <option value="16:9">Landscape 16:9 (YouTube)</option>
+        <option value="both">Both: vertical + landscape</option></select></label>
+      <label class="f" id="ac-vfit-row"><span>Vertical framing</span><select id="ac-vfit">
+        <option value="cover">Full screen gameplay</option>
+        <option value="stack">Facecam + gameplay</option>
+        <option value="cam">Full screen camera</option>
+        <option value="face">Follow faces (talking, vlogs)</option></select></label>
+      <button id="ac-layout" style="margin:-2px 0 6px">📐 Vertical layout…</button>
       <label class="chk"><input type="checkbox" id="ac-cap" checked> Word-by-word captions</label>
       <label class="chk"><input type="checkbox" id="ac-brand" checked> Add my brand kit (logo, frame, intro, outro)</label>
       <button id="ac-all" class="wide" style="margin-top:10px">⬇ Export all clips</button>
@@ -389,6 +440,7 @@ const once = (el, ev) => new Promise((res, rej) => {
 
 /* ---------------- state ---------------- */
 const S = {
+  fmt: '16:9', // '16:9' | '9:16' | '1:1' | 'both' (landscape + vertical from one edit)
   media: [],   // {id,name,type,url,duration,el,thumb}
   clips: [],   // main video track, played back-to-back: {id,mediaId,in,out,volume,fadeIn,fadeOut,fit}
   texts: [],   // {id,text,start,dur,size,color,font,pos,bold,outline,bg}
@@ -606,7 +658,8 @@ function addMedia(m) {
     o = { id: uid(), mediaId: m.id, track: freeTrack('audio', S.time, m.duration), start: S.time, in: 0, out: m.duration, volume: 1, fadeIn: 0, fadeOut: 0 };
     S.audios.push(o); S.sel = { kind: 'audio', id: o.id };
   } else {
-    o = { id: uid(), mediaId: m.id, in: 0, out: m.type === 'image' ? 3 : m.duration, volume: 1, fadeIn: 0, fadeOut: 0, fit: 'contain' };
+    if (!bothAllows(m)) { hist.pop(); return false; }
+    o = { id: uid(), mediaId: m.id, in: 0, out: m.type === 'image' ? 3 : m.duration, volume: 1, fadeIn: 0, fadeOut: 0, fit: 'contain', vfit: 'cover' };
     S.clips.push(o); S.sel = { kind: 'clip', id: o.id };
   }
   renderAll();
@@ -667,11 +720,58 @@ function duplicateSelected() {
 }
 
 /* ---------------- canvas / aspect ---------------- */
-const cv = $('#preview'); let ctx = cv.getContext('2d');   // let: fast export briefly draws text layers on its own canvas
+// cv/ctx are swapped briefly (always synchronously) to draw the second preview and the fast-export text layers.
+let cv = $('#preview'), ctx = cv.getContext('2d');
+const cv1 = cv, ctx1 = ctx, cv2 = $('#preview2'), ctx2 = cv2.getContext('2d');
+cv1.fk = 'l'; cv2.fk = 'v';
+function withCanvas(c, x, fn) { const a = cv, b = ctx; cv = c; ctx = x; try { return fn(); } finally { cv = a; ctx = b; } }
+// Framing of a clip in a landscape/square frame (fit) or in a vertical one (vfit).
+const fitFor = (c, fk) => fk === 'v' ? (c.vfit || c.fit || 'cover') : (c.fit || 'contain');
+const isBoth = () => S.fmt === 'both';
 function setAspect(a) {
   const [w, h] = a === '9:16' ? [1080, 1920] : a === '1:1' ? [1080, 1080] : [1920, 1080];
-  cv.width = w; cv.height = h;
-  $('#aspect').value = a;
+  cv1.width = w; cv1.height = h; cv1.fk = a === '9:16' ? 'v' : 'l';
+  S.fmt = a; $('#aspect').value = a;
+  cv2.hidden = a !== 'both'; $('#stage').classList.toggle('both', a === 'both');
+  if (typeof renderInspector === 'function' && S.sel && S.sel.kind === 'clip') renderInspector();
+}
+// Landscape + vertical works on one video (so both versions are the same moment and length).
+const mainVideos = () => [...new Set(S.clips.map(c => mediaById(c.mediaId)).filter(m => m && m.type === 'video' && !m.brandId))];
+function bothAllows(m) {
+  if (!isBoth() || !m || m.type !== 'video' || m.brandId) return true;
+  const v = mainVideos(); if (!v.length || v.includes(m)) return true;
+  toast('Landscape + vertical works on one video at a time. Switch Format to a single size to combine different videos.', 7000); return false;
+}
+// Vertical layouts built from parts of the video: 'stack' = facecam box + gameplay, 'cam' = facecam box full screen.
+// m.cam holds the box (0–1 of the picture) and the choices: camera on top/bottom, its height, gameplay zoom and position.
+const CAM_DEFAULT = { x: 0.02, y: 0.03, w: 0.28, h: 0.3, split: 0.4, gx: 0.5, zoom: 0, pos: 'top' };
+const isLayout = f => f === 'stack' || f === 'cam';
+// The pieces to draw, back to front: { src: {x,y,w,h} in 0–1 of the picture, dst: {x,y,w,h} in pixels, blur }.
+function layoutParts(m, W, H, mode) {
+  const L = { ...CAM_DEFAULT, ...(m.cam || {}) }, [sw, sh] = srcSize(m);
+  const sub = (bx, by, bw, bh, A, cx) => {   // the part of a box that fills a frame of aspect A without stretching
+    let w = bw, h = bh; if (bw * sw / (bh * sh) > A) w = bh * sh * A / sw; else h = bw * sw / (A * sh);
+    const x = clamp(cx != null ? cx - w / 2 : bx + (bw - w) / 2, bx, bx + bw - w);
+    return { x, y: by + (bh - h) / 2, w, h };
+  };
+  if (mode === 'cam') return [{ src: sub(L.x, L.y, L.w, L.h, W / H), dst: { x: 0, y: 0, w: W, h: H } }];
+  const camH = ev(H * L.split), gameH = H - camH, camY = L.pos === 'bottom' ? gameH : 0, gameY = L.pos === 'bottom' ? 0 : camH;
+  const parts = [];
+  // gameplay zoom: 0 = fill its space (sides cropped), 1 = the whole picture (a blurred copy fills the rest)
+  const kc = Math.max(W / sw, gameH / sh), kf = Math.min(W / sw, gameH / sh), k = kc * Math.pow(kf / kc, clamp(L.zoom || 0, 0, 1));
+  const vw = Math.min(1, W / k / sw), vh = Math.min(1, gameH / k / sh), dw = Math.min(W, ev(vw * sw * k)), dh = Math.min(gameH, ev(vh * sh * k));
+  if (dw < W - 2 || dh < gameH - 2) parts.push({ src: sub(0, 0, 1, 1, W / gameH, L.gx), dst: { x: 0, y: gameY, w: W, h: gameH }, blur: true });
+  parts.push({ src: { x: clamp(L.gx - vw / 2, 0, 1 - vw), y: (1 - vh) / 2, w: vw, h: vh }, dst: { x: Math.round((W - dw) / 2), y: gameY + Math.round((gameH - dh) / 2), w: dw, h: dh } });
+  parts.push({ src: sub(L.x, L.y, L.w, L.h, W / camH), dst: { x: 0, y: camY, w: W, h: camH } });
+  return parts;
+}
+function drawLayout(el, m, W, H, mode) {
+  const sw = el.videoWidth || el.naturalWidth, sh = el.videoHeight || el.naturalHeight;
+  for (const p of layoutParts(m, W, H, mode)) {
+    if (p.blur) { ctx.save(); ctx.filter = `blur(${Math.round(W / 40)}px) brightness(0.6)`; }
+    ctx.drawImage(el, p.src.x * sw, p.src.y * sh, p.src.w * sw, p.src.h * sh, p.dst.x, p.dst.y, p.dst.w, p.dst.h);
+    if (p.blur) ctx.restore();
+  }
 }
 function drawFit(src, sw, sh, mode, W, H, fx) {
   const k = mode === 'contain' ? Math.min(W / sw, H / sh) : Math.max(W / sw, H / sh);
@@ -723,14 +823,18 @@ function drawOverlay(o, t) {
   } else drawFit(el, sw, sh, o.fit, W, H);
   ctx.restore();
 }
-const lastFrame = document.createElement('canvas'), lastCtx = lastFrame.getContext('2d');
+// Each preview keeps its last picture, shown while a video is still finding a new spot (instead of black).
 function keepFrame(W, H) {
-  const w = Math.round(W / 2), h = Math.round(H / 2);
-  if (lastFrame.width !== w || lastFrame.height !== h) { lastFrame.width = w; lastFrame.height = h; }
-  lastCtx.drawImage(cv, 0, 0, w, h);
+  const lf = cv._last || (cv._last = document.createElement('canvas')), w = Math.round(W / 2), h = Math.round(H / 2);
+  if (lf.width !== w || lf.height !== h) { lf.width = w; lf.height = h; }
+  lf.getContext('2d').drawImage(cv, 0, 0, w, h);
 }
 function draw() {
-  const W = cv.width, H = cv.height, t = S.time;
+  drawFrame();
+  if (isBoth()) withCanvas(cv2, ctx2, drawFrame);
+}
+function drawFrame() {
+  const W = cv.width, H = cv.height, t = S.time, lastFrame = cv._last || {};
   ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   const c = clipAt(t);
   if (c) {
@@ -741,7 +845,9 @@ function draw() {
       const sh = m.type === 'image' ? el.naturalHeight : el.videoHeight;
       if (sw && (m.type === 'image' || el.readyState >= 2)) {
         ctx.globalAlpha = fade(t - c.start, c.out - c.in, c.fadeIn, c.fadeOut);
-        drawFit(el, sw, sh, c.fit, W, H, c.fit === 'face' ? faceX(m, c.in + t - c.start) : null);
+        const fit = fitFor(c, cv.fk);
+        if (isLayout(fit) && m.type === 'video') drawLayout(el, m, W, H, fit);
+        else drawFit(el, sw, sh, isLayout(fit) ? 'cover' : fit, W, H, fit === 'face' ? faceX(m, c.in + t - c.start) : null);
         ctx.globalAlpha = 1; drawn = true;
       }
     }
@@ -971,7 +1077,10 @@ function renderInspector() {
              : `<p class="muted">Using ${fmt(o.in)} → ${fmt(o.out)} of the original (${fmt(o.out - o.in)} long). Drag the clip's edges to trim.</p>` +
                range('Volume', 'volume', o.volume, 0, 2, 0.01, pct)) +
       `<div class="row">${num('Fade in (s)', 'fadeIn', o.fadeIn)}${num('Fade out (s)', 'fadeOut', o.fadeOut)}</div>` +
-      selectF('Framing', 'fit', o.fit, [['contain', 'Fit (show whole picture)'], ['cover', 'Fill (crop to frame)']].concat(isImg ? [] : [['face', 'Follow face (auto-reframe)']])) +
+      (S.fmt !== '9:16' ? selectF(isBoth() ? 'Landscape framing' : 'Framing', 'fit', o.fit, [['contain', 'Fit (show whole picture)'], ['cover', 'Fill (crop to frame)']].concat(isImg ? [] : [['face', 'Follow face (auto-reframe)']])) : '') +
+      (S.fmt === '9:16' || isBoth() ? selectF(isBoth() ? 'Vertical framing' : 'Framing', 'vfit', fitFor(o, 'v'), [['cover', 'Full screen gameplay'], ['contain', 'Fit (black bars)']]
+        .concat(isImg ? [] : [['stack', 'Facecam + gameplay'], ['cam', 'Full screen camera'], ['face', 'Follow face (auto-reframe)']])) +
+        (!isImg ? `<button data-cam="${m.id}" style="margin:-2px 0 10px">📐 Vertical layout…</button>` : '') : '') +
       actions();
   } else if (s.kind === 'text') {
     el.innerHTML = `<h3>Text</h3>` +
@@ -1026,9 +1135,16 @@ $('#inspector').addEventListener('input', e => {
   if (out) out.textContent = k === 'volume' ? pct(v) : v;
   renderTimeline();
   if (k === 'size') renderInspector();
-  if (k === 'fit' && v === 'face') ensureFaces(mediaById(o.mediaId), o.in, o.out).catch(err => toast(err.message));
+  if ((k === 'fit' || k === 'vfit') && v === 'face') ensureFaces(mediaById(o.mediaId), o.in, o.out).catch(err => toast(err.message));
+  if (k === 'vfit') { renderInspector(); const m = mediaById(o.mediaId); if (isLayout(v) && m && !m.cam) editLayout(o); }
 });
 $('#inspector').addEventListener('focusout', () => { inspDirty = false; });
+$('#inspector').addEventListener('click', e => { if (e.target.dataset.cam) { const c = S.sel && find('clip', S.sel.id); if (c) editLayout(c); } });
+// Opens the layout editor for a clip and applies the chosen layout to it.
+async function editLayout(c) {
+  const m = mediaById(c.mediaId), r = await openCamBox(m, c.in, fitFor(c, 'v'));
+  if (r) { pushHist(); c.vfit = r; renderInspector(); }
+}
 $('#inspector').addEventListener('input', e => {
   const k = e.target.dataset.cap; if (!k) return;
   const t = e.target;
@@ -1170,8 +1286,22 @@ let expResolve = null;
 // The desktop app renders with FFmpeg (fast); otherwise, or if that fails, the edit is played back and recorded.
 async function startExport(name = 'my-video', title = 'Exporting…') {
   if (!S.clips.length && !S.texts.length) { toast('Add some clips first'); return false; }
+  if (!isBoth()) return exportOne(name, title);
+  // One edit, two files: the same cuts and length, framed for landscape and for vertical.
+  const done = [];
+  for (const [fmt, sfx, label] of [['16:9', 'landscape', 'landscape'], ['9:16', 'vertical', 'vertical']]) {
+    const tgt = fmt === '16:9' ? { W: 1920, H: 1080, fk: 'l' } : { W: 1080, H: 1920, fk: 'v' };
+    const r = await exportOne(`${name}-${sfx}`, `${title.replace(/…$/, '')} · ${label} (${done.length + 1} of 2)…`, tgt, fmt);
+    if (!r) return false;
+    done.push(typeof r === 'string' ? r : `${name}-${sfx}`);
+  }
+  $('#exp-title').textContent = 'Done! 🎉';
+  $('#exp-msg').textContent = `Saved ${done.join(' and ')} in Downloads › 22-clips. Same edit, same length: one for YouTube, one for Shorts / TikTok / Reels.`;
+  return true;
+}
+async function exportOne(name, title, tgt, fmt) {
   if (window.native && window.native.exportRun && !fastBlocked()) {
-    try { return await fastExport(name, title); }
+    try { return await fastExport(name, title, tgt); }
     catch (e) {
       FX.on = false;
       if (FX.cancel || /Cancelled/.test(e.message)) { $('#overlay').hidden = true; return false; }
@@ -1179,7 +1309,9 @@ async function startExport(name = 'my-video', title = 'Exporting…') {
       console.error(e); toast('Fast export hit a problem, so this one is using live export. (' + why + ')', 9000);
     }
   }
-  return liveExport(name, title);
+  if (!fmt || fmt === S.fmt) return liveExport(name, title);
+  const keep = S.fmt; setAspect(fmt);   // the live recorder films the main preview, so show just this size for a moment
+  try { return await liveExport(name, title); } finally { setAspect(keep); }
 }
 async function liveExport(name, title) {
   expMime = pickMime();
@@ -1216,6 +1348,84 @@ async function liveExport(name, title) {
   play();
   return done;
 }
+/* ---------------- vertical layout editor ---------------- */
+// Templates: facecam + whole gameplay, facecam + gameplay filling, full screen gameplay, full screen camera.
+// The box and settings are kept per video (m.cam) and remembered for the next videos; the layout itself is per clip.
+const CB = { m: null, box: null, mode: 'stack', v: null, drag: null, resolve: null };
+async function openCamBox(m, t = 0, mode = 'stack') {
+  if (!m || m.type !== 'video') return false;
+  const saved = JSON.parse(localStorage.getItem('22clips-cam') || 'null');
+  CB.m = m; CB.box = { ...CAM_DEFAULT, ...(saved || {}), ...(m.cam || {}) };
+  CB.mode = isLayout(mode) || mode === 'cover' ? mode : 'stack';
+  if (!CB.v) { CB.v = document.createElement('video'); CB.v.muted = true; CB.v.preload = 'auto'; $('#pool').appendChild(CB.v); CB.v.addEventListener('seeked', drawCamBox); CB.v.addEventListener('loadeddata', drawCamBox); }
+  const el = pv(m); if (el.crossOrigin) CB.v.crossOrigin = 'anonymous'; else CB.v.removeAttribute('crossorigin');
+  if (CB.v.src !== el.src) CB.v.src = el.src;
+  $('#cb-t').value = m.duration ? clamp((t + 1) / m.duration, 0, 1) : 0.1;
+  $('#cambox').hidden = false; syncCamUI();
+  CB.v.currentTime = +$('#cb-t').value * (m.duration || 0);
+  return new Promise(r => { CB.resolve = r; });
+}
+const tplOf = () => CB.mode === 'cover' ? 'game' : CB.mode === 'cam' ? 'cam' : (CB.box.zoom > 0.5 ? 'whole' : 'fill');
+function syncCamUI() {
+  const b = CB.box;
+  $('#cb-pos').value = b.pos; $('#cb-split').value = b.split; $('#cb-zoom').value = b.zoom; $('#cb-gx').value = b.gx;
+  document.querySelectorAll('#cb-tpl button').forEach(x => x.classList.toggle('on', x.dataset.tpl === tplOf()));
+  $('#cb-stack').hidden = CB.mode !== 'stack';
+  $('#cb-cv').style.opacity = CB.mode === 'cover' ? 0.5 : 1;
+  $('#cb-help').textContent = CB.mode === 'cover' ? 'The gameplay fills the whole vertical frame (the middle of the picture). No boxes.'
+    : CB.mode === 'cam' ? 'Drag a box around your camera. It fills the whole vertical frame — great for talking to camera.'
+    : 'Drag a box around your webcam. It goes in its own section, with the gameplay in the other.';
+  drawCamBox();
+}
+function drawCamBox() {
+  if ($('#cambox').hidden || !CB.m) return;
+  const c = $('#cb-cv'), x = c.getContext('2d'), v = CB.v, b = CB.box, ok = v.readyState >= 2;
+  if (v.videoWidth) c.height = Math.round(c.width * v.videoHeight / v.videoWidth);
+  x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
+  if (ok) x.drawImage(v, 0, 0, c.width, c.height);
+  if (CB.mode !== 'cover') {
+    x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(0, 0, c.width, c.height);
+    if (ok) x.drawImage(v, b.x * v.videoWidth, b.y * v.videoHeight, b.w * v.videoWidth, b.h * v.videoHeight, b.x * c.width, b.y * c.height, b.w * c.width, b.h * c.height);
+    x.strokeStyle = '#ffd400'; x.lineWidth = 2; x.strokeRect(b.x * c.width, b.y * c.height, b.w * c.width, b.h * c.height);
+  }
+  const o = $('#cb-out'), ox = o.getContext('2d'); ox.fillStyle = '#000'; ox.fillRect(0, 0, o.width, o.height);
+  if (!ok) return;
+  const keep = CB.m.cam; CB.m.cam = b;
+  withCanvas(o, ox, () => CB.mode === 'cover' ? drawFit(v, v.videoWidth, v.videoHeight, 'cover', o.width, o.height) : drawLayout(v, CB.m, o.width, o.height, CB.mode));
+  CB.m.cam = keep;
+}
+{
+  const c = $('#cb-cv'), pos = e => { const r = c.getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1)]; };
+  c.addEventListener('pointerdown', e => {
+    if (CB.mode === 'cover') return;
+    const [px, py] = pos(e), b = CB.box, inside = px > b.x && px < b.x + b.w && py > b.y && py < b.y + b.h;
+    CB.drag = inside ? { mode: 'move', px, py, b: { ...b } } : { mode: 'new', px, py }; c.setPointerCapture(e.pointerId);
+  });
+  c.addEventListener('pointermove', e => {
+    if (!CB.drag) return; const [px, py] = pos(e), d = CB.drag, b = CB.box;
+    if (d.mode === 'move') { b.x = clamp(d.b.x + px - d.px, 0, 1 - b.w); b.y = clamp(d.b.y + py - d.py, 0, 1 - b.h); }
+    else { b.x = Math.min(px, d.px); b.y = Math.min(py, d.py); b.w = Math.max(0.03, Math.abs(px - d.px)); b.h = Math.max(0.03, Math.abs(py - d.py)); }
+    drawCamBox();
+  });
+  c.addEventListener('pointerup', () => { CB.drag = null; });
+  $('#cb-tpl').onclick = e => {
+    const t = e.target.closest('[data-tpl]'); if (!t) return;
+    const k = t.dataset.tpl;
+    if (k === 'whole') { CB.mode = 'stack'; CB.box.zoom = 1; } else if (k === 'fill') { CB.mode = 'stack'; CB.box.zoom = 0; }
+    else CB.mode = k === 'game' ? 'cover' : 'cam';
+    syncCamUI();
+  };
+  $('#cb-t').oninput = e => { CB.v.currentTime = +e.target.value * (CB.m.duration || 0); };
+  for (const [id, k] of [['cb-split', 'split'], ['cb-zoom', 'zoom'], ['cb-gx', 'gx']]) $('#' + id).oninput = e => { CB.box[k] = +e.target.value; syncCamUI(); };
+  $('#cb-pos').onchange = e => { CB.box.pos = e.target.value; drawCamBox(); };
+  const close = ok => {
+    $('#cambox').hidden = true;
+    if (ok && CB.mode !== 'cover') { pushHist(); CB.m.cam = { ...CB.box }; localStorage.setItem('22clips-cam', JSON.stringify(CB.m.cam)); }
+    if (CB.resolve) CB.resolve(ok ? CB.mode : false); CB.resolve = null;
+  };
+  $('#cb-ok').onclick = () => close(true); $('#cb-cancel').onclick = () => close(false);
+}
+
 /* ---------------- fast export (FFmpeg) ---------------- */
 const FPS = 30, FX = { on: false, cancel: false };
 const r3 = v => (+v).toFixed(3), ev = v => Math.max(2, Math.round(v / 2) * 2);
@@ -1282,7 +1492,7 @@ function gfxKey(t, L, layer, top) {
   return parts.join('|');
 }
 function drawGfx(g, t, L, layer, top) {
-  const real = ctx; ctx = g.getContext('2d');
+  const real = ctx, realCv = cv; ctx = g.getContext('2d'); cv = g;
   try {
     ctx.clearRect(0, 0, g.width, g.height);
     for (const { o, m, layer: l } of L) {
@@ -1300,14 +1510,14 @@ function drawGfx(g, t, L, layer, top) {
       const c = clipAt(t); if (c && S.cap.on) drawCaptions(c, t);
       for (const x of S.texts) if (t >= x.start && t < x.start + x.dur) drawText(x);
     }
-  } finally { ctx = real; }
+  } finally { ctx = real; cv = realCv; }
 }
 // Draws each different look of the text/picture layer once and lists how long each one shows.
-async function buildGfx(job, T, L, layer, onP) {
+async function buildGfx(job, T, L, layer, onP, W, H) {
   const segs = [], top = layer === L[L.length - 1].layer; let prev = null;
   for (let i = 0, N = Math.ceil(T * FPS); i < N; i++) { const t = i / FPS, k = gfxKey(t, L, layer, top); if (k !== prev) { segs.push({ k, t }); prev = k; } }
   if (!segs.some(s => s.k)) return null;
-  const g = document.createElement('canvas'); g.width = cv.width; g.height = cv.height;
+  const g = document.createElement('canvas'); g.width = W; g.height = H;
   const files = new Map(); let lastUi = 0;
   for (let i = 0; i < segs.length; i++) {
     if (FX.cancel) throw new Error('Cancelled');
@@ -1325,7 +1535,7 @@ async function buildGfx(job, T, L, layer, onP) {
   list += q(files.get(segs[segs.length - 1].k)) + '\n';
   return window.native.exportFile(job, `gfx${layer}.txt`, list);
 }
-async function fastExport(name, title) {
+async function fastExport(name, title, tgt = { W: cv1.width, H: cv1.height, fk: cv1.fk }) {
   pause(); S.sel = null; renderAll();
   FX.on = true; FX.cancel = false;
   const t0 = performance.now();
@@ -1333,7 +1543,7 @@ async function fastExport(name, title) {
   $('#exp-cancel').textContent = 'Cancel'; $('#exp-bar').style.width = '0';
   const msg = t => { $('#exp-msg').textContent = t; };
   msg('Getting your files ready…');
-  const W = cv.width, H = cv.height, T = total(), mainDur = layout();
+  const W = tgt.W, H = tgt.H, T = total(), mainDur = layout();
   const inputs = [], g = [], extraA = [];
   const add = inp => inputs.push(inp) - 1;
   // main video track, back to back
@@ -1341,12 +1551,23 @@ async function fastExport(name, title) {
   for (const [i, c] of S.clips.entries()) {
     const m = mediaById(c.mediaId), d = c.out - c.in; if (!m || d <= 0) continue;
     const p = await mediaPath(m), img = m.type === 'image';
-    const k = add(img ? { path: p, image: true, t: d } : { path: p, ss: c.in, t: d });
-    let vf = (img ? '' : `fps=${FPS},`) + fitFilter(c.fit, W, H, c.fit === 'face' && !img ? faceExpr(m, c, W) : null) +
+    const k = add(img ? { path: p, image: true, t: d } : { path: p, ss: c.in, t: d }), fit = fitFor(c, tgt.fk);
+    let vf, src = `[${k}:v]`;
+    if (isLayout(fit) && !img) {   // facecam + gameplay, or the camera full screen: pieces of the picture laid on a black frame
+      const parts = layoutParts(m, W, H, fit), n = parts.length, tag = `ly${i}`;
+      const cr = b => `crop=w=iw*${b.w.toFixed(5)}:h=ih*${b.h.toFixed(5)}:x=iw*${b.x.toFixed(5)}:y=ih*${b.y.toFixed(5)}`;
+      g.push(`[${k}:v]fps=${FPS}${n > 1 ? `,split=${n}` + parts.map((_, j) => `[${tag}s${j}]`).join('') : `[${tag}s0]`}`,
+        `color=c=black:s=${W}x${H}:r=${FPS}:d=${r3(d)}[${tag}b0]`);
+      parts.forEach((p, j) => {
+        g.push(`[${tag}s${j}]${cr(p.src)},scale=${ev(p.dst.w)}:${ev(p.dst.h)},setsar=1` + (p.blur ? `,boxblur=luma_radius=${Math.round(W / 40)}:luma_power=2,eq=brightness=-0.15` : '') + `[${tag}p${j}]`,
+          `[${tag}b${j}][${tag}p${j}]overlay=x=${p.dst.x}:y=${p.dst.y}:shortest=1[${tag}b${j + 1}]`);
+      });
+      src = `[${tag}b${n}]`; vf = `setsar=1,format=yuv420p,trim=duration=${r3(d)},setpts=PTS-STARTPTS`;
+    } else vf = (img ? '' : `fps=${FPS},`) + fitFilter(isLayout(fit) ? 'cover' : fit, W, H, fit === 'face' && !img ? faceExpr(m, c, W) : null) +
       `,setsar=1,format=yuv420p,trim=duration=${r3(d)},setpts=PTS-STARTPTS`;
     if (c.fadeIn > 0) vf += `,fade=t=in:st=0:d=${r3(c.fadeIn)}`;
     if (c.fadeOut > 0) vf += `,fade=t=out:st=${r3(Math.max(0, d - c.fadeOut))}:d=${r3(c.fadeOut)}`;
-    g.push(`[${k}:v]${vf}[v${i}]`);
+    g.push(`${src}${vf}[v${i}]`);
     g.push(!img && m._hasAudio ? `[${k}:a]${afx(c.volume, c.fadeIn, c.fadeOut, d)}[a${i}]` : `anullsrc=r=48000:cl=stereo,atrim=duration=${r3(d)}[a${i}]`);
     segs.push(i);
   }
@@ -1363,7 +1584,7 @@ async function fastExport(name, title) {
   const pictures = async upto => {   // draws picture layers up to this one and lays them over what's there
     for (; gl <= upto; gl++) {
       msg(nL > 1 ? `Drawing text and pictures (layer ${gl + 1} of ${nL})…` : 'Drawing text and captions…');
-      const list = await buildGfx(job, T, L, gl, f => { $('#exp-bar').style.width = ((gl + f) / nL * 10) + '%'; });
+      const list = await buildGfx(job, T, L, gl, f => { $('#exp-bar').style.width = ((gl + f) / nL * 10) + '%'; }, W, H);
       if (FX.cancel) throw new Error('Cancelled');
       if (!list) continue;
       const k = add({ path: list, concat: true });
@@ -1411,7 +1632,7 @@ async function fastExport(name, title) {
   $('#exp-title').textContent = 'Done! 🎉'; $('#exp-bar').style.width = '100%'; $('#exp-cancel').textContent = 'Close';
   msg(`Saved as ${file} in Downloads › 22-clips. Took ${secs < 60 ? secs + ' s' : Math.floor(secs / 60) + ' min ' + (secs % 60) + ' s'} for a ${fmt(T).replace(/\.\d$/, '')} video.`);
   $('#exp-social').hidden = false;
-  return true;
+  return file;
 }
 function finishExport() {
   S.exporting = false;
@@ -1456,7 +1677,8 @@ $('#rows').addEventListener('drop', e => {
     addMedia(m); const a = S.audios[S.audios.length - 1]; a.start = t; a.track = track; renderAll();
   } else if (kind === 'clip') {
     if (m.type === 'audio') return toast('Drop music on a Music track');
-    addMedia(m); const c = S.clips.pop(); layout();
+    if (addMedia(m) === false) return;
+    const c = S.clips.pop(); layout();
     S.clips.splice(S.clips.filter(x => x.start + (x.out - x.in) / 2 < t).length, 0, c); renderAll();
   } else toast('Use “T Add text” for text tracks');
 });
@@ -1471,7 +1693,12 @@ $('#btn-end').onclick = () => seek(total());
 $('#btn-export').onclick = () => startExport();
 $('#btn-cc').onclick = () => { S.cap.on = true; S.sel = null; renderAll(); if (timelineVideosNeedingTranscript().length) generateCaptions(); };
 $('#btn-ac').onclick = openAC;
-$('#aspect').onchange = e => setAspect(e.target.value);
+$('#aspect').onchange = e => {
+  const a = e.target.value;
+  if (a === 'both' && mainVideos().length > 1) { e.target.value = S.fmt; return toast('Landscape + vertical works on one video. Your timeline uses ' + mainVideos().length + ' different videos.', 7000); }
+  setAspect(a);
+  if (a === 'both') toast('One edit, two videos: the left is landscape, the right is vertical. Choose how each clip fills the vertical frame in the panel on the right.', 7000);
+};
 $('#zoom').oninput = e => setZoom(sliderToZoom(+e.target.value));
 
 let dragDepth = 0;
@@ -2166,7 +2393,7 @@ function freeOverlayTrack(start, len) {
 function placeBrand(it, m) {
   const role = it.role;
   if (role === 'intro' || role === 'outro') {
-    const c = { id: uid(), mediaId: m.id, in: 0, out: m.type === 'image' ? 3 : m.duration, volume: 1, fadeIn: 0, fadeOut: 0, fit: 'cover' };
+    const c = { id: uid(), mediaId: m.id, in: 0, out: m.type === 'image' ? 3 : m.duration, volume: 1, fadeIn: 0, fadeOut: 0, fit: 'cover', vfit: 'cover' };
     if (role === 'intro') S.clips.unshift(c); else S.clips.push(c);
     S.sel = { kind: 'clip', id: c.id }; return;
   }
@@ -2611,12 +2838,16 @@ async function makeThumbs(m) {
 }
 const clipName = (i, c) => `clip-${i + 1}-` + (c.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'short');
 async function loadClipIntoEditor(m, c) {
-  const vert = $('#ac-vert').checked, face = vert && $('#ac-face').checked;
-  if (face) await ensureFaces(m, c.s, c.e);
+  const fmt = $('#ac-fmt').value, vert = fmt !== '16:9'; let vfit = $('#ac-vfit').value;
+  if (vert && vfit === 'face') await ensureFaces(m, c.s, c.e);
+  if (vert && isLayout(vfit) && !m.cam) {
+    const r = await openCamBox(m, c.s, vfit); if (!r) throw new Error('Cancelled');
+    vfit = r; $('#ac-vfit').value = r; localStorage.setItem('22clips-ac-vfit', r);
+  }
   pushHist();
-  S.clips = [{ id: uid(), mediaId: m.id, in: c.s, out: c.e, volume: 1, fadeIn: 0, fadeOut: 0, fit: vert ? (face ? 'face' : 'cover') : 'contain' }];
+  S.clips = [{ id: uid(), mediaId: m.id, in: c.s, out: c.e, volume: 1, fadeIn: 0, fadeOut: 0, fit: 'contain', vfit }];
   S.texts = []; S.audios = []; S.overlays = []; S.sel = null; S.time = 0;
-  setAspect(vert ? '9:16' : '16:9');
+  setAspect(fmt);
   S.cap.on = $('#ac-cap').checked && !!m.transcript;
   if ($('#ac-brand').checked) await applyBrandKit();
   renderAll();
@@ -2633,7 +2864,7 @@ function acLengths() {
   return [a, b];
 }
 // Remember the user's choices
-for (const id of ['ac-mode', 'ac-len', 'ac-min', 'ac-max', 'ac-n', 'ac-face', 'ac-brand']) {
+for (const id of ['ac-mode', 'ac-len', 'ac-min', 'ac-max', 'ac-n', 'ac-fmt', 'ac-vfit', 'ac-brand']) {
   const el = $('#' + id), v = localStorage.getItem('22clips-' + id);
   if (v != null) { if (el.type === 'checkbox') el.checked = v === '1'; else el.value = v; }
   el.addEventListener('change', () => localStorage.setItem('22clips-' + id, el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value));
@@ -2646,11 +2877,20 @@ $('#ac-len').addEventListener('change', e => {
   localStorage.setItem('22clips-ac-min', $('#ac-min').value); localStorage.setItem('22clips-ac-max', $('#ac-max').value);
 });
 for (const id of ['ac-min', 'ac-max']) $('#' + id).addEventListener('input', () => { $('#ac-len').value = 'custom'; localStorage.setItem('22clips-ac-len', 'custom'); });
+// Older versions had two checkboxes; carry the choice over once.
+if (localStorage.getItem('22clips-ac-fmt') == null && localStorage.getItem('22clips-ac-vert') === '0') $('#ac-fmt').value = '16:9';
+if (localStorage.getItem('22clips-ac-vfit') == null) $('#ac-vfit').value = localStorage.getItem('22clips-ac-face') === '1' || acMode() === 'talk' ? 'face' : 'cover';
+const updVfitRow = () => { $('#ac-vfit-row').hidden = $('#ac-layout').hidden = $('#ac-fmt').value === '16:9'; };
+$('#ac-layout').onclick = async () => {
+  const m = acMedia(); if (!m) return toast('Import a video first');
+  const c = AC_.clips[AC_.cur] || AC_.clips[0], r = await openCamBox(m, c ? c.s : 0, $('#ac-vfit').value);
+  if (r) { $('#ac-vfit').value = r; localStorage.setItem('22clips-ac-vfit', r); }
+};
+$('#ac-fmt').addEventListener('change', updVfitRow); updVfitRow();
 $('#ac-mode').addEventListener('change', () => {
-  if (acMode() !== 'talk' && localStorage.getItem('22clips-ac-face') == null) $('#ac-face').checked = false;
+  if (localStorage.getItem('22clips-ac-vfit') == null) $('#ac-vfit').value = acMode() === 'talk' ? 'face' : 'cover';
   renderACAll();
 });
-if (acMode() !== 'talk' && localStorage.getItem('22clips-ac-face') == null) $('#ac-face').checked = false;
 $('#ac-close').onclick = () => { acV.pause(); $('#ac').hidden = true; };
 $('#ac-import').onclick = () => $('#file').click();
 $('#ac-src').onchange = () => { AC_.clips = []; AC_.selA = AC_.selB = null; AC_.cur = -1; renderACAll(); };
@@ -2739,7 +2979,7 @@ $('#ac-all').onclick = async () => {
 /* ---------------- projects (.22clips) ---------------- */
 const PJ = { path: '', saved: '' };
 const hasWork = () => !!(S.clips.length || S.texts.length || S.audios.length || S.overlays.length);
-const editSig = () => snap() + $('#aspect').value + JSON.stringify(S.cap) + S.media.map(m => m.id + (m.transcript ? 't' : '') + (m.faces ? 'f' : '')).join();
+const editSig = () => snap() + $('#aspect').value + JSON.stringify(S.cap) + S.media.map(m => m.id + (m.transcript ? 't' : '') + (m.faces ? 'f' : '') + (m.cam ? JSON.stringify(m.cam) : '')).join();
 const isDirty = () => hasWork() && editSig() !== PJ.saved;
 const projName = () => PJ.path ? PJ.path.split(/[\\/]/).pop().replace(/\.22clips$/i, '') : '';
 function updTitle() {
@@ -2754,7 +2994,7 @@ function projectData() {
   return JSON.stringify({
     app: '22-clips', v: 1, saved: new Date().toISOString(), aspect: $('#aspect').value,
     media: S.media.map(m => ({ id: m.id, name: m.name, type: m.type, path: pathOfMedia(m), brandId: m.brandId || null, duration: m.duration,
-      words: m.transcript ? m.transcript.words : null, faces: m.faces || null, faceRanges: m.faceRanges || null })),
+      words: m.transcript ? m.transcript.words : null, faces: m.faces || null, faceRanges: m.faceRanges || null, cam: m.cam || null })),
     clips: S.clips, texts: S.texts, audios: S.audios, overlays: S.overlays, tracks: S.tracks, cap: S.cap,
     ac: acClips.length && $('#ac-src').value ? { src: $('#ac-src').value, clips: acClips } : null
   });
@@ -2816,10 +3056,11 @@ async function loadProject(res, recovered = false) {
       idMap[pm.id] = m.id;
       if (pm.words) { m.transcript = { words: pm.words }; m._g = {}; m._sents = null; }
       if (pm.faces) { m.faces = pm.faces; m.faceRanges = pm.faceRanges || []; }
+      if (pm.cam) m.cam = pm.cam;
     }
   } finally { busyEnd(); }
   const relink = list => (list || []).filter(o => idMap[o.mediaId]).map(o => ({ ...o, mediaId: idMap[o.mediaId] }));
-  S.clips = relink(P.clips); S.audios = relink(P.audios); S.overlays = relink(P.overlays); S.texts = P.texts || [];
+  S.clips = relink(P.clips).map(c => c.vfit ? c : { ...c, vfit: P.aspect === '9:16' ? c.fit : 'cover', fit: P.aspect === '9:16' ? 'contain' : c.fit }); S.audios = relink(P.audios); S.overlays = relink(P.overlays); S.texts = P.texts || [];
   S.tracks = { text: 1, audio: 1, overlay: 1, ...(P.tracks || {}) }; Object.assign(S.cap, P.cap || {});
   for (const o of S.overlays) ovEl(mediaById(o.mediaId));
   setAspect(P.aspect || '16:9');
