@@ -83,6 +83,11 @@ h3{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute
 .f{display:block;margin-bottom:10px}
 .f>span{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-bottom:4px}
 .row{display:flex;gap:8px}.row>*{flex:1}
+.capstyles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:4px 0 10px}
+.capstyles button{padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;border:2px solid transparent}
+.capstyles button.on{border-color:var(--accent,#7c5cff)}
+.capstyles canvas{width:100%;border-radius:4px;display:block;pointer-events:none}
+.capstyles span{pointer-events:none}
 .chk{display:flex;align-items:center;gap:6px;margin-bottom:8px;cursor:pointer}
 .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .nm{font-weight:600;margin-bottom:10px;word-break:break-all}
@@ -470,7 +475,7 @@ const S = {
   tracks: { text: 1, audio: 1, overlay: 1 }, // how many rows of each kind
   sel: null,   // {kind:'clip'|'text'|'audio', id}
   time: 0, playing: false, pps: 60, exporting: false,
-  cap: { on: false, words: 3, size: 96, color: '#ffffff', hi: '#ffd400', pos: 0.72, upper: true, lang: 'en' }
+  cap: { on: false, style: 'pop', font: '"Arial Black", "Arial Bold", Impact, sans-serif', anim: false, emoji: false, words: 3, size: 96, color: '#ffffff', hi: '#ffd400', pos: 0.72, upper: true, lang: 'en' }
 };
 const mediaById = id => S.media.find(m => m.id === id);
 const listOf = kind => kind === 'clip' ? S.clips : kind === 'text' ? S.texts : kind === 'overlay' ? S.overlays : S.audios;
@@ -1067,10 +1072,14 @@ function renderInspector() {
     const capHtml = `<h3>Captions</h3>
       <label class="chk"><input type="checkbox" data-cap="on"${C.on ? ' checked' : ''}> Show word-by-word captions</label>
       ${need ? `<p class="muted">${need} video${need > 1 ? 's' : ''} on the timeline still need${need > 1 ? '' : 's'} a transcript.</p><button data-cact="gen" class="primary" style="margin-bottom:10px">💬 Generate captions</button>` : ''}
+      <div class="capstyles">${Object.entries(CAP_STYLES).map(([k, v]) => `<button data-capstyle="${k}" class="${C.style === k ? 'on' : ''}" title="${v.name}"><canvas width="160" height="90" data-captile="${k}"></canvas><span>${v.name}</span></button>`).join('')}</div>
+      <div class="row">${field('Font', `<select data-cap="font">${CAP_FONTS.map(([v, l]) => `<option value='${v}'${v === C.font ? ' selected' : ''}>${l}</option>`).join('')}</select>`)}</div>
+      <label class="chk"><input type="checkbox" data-cap="anim"${C.anim ? ' checked' : ''}> Pop-in animation</label>
+      <label class="chk"><input type="checkbox" data-cap="emoji"${C.emoji ? ' checked' : ''}> Emoji (🔥 ⚾ 💰 🤯 …) for matching words</label>
       <div class="row">${field('Words at a time', `<select data-cap="words">${[1, 2, 3, 4, 5, 6].map(n => `<option${n === C.words ? ' selected' : ''}>${n}</option>`).join('')}</select>`)}
         ${field('Position', `<select data-cap="pos">${[[0.2, 'Top'], [0.5, 'Middle'], [0.72, 'Lower'], [0.86, 'Bottom']].map(([v, l]) => `<option value="${v}"${v === C.pos ? ' selected' : ''}>${l}</option>`).join('')}</select>`)}</div>
       ${field('Size', `<input type="range" data-cap="size" min="40" max="180" value="${C.size}">`)}
-      <div class="row">${field('Text', `<input type="color" data-cap="color" value="${C.color}">`)}${field('Highlight', `<input type="color" data-cap="hi" value="${C.hi}">`)}</div>
+      <div class="row">${field('Text', `<input type="color" data-cap="color" value="${C.color}">`)}${field(C.style === 'box' ? 'Box' : C.style === 'neon' ? 'Glow' : 'Highlight', `<input type="color" data-cap="hi" value="${C.hi}">`)}</div>
       <label class="chk"><input type="checkbox" data-cap="upper"${C.upper ? ' checked' : ''}> ALL CAPS</label>
       ${field('Spoken language', `<select data-cap="lang"><option value="en"${C.lang === 'en' ? ' selected' : ''}>English</option><option value=""${C.lang ? '' : ' selected'}>Other (auto-detect)</option></select>`)}
       <button data-cact="srt">⬇ Download subtitles (.srt)</button>
@@ -1089,6 +1098,7 @@ function renderInspector() {
         <div><span>Zoom timeline</span><kbd>Ctrl + scroll</kbd> <kbd>=</kbd> <kbd>−</kbd></div>
       </div>
       <p class="muted" style="margin-top:14px">Drag clips on the video track to reorder them. Drag a clip's edges to trim it.</p>`;
+    paintCapTiles();
     return;
   }
   if (s.kind === 'clip') {
@@ -1171,6 +1181,27 @@ $('#inspector').addEventListener('input', e => {
   const t = e.target;
   S.cap[k] = t.type === 'checkbox' ? t.checked : (k === 'words' || k === 'size' || k === 'pos') ? parseFloat(t.value) : t.value;
   if (k === 'on' && S.cap.on && timelineVideosNeedingTranscript().length) generateCaptions();
+  saveCapStyle(); if (k !== 'on' && k !== 'lang') paintCapTiles();
+});
+// Remembers the caption look (not on/off) for the next edit.
+function saveCapStyle() { const { on, ...rest } = S.cap; try { localStorage.setItem('22clips-cap', JSON.stringify(rest)); } catch (e) {} }
+try { const sv = JSON.parse(localStorage.getItem('22clips-cap') || 'null'); if (sv) Object.assign(S.cap, sv, { on: S.cap.on }); } catch (e) {}
+// Draws a small preview of every caption style with the current font and colors.
+function paintCapTiles() {
+  document.querySelectorAll('#inspector canvas[data-captile]').forEach(c => {
+    const k = c.dataset.captile, g = c.getContext('2d'), sty = CAP_STYLES[k].set, cur = k === S.cap.style;
+    const C = { ...S.cap, ...sty, style: k, font: cur ? S.cap.font : sty.font, color: cur ? S.cap.color : sty.color, hi: cur ? S.cap.hi : sty.hi, emoji: false, pos: 0.5, size: sty.words === 1 ? 300 : sty.words > 4 ? 170 : 230 };
+    const grd = g.createLinearGradient(0, 0, 160, 90); grd.addColorStop(0, '#2b3a55'); grd.addColorStop(1, '#43314f');
+    g.fillStyle = grd; g.fillRect(0, 0, 160, 90);
+    const words = sty.words === 1 ? ['WOW'] : sty.words > 4 ? ['what', 'a', 'swing'] : ['THAT', 'WAS', 'CRAZY'];
+    withCanvas(c, g, () => drawCapWords(words, words.length > 1 ? 1 : 0, 1, C));
+  });
+}
+$('#inspector').addEventListener('click', e => {
+  const b = e.target.closest('[data-capstyle]'); if (!b) return;
+  const k = b.dataset.capstyle; Object.assign(S.cap, CAP_STYLES[k].set, { style: k });
+  if (!S.cap.on) { S.cap.on = true; if (timelineVideosNeedingTranscript().length) generateCaptions(); }
+  saveCapStyle(); renderInspector(); draw();
 });
 $('#inspector').addEventListener('click', e => {
   const a = e.target.dataset.cact;
@@ -2400,36 +2431,86 @@ function capState(c, t) {
   const ws = G[gi].ix.map(i => W[i]).filter(w => w.s >= c.in - 0.1 && w.e <= c.out + 0.1);
   if (!ws.length) return null;
   let act = 0; ws.forEach((w, i) => { if (w.s <= local + 0.02) act = i; });
-  return { ws, act, key: c.id + ':' + gi + ':' + act };
+  const prog = Math.max(0, local - ws[act].s), phase = S.cap.anim ? (prog < 0.2 ? Math.floor(prog * 30) : 'd') : '';
+  return { ws, act, prog, key: c.id + ':' + gi + ':' + act + ':' + phase };
 }
-function drawCaptions(c, t) {
-  const st = capState(c, t); if (!st) return;
-  const { ws, act } = st;
-  const Wd = cv.width, Hd = cv.height, size = S.cap.size * Math.min(Wd, Hd) / 1080;
+// Caption styles: each sets a few options (font, colors, words at a time…) that can still be changed afterwards.
+const AB = '"Arial Black", "Arial Bold", Impact, sans-serif';
+const CAP_STYLES = {
+  pop: { name: 'Bold pop', set: { font: AB, color: '#ffffff', hi: '#ffd400', upper: true, words: 3, size: 96, anim: false } },
+  box: { name: 'Highlight box', set: { font: AB, color: '#ffffff', hi: '#22c55e', upper: true, words: 3, size: 92, anim: false } },
+  one: { name: 'One word', set: { font: AB, color: '#ffffff', hi: '#ffd400', upper: true, words: 1, size: 140, anim: true } },
+  karaoke: { name: 'Karaoke', set: { font: AB, color: '#ffffff', hi: '#38bdf8', upper: true, words: 4, size: 88, anim: false } },
+  clean: { name: 'Clean subtitle', set: { font: '"Segoe UI", system-ui, sans-serif', color: '#ffffff', hi: '#ffffff', upper: false, words: 6, size: 62, anim: false } },
+  neon: { name: 'Neon', set: { font: 'Impact, "Arial Black", sans-serif', color: '#ffffff', hi: '#ff3df2', upper: true, words: 3, size: 104, anim: true } },
+};
+const CAP_FONTS = [[AB, 'Arial Black'], ['Impact, "Arial Black", sans-serif', 'Impact'], ['"Segoe UI", system-ui, sans-serif', 'Segoe UI'],
+  ['Verdana, sans-serif', 'Verdana'], ['"Comic Sans MS", "Chalkboard SE", cursive', 'Comic Sans'], ['Georgia, serif', 'Georgia']];
+// Words that get an emoji above the caption (when Emoji is on).
+const EMOJI = [[/^(home ?runs?|homers?|dingers?|bombs?|gone|moonshot|grand ?slam)$/, '⚾'], [/^(fire|lit|hot|heat|flames?)$/, '🔥'], [/^(money|cash|paid|rich|dollars?|bucks)$/, '💰'],
+  [/^(crazy|insane|wild|unbelievable|nuts|mind)$/, '🤯'], [/^(win|won|wins|winner|champions?|victory|trophy|clutch)$/, '🏆'], [/^(love|loved|heart)$/, '❤️'],
+  [/^(laugh|funny|lol|haha|hilarious|joke)$/, '😂'], [/^(scared|scary|afraid|terrified)$/, '😱'], [/^(sad|cry|crying|tears)$/, '😢'], [/^(goals?|soccer)$/, '⚽'],
+  [/^(fast|speed|quick|quickly)$/, '⚡'], [/^(games?|gaming|gamer|controller)$/, '🎮'], [/^(music|song|beat)$/, '🎵'], [/^(wow|amazing|incredible|unreal)$/, '😮'],
+  [/^(100|perfect|facts)$/, '💯'], [/^(dead|died|killed|rip)$/, '💀'], [/^(party|celebrate|celebration|congrats)$/, '🎉'], [/^(cold|ice|frozen)$/, '🥶'],
+  [/^(think|idea|smart|genius|brain)$/, '🧠'], [/^(eyes|look|watch|see)$/, '👀'], [/^(strong|power|powerful|muscle)$/, '💪'], [/^(boom|explode|exploded|blew)$/, '💥']];
+function emojiFor(words) {
+  const ws = words.map(w => w.toLowerCase().replace(/[^a-z0-9 ]/g, ''));
+  for (let i = 0; i < ws.length; i++) for (const [re, e] of EMOJI) if (re.test(ws[i]) || (i + 1 < ws.length && re.test(ws[i] + ' ' + ws[i + 1]))) return e;
+  return '';
+}
+const easeBack = p => { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+// Draws one caption group on cv/ctx: words (strings), the active word, seconds since it started, and the caption options.
+function drawCapWords(words, act, prog, C) {
+  const Wd = cv.width, Hd = cv.height, size = C.size * Math.min(Wd, Hd) / 1080, st = C.style || 'pop';
+  const weight = st === 'clean' ? 700 : 900, pop = C.anim ? easeBack(clamp(prog / 0.16, 0, 1)) : 1;
   ctx.save();
-  ctx.font = `900 ${size}px "Arial Black", Impact, system-ui, sans-serif`;
+  ctx.font = `${weight} ${size}px ${C.font || AB}`;
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
-  const toks = ws.map((w, i) => {
-    let txt = w.w.replace(/[.,;:]+$/, ''); if (S.cap.upper) txt = txt.toUpperCase();
-    return { txt, wd: ctx.measureText(txt).width, active: i === act };
+  const toks = words.map((w, i) => {
+    let txt = w.replace(/[.,;:]+$/, ''); if (C.upper) txt = txt.toUpperCase();
+    return { txt, wd: ctx.measureText(txt).width, i };
   });
-  const space = ctx.measureText(' ').width, maxW = Wd * 0.86, lines = [[]]; let lw = 0;
+  const space = ctx.measureText(' ').width * (st === 'box' ? 1.25 : 1), maxW = Wd * 0.86, lines = [[]]; let lw = 0;
   for (const tk of toks) {
     const ln = lines[lines.length - 1], add = (ln.length ? space : 0) + tk.wd;
     if (lw + add > maxW && ln.length) { lines.push([tk]); lw = tk.wd; } else { ln.push(tk); lw += add; }
   }
-  const lh = size * 1.2, y0 = S.cap.pos * Hd - (lines.length - 1) * lh / 2;
+  const lh = size * (st === 'clean' ? 1.3 : 1.2), y0 = C.pos * Hd - (lines.length - 1) * lh / 2;
+  const emo = C.emoji ? emojiFor(words) : '';
+  if (emo) {   // above the words, popping in with the group
+    const es = size * 1.25 * (C.anim ? easeBack(clamp(prog / 0.2, 0, 1)) : 1);
+    ctx.save(); ctx.font = `${es}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`; ctx.textAlign = 'center';
+    ctx.fillText(emo, Wd / 2, y0 - lh * 0.55 - size * 0.7); ctx.restore();
+  }
   lines.forEach((ln, li) => {
     const tw = ln.reduce((a, tk) => a + tk.wd, 0) + space * (ln.length - 1);
     let x = (Wd - tw) / 2; const y = y0 + li * lh;
+    if (st === 'clean') {   // soft dark band behind the line
+      const px = size * 0.4; ctx.fillStyle = 'rgba(0,0,0,.58)'; ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(x - px, y - lh / 2, tw + px * 2, lh, size * 0.2) : ctx.rect(x - px, y - lh / 2, tw + px * 2, lh); ctx.fill();
+    }
     for (const tk of ln) {
-      ctx.save(); ctx.translate(x + tk.wd / 2, y); if (tk.active) ctx.scale(1.12, 1.12);
-      ctx.lineWidth = size * 0.18; ctx.strokeStyle = '#000'; ctx.strokeText(tk.txt, -tk.wd / 2, 0);
-      ctx.fillStyle = tk.active ? S.cap.hi : S.cap.color; ctx.fillText(tk.txt, -tk.wd / 2, 0);
+      const on = tk.i === act, said = tk.i <= act;
+      let k = 1;
+      if (on && (st === 'pop' || st === 'one' || st === 'neon')) k = (st === 'pop' ? 1.12 : 1) * pop;
+      ctx.save(); ctx.translate(x + tk.wd / 2, y); ctx.scale(k, k);
+      if (st === 'box' && on) {
+        const px = size * 0.16; ctx.fillStyle = C.hi; ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(-tk.wd / 2 - px, -size * 0.62, tk.wd + px * 2, size * 1.24, size * 0.18) : ctx.rect(-tk.wd / 2 - px, -size * 0.62, tk.wd + px * 2, size * 1.24); ctx.fill();
+      }
+      const fill = st === 'karaoke' ? (said ? C.hi : C.color) : st === 'box' || st === 'clean' ? C.color : on ? C.hi : C.color;
+      if (st === 'neon') { ctx.shadowColor = on ? C.hi : 'rgba(255,255,255,.7)'; ctx.shadowBlur = size * (on ? 0.5 : 0.25); }
+      else if (st !== 'clean') { ctx.lineWidth = size * (st === 'box' ? 0.12 : 0.18); ctx.strokeStyle = '#000'; ctx.strokeText(tk.txt, -tk.wd / 2, 0); }
+      ctx.fillStyle = fill; ctx.fillText(tk.txt, -tk.wd / 2, 0);
+      if (st === 'neon') { ctx.shadowBlur = 0; ctx.fillText(tk.txt, -tk.wd / 2, 0); }
       ctx.restore(); x += tk.wd + space;
     }
   });
   ctx.restore();
+}
+function drawCaptions(c, t) {
+  const st = capState(c, t); if (!st) return;
+  drawCapWords(st.ws.map(w => w.w), st.act, st.prog, S.cap);
 }
 function timelineVideosNeedingTranscript() {
   return [...new Set(S.clips.map(c => c.mediaId))].map(mediaById).filter(m => m && m.type === 'video' && !m.transcript);
