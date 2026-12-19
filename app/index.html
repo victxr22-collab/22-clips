@@ -660,13 +660,13 @@ header label.muted{font-weight:700;font-size:13px}
       <div class="spacer"></div><button id="t-close">✕ Close</button></div>
     <div class="t-body">
       <div class="t-steps">
-        <p><b>1.</b> Choose 2–10 clips of this moment (clips you already made are perfect).</p>
-        <button id="t-pick" class="primary">Choose clips</button>
+        <p><b>1.</b> Choose a clip of this moment (one you already made is perfect). One is enough; add more only if the graphic shows up in different places or sizes.</p>
+        <button id="t-pick" class="primary">Choose a clip</button>
         <input type="file" id="t-file" multiple accept="video/*,.mp4,.mov,.mkv,.webm,.ts,.mts" hidden>
         <p id="t-n" class="muted"></p>
         <p><b>2.</b> In the strip below, click a frame where the game's graphic for it is on screen (like <i>HOME RUN!</i>, <i>GOAL!</i> or <i>VICTORY ROYALE</i>).</p>
         <p><b>3.</b> Drag a box around the graphic's words. Keep it tight and leave out things that change, like the distance.</p>
-        <p><b>4.</b> Click <b>Check my clips</b>. If a clip shows the graphic somewhere else, open that clip and box it there too.</p>
+        <p><b>4.</b> Click <b>Check my clips</b>, then <b>Save</b>. (With more than one clip: if one shows the graphic somewhere else, open it and box it there too.)</p>
         <div class="t-actions"><button id="t-check" class="magic">✓ Check my clips</button><button id="t-save" class="primary" disabled>Save</button></div>
         <div id="t-res"></div>
       </div>
@@ -3801,7 +3801,7 @@ async function teachCheck() {
   TEACH.ex.forEach((ex, i) => { ex.found = found[i].score >= prof.thr; if (ex.found) ok++; });
   prof.found = `${ok}/${TEACH.ex.length}`; prof.v = Date.now();
   TEACH.profile = prof;
-  $('#t-res').innerHTML = `<p class="${ok === TEACH.ex.length ? 'ok' : 'bad'}"><b>Found it in ${ok} of ${TEACH.ex.length} clips.</b></p>` +
+  $('#t-res').innerHTML = `<p class="${ok === TEACH.ex.length ? 'ok' : 'bad'}"><b>${TEACH.ex.length === 1 ? (ok ? 'Found it in your clip.' : 'Not found in your clip yet.') : `Found it in ${ok} of ${TEACH.ex.length} clips.`}</b></p>` +
     (ok < TEACH.ex.length ? `<p class="muted">Open the clips marked ✕, find the frame with the graphic and box it there too, then check again.</p>` : `<p class="muted">Looks good. Click <b>Save</b>.</p>`) +
     `<p class="muted" style="font-size:12.5px">Learned ${templates.length} version${templates.length > 1 ? 's' : ''} of the graphic · sensitivity ${prof.thr}</p>`;
   $('#t-save').disabled = ok === 0;
@@ -3834,7 +3834,7 @@ function renderHRBox() {
   el.hidden = acMode() === 'talk'; if (el.hidden) return;
   const st = hrStore(), g = st.games.find(x => x.id === st.sel), taught = st.games.filter(x => x.prof), base = acMode() === 'baseball';
   if (!st.games.length) {
-    el.innerHTML = `<b>🎯 Best results:</b> teach it the graphic your game shows for a big moment (${base ? '<i>HOME RUN!</i>' : '<i>GOAL!</i>, <i>VICTORY</i>, <i>HOME RUN!</i>'}…) using a few of your clips. Works for any game.<br><button data-hr="add" class="primary">＋ Add a game</button>`;
+    el.innerHTML = `<b>🎯 Best results:</b> teach it the graphic your game shows for a big moment (${base ? '<i>HOME RUN!</i>' : '<i>GOAL!</i>, <i>VICTORY</i>, <i>HOME RUN!</i>'}…) using one of your clips. Works for any game.<br><button data-hr="add" class="primary">＋ Add a game</button>`;
     return;
   }
   const opts = `<option value=""${!st.sel ? ' selected' : ''}>None (don't look for a graphic)</option>` +
@@ -3844,7 +3844,7 @@ function renderHRBox() {
   const status = !st.sel ? `<span class="muted">Not looking for a game graphic.</span>`
     : st.sel === 'all' ? `<span class="muted">Looks for every graphic you've taught.</span>`
     : g && g.prof ? `<b style="color:#7be0a0">✓ Taught</b> <span class="muted">(found in ${g.prof.found} of your clips)</span>`
-    : `<span class="muted">Not taught yet. Click <b>Teach</b> and use a few clips of ${esc(plural(mom.toLowerCase()))} from this game.</span>`;
+    : `<span class="muted">Not taught yet. Click <b>Teach</b> and box the graphic in one clip of a ${esc(mom.toLowerCase())} from this game.</span>`;
   const onlyLabel = st.sel === 'all' ? 'Only the moments I taught' : 'Only ' + esc(plural(mom.toLowerCase()));
   el.innerHTML = `<label class="f" style="margin:0"><span>Game</span><select id="hr-game">${opts}</select></label>
     <div id="hr-rename" hidden style="margin-top:6px">
@@ -4153,7 +4153,7 @@ $('#ac-find').onclick = async () => {
   AC_.clips = findClips(m, mode, Math.min(a, m.duration), Math.min(b, m.duration), onlyHR ? 1e6 : n, prof, onlyHR);
   if (onlyHR) AC_.clips.sort((x, y) => x.s - y.s);   // every home run, in the order they happened
   if (prof && m._hr) { const k = AC_.clips.filter(c => c.tag === 'hr').length, what = prof.length === 1 ? prof[0].moment.toLowerCase() : 'taught moment';
-    toast(k ? `Found ${k} ${k > 1 ? plural(what) : what}` + (onlyHR ? '' : ', then the next best moments') : `No ${what} graphic found in this video.` + (onlyHR ? ` Untick "Only ${plural(what)}" to get the best other moments, or teach it again with more clips.` : ''), 8000); }
+    toast(k ? `Found ${k} ${k > 1 ? plural(what) : what}` + (onlyHR ? '' : ', then the next best moments') : `No ${what} graphic found in this video.` + (onlyHR ? ` Untick "Only ${plural(what)}" to get the best other moments, or teach it again and box a tighter part of the graphic.` : ''), 8000); }
   AC_.cur = -1;
   if (!AC_.clips.length && !onlyHR) toast('No clips found. Is the video shorter than the clip length?');
   else if (AC_.clips.length < n && !onlyHR) toast(`Found ${AC_.clips.length}: that's all that fits without overlapping. Try shorter clips for more.`);
