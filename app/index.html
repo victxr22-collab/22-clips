@@ -409,6 +409,40 @@ header label.muted{font-weight:700;font-size:13px}
 .wl-card.ac{background:linear-gradient(var(--panel),var(--panel)) padding-box,var(--grad) border-box;border:1px solid transparent}
 .wl-card.ac:hover{background:linear-gradient(var(--panel2),var(--panel2)) padding-box,var(--grad) border-box}
 .wl-recent{margin-top:26px}
+#btn-home{margin-right:2px}
+#brand{cursor:pointer}
+.wl-tpls{margin-top:26px}
+.wl-th{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}
+.wl-th h3{margin:0}
+.wl-th .muted{font-size:13.5px;font-weight:600}
+.tpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.tpl-card{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:8px 8px 10px;border-radius:14px;background:var(--panel);border:1px solid var(--line2);cursor:pointer;text-align:left;white-space:normal;font:inherit;color:var(--text)}
+.tpl-card:hover,.tpl-card:focus-visible{background:var(--panel2);border-color:var(--accent);outline:none}
+.tpl-card .tpl-th{aspect-ratio:16/9;border-radius:9px;background:#000 center/cover no-repeat;display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+.tpl-card .tpl-th svg.i{width:30px;height:30px;color:var(--mute)}
+.tpl-card b{font-size:15px;font-weight:800;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tpl-card small{color:var(--mute);font-size:12.5px;font-weight:600;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tpl-card .tpl-act{position:absolute;top:14px;right:14px;display:none;gap:4px}
+.tpl-card:hover .tpl-act{display:flex}
+.tpl-act button{width:30px;height:28px;padding:0;background:rgba(5,5,8,.8);border-color:rgba(255,255,255,.2)}
+.tpl-new{border:2px dashed #3b3e4d;background:#0a0b0f}
+.tpl-new .tpl-th{background:transparent}
+#tplbar{display:flex;align-items:center;gap:10px;padding:9px 12px;margin:10px 14px 0;border-radius:12px;font-weight:700;font-size:14.5px;background:linear-gradient(var(--panel2),var(--panel2)) padding-box,var(--grad) border-box;border:1px solid transparent}
+#tplbar[hidden]{display:none}
+#tplbar #tplbar-t{flex:1}
+#tplbar #tplbar-x{background:transparent;border-color:transparent;padding:4px 8px}
+#tplsave{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:96;display:flex;align-items:center;justify-content:center}
+#tplsave[hidden]{display:none}
+#tplsave .win{background:var(--panel);border:1px solid var(--line2);border-radius:16px;padding:18px;width:min(560px,94vw);max-height:90vh;overflow:auto;box-shadow:0 20px 80px rgba(0,0,0,.7)}
+.ts-row{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:10px;margin:8px 0}
+.ts-row label{font-weight:700}
+.ts-sub{font-weight:700;margin:14px 0 6px}
+.ts-sub .muted{font-weight:600}
+#ts-parts label{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:5px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);font-weight:700;cursor:pointer}
+#ts-parts label small{margin-left:auto;color:var(--mute);font-weight:600}
+#ts-parts label.off{opacity:.55;text-decoration:line-through}
+.mi button[data-rm]{left:9px;right:auto}
+.mi button[data-rm]:hover{background:#d4384f;border-color:#d4384f}
 .wl-recent h3{margin-bottom:8px}
 .wl-r{display:flex;width:100%;justify-content:flex-start;gap:12px;padding:10px 14px;margin-bottom:6px;background:var(--panel);border-color:var(--line);font-size:14.5px;text-align:left}
 .wl-r .nm2{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis}
@@ -419,10 +453,11 @@ header label.muted{font-weight:700;font-size:13px}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol><symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 15h4M14 15h3M7 11h2M12 11h5"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M21 5h-4M5 17v4M7 19H3"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol><symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol><symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></symbol><symbol id="i-text" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20" fill="currentColor"/><line x1="5" y1="19" x2="5" y2="5"/></symbol><symbol id="i-fwd" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor"/><line x1="19" y1="5" x2="19" y2="19"/></symbol><symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2.5"/><line x1="7" y1="3" x2="7" y2="21"/><line x1="17" y1="3" x2="17" y2="21"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7.5" x2="7" y2="7.5"/><line x1="2" y1="16.5" x2="7" y2="16.5"/><line x1="17" y1="16.5" x2="22" y2="16.5"/><line x1="17" y1="7.5" x2="22" y2="7.5"/></symbol><symbol id="i-brand" viewBox="0 0 24 24"><path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.4l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/><path d="M5 21h14"/></symbol><symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M6 14l1.45-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.55 6a2 2 0 0 1-1.94 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol><symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol><symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 15h4M14 15h3M7 11h2M12 11h5"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M21 5h-4M5 17v4M7 19H3"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol><symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol><symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></symbol><symbol id="i-text" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20" fill="currentColor"/><line x1="5" y1="19" x2="5" y2="5"/></symbol><symbol id="i-fwd" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor"/><line x1="19" y1="5" x2="19" y2="19"/></symbol><symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2.5"/><line x1="7" y1="3" x2="7" y2="21"/><line x1="17" y1="3" x2="17" y2="21"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7.5" x2="7" y2="7.5"/><line x1="2" y1="16.5" x2="7" y2="16.5"/><line x1="17" y1="16.5" x2="22" y2="16.5"/><line x1="17" y1="7.5" x2="22" y2="7.5"/></symbol><symbol id="i-brand" viewBox="0 0 24 24"><path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.4l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/><path d="M5 21h14"/></symbol><symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M6 14l1.45-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.55 6a2 2 0 0 1-1.94 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol><symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9v10a2 2 0 0 0 2 2h3v-6h4v6h3a2 2 0 0 0 2-2V9"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></symbol></svg>
 <div id="app">
   <header>
-    <div class="brand"><img src="icon.png" alt=""><b>22<span>-clips</span></b></div>
+    <div class="brand" id="brand" title="Home"><img src="icon.png" alt=""><b>22<span>-clips</span></b></div>
+    <button id="btn-home" title="Home: your series templates and recent projects (Ctrl+H)"><svg class="i"><use href="#i-home"/></svg>Home</button>
     <button id="btn-import" title="Import videos, photos and music (Ctrl+I)"><svg class="i"><use href="#i-upload"/></svg>Import</button>
     <button id="btn-cc" title="Auto captions for this edit"><svg class="i"><use href="#i-cc"/></svg>Captions</button>
     <button id="btn-style" title="Save your whole Shorts look and put it on any video in one click"><svg class="i"><use href="#i-star"/></svg>My styles</button>
@@ -460,6 +495,7 @@ header label.muted{font-weight:700;font-size:13px}
       <input type="file" id="bk-file" multiple accept="image/*,video/*,audio/*,.png,.webp,.gif,.mp4,.mov,.webm,.mp3,.wav,.m4a" hidden>
     </aside>
     <section id="viewer">
+      <div id="tplbar" hidden><svg class="i"><use href="#i-layers"/></svg><span id="tplbar-t"></span><button id="tplbar-add" class="primary"><svg class="i"><use href="#i-upload"/></svg>Add footage</button><button id="tplbar-x" title="Hide">✕</button></div>
       <div id="stage"><canvas id="preview" width="1920" height="1080"></canvas><canvas id="preview2" width="1080" height="1920" hidden></canvas></div>
       <div id="transport">
         <button id="btn-start" title="Go to start (Home)"><svg class="i"><use href="#i-back"/></svg></button>
@@ -479,6 +515,7 @@ header label.muted{font-weight:700;font-size:13px}
         <button class="wl-card ac" id="wl-ac"><span class="big"><svg class="i"><use href="#i-spark"/></svg></span><b>Auto Clips</b><span>Give it a long video or Twitch VOD and it finds the best moments as Shorts.</span></button>
         <button class="wl-card" id="wl-open"><span class="big"><svg class="i"><use href="#i-folder"/></svg></span><b>Open project</b><span>Pick up a saved edit (.22clips) where you left it.</span><kbd>Ctrl+O</kbd></button>
       </div>
+      <div class="wl-tpls" id="wl-tpls"></div>
       <div class="wl-recent" id="wl-recent"></div>
       <div class="wl-foot"><span>Tip: Space plays, S splits, Delete removes. Hover any button to see its shortcut.</span><button id="wl-skip">Go to an empty editor →</button></div>
     </div>
@@ -522,6 +559,18 @@ header label.muted{font-weight:700;font-size:13px}
 <div id="dropmask"></div>
 <div id="toast"></div>
 <div id="sxmenu" hidden></div>
+<div id="tplsave" hidden>
+  <div class="win">
+    <b style="font-size:17px">Save as series template</b>
+    <p class="muted" style="margin:4px 0 12px">Your intro, outro, music, logo, captions look and format, ready on the Home screen. Click the template next time and just add your footage.</p>
+    <div class="ts-row"><label for="ts-into">Save as</label><select id="ts-into"></select></div>
+    <div class="ts-row"><label for="ts-name">Name</label><input id="ts-name" maxlength="40" placeholder="e.g. Griffey series"></div>
+    <div class="ts-sub">What stays in the template? <span class="muted">Untick your game footage.</span></div>
+    <div id="ts-parts"></div>
+    <div class="ts-row"><label for="ts-gap">New footage goes</label><select id="ts-gap"></select></div>
+    <div class="btns" style="margin-top:14px;justify-content:flex-end"><button id="ts-no">Cancel</button><button id="ts-ok" class="primary">Save template</button></div>
+  </div>
+</div>
 <div id="ask" hidden><form class="win"><b id="ask-t"></b><input type="text" id="ask-v" maxlength="40"><div class="btns"><button type="button" id="ask-no">Cancel</button><button type="submit" class="primary">Save</button></div></form></div>
 <div id="overlay" hidden>
   <div class="box">
@@ -891,7 +940,8 @@ async function importFiles(files, opts = {}) {
     if (type === 'video' && path && m.duration >= 8) queueProxy(m, path);
     const hadNothing = !S.clips.length && !S.audios.length;
     renderBin(); renderACSource();
-    if (!opts.noAuto && hadNothing && type !== 'audio' && $('#ac').hidden) addMedia(m); // first clip goes straight on the timeline
+    // first clip goes straight on the timeline; with a template, every video goes into its gap
+    if (!opts.noAuto && (hadNothing || (S.gap && type === 'video')) && type !== 'audio' && $('#ac').hidden) addMedia(m);
   }
   return made;
 }
@@ -942,9 +992,16 @@ function addMedia(m) {
   } else {
     if (!bothAllows(m)) { hist.pop(); return false; }
     o = { id: uid(), mediaId: m.id, in: 0, out: m.type === 'image' ? 3 : m.duration, volume: 1, fadeIn: 0, fadeOut: 0, fit: 'contain', vfit: 'cover' };
-    S.clips.push(o); S.sel = { kind: 'clip', id: o.id };
+    if (S.gap && m.type === 'video') intoGap(o); else S.clips.push(o);
+    S.sel = { kind: 'clip', id: o.id };
   }
   renderAll();
+}
+// A template's footage goes in its gap (between the intro and the outro); whatever comes after moves along.
+function intoGap(o) {
+  const end = layout(), at = Math.min(S.gap.at, S.clips.length), t0 = at < S.clips.length ? S.clips[at].start : end, d = o.out - o.in;
+  for (const x of [...S.texts, ...S.audios, ...S.overlays]) if (x.start >= t0 - 0.01) x.start += d;
+  S.clips.splice(at, 0, o); S.gap.at = at + 1; S.gap.used = true; updTplBar();
 }
 // lowest track of this kind with nothing in [start, start+len)
 function freeTrack(kind, start, len) {
@@ -1004,7 +1061,7 @@ function duplicateSelected() {
 /* ---------------- canvas / aspect ---------------- */
 // cv/ctx are swapped briefly (always synchronously) to draw the second preview and the fast-export text layers.
 let cv = $('#preview'), ctx = cv.getContext('2d');
-const cv1 = cv, ctx1 = ctx, cv2 = $('#preview2'), ctx2 = cv2.getContext('2d');
+const cv1 = cv, cv2 = $('#preview2'), ctx2 = cv2.getContext('2d');
 cv1.fk = 'l'; cv2.fk = 'v';
 function withCanvas(c, x, fn) { const a = cv, b = ctx; cv = c; ctx = x; try { return fn(); } finally { cv = a; ctx = b; } }
 // Framing of a clip in a landscape/square frame (fit) or in a vertical one (vfit).
@@ -1253,22 +1310,24 @@ function syncMedia() {
 }
 
 /* ---------------- playback ---------------- */
-let wall0 = 0, t0 = 0;
 function play() {
   if (S.playing) return;
   const T = total(); if (T <= 0) return toast('Import a video to get started');
   if (S.time >= T - 0.02) S.time = 0;
   ensureAudio(); AC.resume();
-  S.playing = true; wall0 = performance.now(); t0 = S.time; updPlayBtn();
+  S.playing = true; updPlayBtn();
 }
 function pause() { S.playing = false; updPlayBtn(); }
 function togglePlay() { S.playing ? pause() : play(); }
-function seek(t) { S.time = clamp(t, 0, total()); if (S.playing) { wall0 = performance.now(); t0 = S.time; } }
+function seek(t) { S.time = clamp(t, 0, total()); wake(); }
 function updPlayBtn() { $('#play').innerHTML = S.playing ? '<svg class="i"><use href="#i-pause"/></svg>Pause' : '<svg class="i"><use href="#i-play"/></svg>Play'; }
 
 // While playing, time follows the video itself, so a slow file makes playback wait instead of
 // running ahead and forcing jump after jump. Gaps, photos and stalls fall back to the wall clock.
-let lastTick = 0, heldFor = 0;
+let lastTick = 0, heldFor = 0, lastDraw = 0, activeUntil = 0, lastTc = '', lastPh = -1;
+function wake() { activeUntil = performance.now() + 1500; }
+for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'input', 'change', 'drop']) addEventListener(ev, wake, true);
+for (const ev of ['seeked', 'loadeddata', 'canplay', 'playing', 'load']) document.addEventListener(ev, wake, true);
 function loop() {
   const now = performance.now(), dt = Math.min(0.25, (now - (lastTick || now)) / 1000); lastTick = now;
   if (S.playing) {
@@ -1278,17 +1337,17 @@ function loop() {
       S.time = Math.abs(tv - S.time) < 0.5 ? Math.max(S.time, tv) : S.time + dt; heldFor = 0;
     } else if (el && heldFor < 1.5) heldFor += dt;     // video is catching up: wait for it
     else S.time += dt;
-    t0 = S.time; wall0 = now;
     const T = total();
     if (S.time >= T) { S.time = T; pause(); if (S.exporting) finishExport(); }
   }
-  syncMedia(); draw(); updPlayhead();
+  // Paused and nobody touching anything: redraw 4 times a second instead of 60 (saves CPU and battery).
+  if (S.playing || S.exporting || now < activeUntil || now - lastDraw > 250) { syncMedia(); draw(); updPlayhead(); lastDraw = now; }
   requestAnimationFrame(loop);
 }
 function updPlayhead() {
-  const x = S.time * S.pps;
-  $('#playhead').style.left = x + 'px';
-  $('#timecode').textContent = fmt(S.time) + ' / ' + fmt(total());
+  const x = S.time * S.pps, tc = fmt(S.time) + ' / ' + fmt(total());
+  if (x !== lastPh) { lastPh = x; $('#playhead').style.left = x + 'px'; }
+  if (tc !== lastTc) { lastTc = tc; $('#timecode').textContent = tc; }
   if (S.playing) {
     const sc = $('#scroll');
     if (x > sc.scrollLeft + sc.clientWidth - 40 || x < sc.scrollLeft) sc.scrollLeft = x - 60;
@@ -1305,7 +1364,8 @@ function renderBin() {
       <div class="th" style="${m.thumb ? `background-image:url(${m.thumb})` : ''}">${m.type === 'audio' ? '♪' : ''}</div>
       <div class="info"><b title="${esc(m.name)}">${esc(m.name)}</b><span class="muted">${m.type}${m.type !== 'image' ? ' · ' + fmt(m.duration) : ''}</span>${m.proxyPct != null ? `<span class="muted pp" data-pp="${m.id}" title="A small copy of the video used only for smooth scrubbing and playback. Exports use your original.">${m.pelReady ? '⚡ smooth preview' : m.proxyPct >= 0 ? `preparing smooth preview ${m.proxyPct}%` : ''}</span>` : ''}</div>
       ${m.type !== 'audio' ? `<button data-ov="${m.id}" title="Add as overlay (B-roll / picture-in-picture) at the playhead">⧉</button>` : ''}
-      <button data-add="${m.id}" title="${m.type === 'audio' ? 'Add to music track at playhead' : 'Add to end of video track'}">+</button>
+      <button data-add="${m.id}" title="${m.type === 'audio' ? 'Add to music track at playhead' : S.gap && m.type === 'video' ? 'Add into the template (before the outro)' : 'Add to end of video track'}">+</button>
+      <button data-rm="${m.id}" title="Remove from this project">✕</button>
     </div>`).join('');
 }
 function tickStep() {
@@ -1520,7 +1580,7 @@ $('#inspector').addEventListener('input', e => {
 function markSel() {
   document.querySelectorAll('.clip').forEach(d => d.classList.toggle('sel', !!S.sel && d.dataset.id === S.sel.id));
 }
-function renderAll() { renderTimeline(); renderInspector(); prepDuck(); }
+function renderAll() { wake(); renderTimeline(); renderInspector(); prepDuck(); }
 
 /* ---------------- inspector events ---------------- */
 $('#inspector').addEventListener('input', e => {
@@ -2216,7 +2276,27 @@ $('#file').onchange = e => { importFiles([...e.target.files]); e.target.value = 
 $('#binlist').addEventListener('click', e => {
   if (e.target.dataset.add) addMedia(mediaById(e.target.dataset.add));
   if (e.target.dataset.ov) addOverlay(mediaById(e.target.dataset.ov));
+  if (e.target.dataset.rm) removeMedia(e.target.dataset.rm);
 });
+// Takes a file out of the project (and off the timeline, after asking).
+function removeMedia(id) {
+  const m = mediaById(id); if (!m) return;
+  const uses = [...S.clips, ...S.audios, ...S.overlays].filter(o => o.mediaId === id).length;
+  if (uses && !confirm(`"${m.name}" is used ${uses === 1 ? 'once' : uses + ' times'} in your edit. Remove it from the project and the timeline?`)) return;
+  if (uses) {
+    pushHist();
+    S.clips = S.clips.filter(o => o.mediaId !== id); S.audios = S.audios.filter(o => o.mediaId !== id); S.overlays = S.overlays.filter(o => o.mediaId !== id);
+    if (S.sel && !find(S.sel.kind, S.sel.id)) S.sel = null;
+  }
+  // undo steps that still use the file can't come back without it
+  for (const L of [hist, redoStack]) for (let i = L.length - 1; i >= 0; i--) if (L[i].includes('"' + id + '"')) L.splice(i, 1);
+  for (const el of [m.el, m.pel, m.ovEl]) if (el && el.remove) { try { el.pause && el.pause(); el.removeAttribute('src'); el.load && el.load(); } catch {} el.remove(); }
+  if (typeof m.url === 'string' && m.url.startsWith('blob:')) URL.revokeObjectURL(m.url);
+  const qi = proxyQ.findIndex(q => q[0] === m); if (qi >= 0) proxyQ.splice(qi, 1);
+  if ($('#ac-src').value === id) { AC_.clips = []; AC_.selA = AC_.selB = null; AC_.cur = -1; }
+  S.media.splice(S.media.indexOf(m), 1);
+  renderBin(); renderACSource(); renderAll(); toast('Removed ' + m.name);
+}
 // drag media from the bin onto a track
 $('#binlist').addEventListener('dragstart', e => { const it = e.target.closest('[data-drag]'); if (it) { e.dataTransfer.setData('text/x-media', it.dataset.drag); e.dataTransfer.effectAllowed = 'copy'; } });
 const isMediaDrag = e => [...e.dataTransfer.types].includes('text/x-media');
@@ -2641,7 +2721,7 @@ function sportEvents(m, mode, prof) {
   });
 }
 function talkCandidates(m, minL, maxL) {
-  const sents = sentences(m), W = m.transcript.words, an = m.feat ? analyzeAudio(m) : null, cands = [];
+  const sents = sentences(m), an = m.feat ? analyzeAudio(m) : null, cands = [];
   const target = (minL + maxL) / 2;
   for (let i = 0; i < sents.length; i++) {
     const first = sents[i].text;
@@ -2685,7 +2765,7 @@ function findClips(m, mode, minL, maxL, n, prof = null, onlyHR = false) {
     } else [s, e] = windowAt(m, ev.a, maxL, maxL * ev.pre, minL, maxL);
     cands.push({ s, e, a: ev.a, score: ev.score, tag: 'hr', moment: ev.moment, banner: true });
   }
-  if (onlyHR) {} else if (mode === 'talk') cands.push(...talkCandidates(m, minL, maxL));
+  if (onlyHR) { /* only the taught graphic */ } else if (mode === 'talk') cands.push(...talkCandidates(m, minL, maxL));
   else for (const ev of sportEvents(m, mode, prof)) {
     // Bigger moments get longer clips (time for the trot, the celebration, the replay).
     const L = minL + (maxL - minL) * clamp(0.25 + ev.score * 0.08, 0.25, 1);
@@ -2929,7 +3009,7 @@ function downloadSRT() {
   const p = (v, n = 2) => String(v).padStart(n, '0');
   const ts = t => { const ms = Math.round(Math.max(0, t) * 1000); return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)},${p(ms % 1000, 3)}`; };
   const srt = cues.map((q, i) => `${i + 1}\n${ts(q.s)} --> ${ts(Math.max(q.e, q.s + 0.3))}\n${q.text}\n`).join('\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([srt], { type: 'text/plain' })); a.download = 'my-video.srt'; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([srt], { type: 'text/plain' })); a.download = 'my-video.srt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
 /* ---------- Brand kit (saved in the app with IndexedDB) ---------- */
@@ -3067,15 +3147,19 @@ function showPTab(t) {
 $('#ptabs').addEventListener('click', e => { const b = e.target.closest('[data-ptab]'); if (b) showPTab(b.dataset.ptab); });
 showPTab(ptab);
 /* ---------- welcome screen ---------- */
+let wlMedia = 0;   // files open when Home was shown: it closes once a new one comes in
 async function showWelcome() {
-  $('#welcome').hidden = false;
+  wlMedia = S.media.length; $('#welcome').hidden = false;
+  $('#wl-skip').textContent = hasWork() ? 'Back to my edit →' : 'Go to an empty editor →';
+  renderTemplates();
   const L = window.native && window.native.recentList ? await window.native.recentList().catch(() => []) : [];
   const ago = t => { const d = (Date.now() - t) / 864e5; return d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 30 ? Math.floor(d) + ' days ago' : new Date(t).toLocaleDateString(); };
   $('#wl-recent').innerHTML = L.length ? `<h3>Recent projects</h3>` + L.slice(0, 5).map((r, i) => `<button class="wl-r" data-recent="${i}"><svg class="i"><use href="#i-file"/></svg><span class="nm2">${esc(r.name)}</span><small>${ago(r.when)}</small></button>`).join('') : '';
   $('#wl-recent').dataset.paths = JSON.stringify(L.map(r => r.path));
 }
 const hideWelcome = () => { $('#welcome').hidden = true; };
-$('#wl-new').onclick = () => $('#file').click();
+$('#wl-new').onclick = () => { if (hasWork() || S.media.length) { if (!okToDiscard()) return; freshProject(); wlMedia = 0; } $('#file').click(); };
+$('#btn-home').onclick = $('#brand').onclick = () => showWelcome();
 $('#wl-open').onclick = () => openProject();
 $('#wl-ac').onclick = () => { hideWelcome(); $('#btn-ac').click(); };
 $('#wl-skip').onclick = hideWelcome;
@@ -3083,7 +3167,126 @@ $('#wl-recent').addEventListener('click', e => { const b = e.target.closest('[da
 for (const ev of ['dragenter', 'dragover']) $('#wl-new').addEventListener(ev, () => $('#wl-new').classList.add('over'));
 for (const ev of ['dragleave', 'drop']) $('#wl-new').addEventListener(ev, () => $('#wl-new').classList.remove('over'));
 // gone as soon as there is something to edit
-setInterval(() => { if (!$('#welcome').hidden && (S.media.length || hasWork())) hideWelcome(); }, 300);
+setInterval(() => { if (!$('#welcome').hidden && S.media.length > wlMedia) hideWelcome(); }, 300);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#welcome').hidden && $('#tplsave').hidden && $('#ask').hidden && (hasWork() || S.media.length)) hideWelcome(); });
+/* ---------- series templates (Home screen) ---------- */
+// A template is a starting edit: intro, outro, music, logo, captions look, format. Clicking one starts a new,
+// untitled video from it, and every video you import then goes into its footage gap (between intro and outro).
+const TPL = { list: [], from: null };   // from: the template this edit started from ({id, name})
+S.gap = null;                            // {at: place on the video track where new footage goes, used}
+const partName = c => { const m = c && mediaById(c.mediaId); return m ? m.name.replace(/\.[^.]+$/, '') : 'clip'; };
+const short = (t, n = 18) => t.length > n ? t.slice(0, n - 1) + '…' : t;
+function updTplBar() {
+  const bar = $('#tplbar'); if (!bar) return;
+  if (!S.gap || S.gap.used || S.gap.hide || !TPL.from) { bar.hidden = true; return; }
+  const a = S.clips[S.gap.at - 1], b = S.clips[S.gap.at];
+  const where = a && b ? `between <b>${esc(short(partName(a)))}</b> and <b>${esc(short(partName(b)))}</b>` : a ? `after <b>${esc(short(partName(a)))}</b>` : b ? `before <b>${esc(short(partName(b)))}</b>` : 'on the timeline';
+  $('#tplbar-t').innerHTML = `<b>${esc(TPL.from.name)}</b> is ready. Add your footage: it goes ${where}.`;
+  bar.hidden = false;
+}
+$('#tplbar-add').onclick = () => $('#file').click();
+$('#tplbar-x').onclick = () => { if (S.gap) S.gap.hide = true; updTplBar(); };
+async function renderTemplates() {
+  const el = $('#wl-tpls');
+  if (!window.native || !window.native.templateList) { el.innerHTML = ''; return; }
+  TPL.list = await window.native.templateList().catch(() => []);
+  el.innerHTML = `<div class="wl-th"><h3>Your series templates</h3><span class="muted">${TPL.list.length ? 'Click one to start a new video with its intro, outro and look ready.' : 'Save your intro, outro and look once, then start every video of that series in one click.'}</span></div>
+    <div class="tpl-grid">${TPL.list.map(t => `<div class="tpl-card" data-tpl="${t.id}" tabindex="0" title="Start a new video from ${esc(t.name)}">
+      <div class="tpl-th"${t.thumb ? ` style="background-image:url('${t.thumb}')"` : ''}>${t.thumb ? '' : '<svg class="i"><use href="#i-layers"/></svg>'}</div>
+      <b>${esc(t.name)}</b><small title="${esc(t.info)}">${esc(t.info)}</small>
+      <div class="tpl-act"><button data-tplren="${t.id}" title="Rename">✎</button><button data-tpldel="${t.id}" class="danger" title="Delete this template">✕</button></div></div>`).join('')}
+      <button class="tpl-card tpl-new" id="tpl-new"><div class="tpl-th"><svg class="i"><use href="#i-plus"/></svg></div><b>New template</b><small>${hasWork() ? 'Save this edit as a template' : 'Set up an intro and outro first'}</small></button></div>`;
+}
+$('#wl-tpls').addEventListener('click', async e => {
+  const ren = e.target.closest('[data-tplren]'), del = e.target.closest('[data-tpldel]'), card = e.target.closest('[data-tpl]');
+  if (ren) {
+    const t = TPL.list.find(x => x.id === ren.dataset.tplren), name = t && await askText('Rename template', t.name);
+    if (name) { await window.native.templateRename(t.id, name); renderTemplates(); }
+  } else if (del) {
+    const t = TPL.list.find(x => x.id === del.dataset.tpldel);
+    if (t && confirm(`Delete the template "${t.name}"? Your videos and projects are not touched.`)) { await window.native.templateDelete(t.id); renderTemplates(); }
+  } else if (card) useTemplate(card.dataset.tpl);
+  else if (e.target.closest('#tpl-new')) {
+    if (hasWork()) openTplSave();
+    else { hideWelcome(); toast('Put your intro and outro on the timeline (from Import or the Brand kit), then click Home › New template.', 9000); }
+  }
+});
+$('#wl-tpls').addEventListener('keydown', e => { const c = e.target.closest('[data-tpl]'); if (c && (e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); useTemplate(c.dataset.tpl); } });
+async function useTemplate(id) {
+  if (!okToDiscard()) return;
+  let res;
+  try { res = await window.native.templateOpen(id); }
+  catch (e) { return toast(String(e.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 7000); }
+  res.id = id; await loadProject(res, 'template'); hideWelcome();
+}
+// Picture for the template's card: the first second of the edit.
+async function tplThumb() {
+  const old = S.time; pause(); seek(Math.min(0.5, total())); wake();
+  await new Promise(r => setTimeout(r, 450));
+  let url = '';
+  try {
+    const W = 320, H = Math.round(W * cv1.height / cv1.width), c = document.createElement('canvas');
+    c.width = W; c.height = H; c.getContext('2d').drawImage(cv1, 0, 0, W, H); url = c.toDataURL('image/jpeg', 0.75);
+  } catch { url = ''; }
+  seek(old); return url;
+}
+function tplGapOptions() {
+  const kept = S.clips.filter(c => $('#ts-parts').querySelector(`input[data-c="${c.id}"]`).checked);
+  const firstOff = S.clips.findIndex(c => !$('#ts-parts').querySelector(`input[data-c="${c.id}"]`).checked);
+  const def = firstOff >= 0 ? S.clips.slice(0, firstOff).filter(c => kept.includes(c)).length : kept.length >= 3 ? kept.length - 1 : Math.min(1, kept.length);
+  $('#ts-gap').innerHTML = Array.from({ length: kept.length + 1 }, (_, i) => {
+    const a = kept[i - 1], b = kept[i];
+    const txt = a && b ? `Between ${short(partName(a), 24)} and ${short(partName(b), 24)}` : a ? `At the end, after ${short(partName(a), 24)}` : b ? `At the start, before ${short(partName(b), 24)}` : 'On the video track';
+    return `<option value="${i}"${i === def ? ' selected' : ''}>${esc(txt)}</option>`;
+  }).join('');
+}
+function openTplSave() {
+  if (!window.native || !window.native.templateSave) return toast('Templates need the 22-clips desktop app');
+  if (!hasWork()) return toast('Put your intro and outro on the timeline first');
+  layout();
+  $('#ts-parts').innerHTML = S.clips.length ? S.clips.map(c => {
+    const m = mediaById(c.mediaId), d = c.out - c.in, footage = d > 120 && !(m && (m.brandId || m.sfx));
+    return `<label class="${footage ? 'off' : ''}"><input type="checkbox" data-c="${c.id}"${footage ? '' : ' checked'}>${esc(short(partName(c), 40))}<small>${mmss(d)}${footage ? ' · looks like game footage' : ''}</small></label>`;
+  }).join('') : '<p class="muted">Nothing on the video track: the template keeps your text, music and look.</p>';
+  $('#ts-into').innerHTML = '<option value="">New template</option>' + TPL.list.map(t => `<option value="${t.id}">Replace "${esc(t.name)}"</option>`).join('');
+  const from = TPL.from && TPL.list.find(t => t.id === TPL.from.id);
+  $('#ts-into').value = from ? from.id : ''; $('#ts-name').value = from ? from.name : '';
+  tplGapOptions(); $('#tplsave').hidden = false; $('#ts-name').focus();
+}
+$('#ts-parts').addEventListener('change', e => { if (e.target.dataset.c) { e.target.parentElement.classList.toggle('off', !e.target.checked); tplGapOptions(); } });
+$('#ts-into').onchange = () => { const t = TPL.list.find(x => x.id === $('#ts-into').value); if (t) $('#ts-name').value = t.name; };
+$('#ts-no').onclick = () => { $('#tplsave').hidden = true; };
+$('#tplsave').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); $('#tplsave').hidden = true; } if (e.key === 'Enter' && e.target.id === 'ts-name') $('#ts-ok').click(); });
+// The template is this edit minus the parts left out: what was on top of them goes too, and later things move up.
+function templateData(drop, gap, name, thumb) {
+  layout();
+  const cuts = S.clips.filter(c => drop.has(c.id)).map(c => [c.start, c.start + c.out - c.in]).sort((x, y) => y[0] - x[0]);
+  let texts = S.texts.map(x => ({ ...x })), audios = S.audios.map(x => ({ ...x })), overlays = S.overlays.map(x => ({ ...x }));
+  for (const [a, b] of cuts) {   // last one first, so the earlier times stay right
+    const keep = x => !(x.start >= a - 0.01 && x.start < b - 0.01);
+    texts = texts.filter(keep); audios = audios.filter(keep); overlays = overlays.filter(keep);
+    for (const x of [...texts, ...audios, ...overlays]) if (x.start >= b - 0.01) x.start -= b - a;
+  }
+  const clips = S.clips.filter(c => !drop.has(c.id)).map(c => ({ ...c }));
+  const used = new Set([...clips, ...audios, ...overlays].map(o => o.mediaId)), P = JSON.parse(projectData());
+  P.media = P.media.filter(m => used.has(m.id)).map(m => ({ ...m, words: null, faces: null, faceRanges: null }));
+  Object.assign(P, { clips, texts, audios, overlays, ac: null });
+  const names = clips.map(c => short(partName(c), 14)); names.splice(gap, 0, '▶ footage');
+  P.template = { name, gap, thumb, info: names.join(' → '), used: Date.now() };
+  return JSON.stringify(P);
+}
+$('#ts-ok').onclick = async () => {
+  const name = $('#ts-name').value.trim(); if (!name) { $('#ts-name').focus(); return toast('Give the template a name, like the series it is for'); }
+  const into = $('#ts-into').value, drop = new Set([...$('#ts-parts').querySelectorAll('input[data-c]')].filter(i => !i.checked).map(i => i.dataset.c));
+  const gap = +$('#ts-gap').value || 0;
+  if (!into && TPL.list.some(t => t.name.toLowerCase() === name.toLowerCase()) && !confirm(`You already have a template called "${name}". Make another one with the same name?`)) return;
+  $('#tplsave').hidden = true;
+  try {
+    const id = await window.native.templateSave(into || null, templateData(drop, gap, name, await tplThumb()));
+    TPL.from = { id, name }; toast(`Saved the template "${name}". It's on the Home screen.`, 5000);
+    TPL.list = await window.native.templateList().catch(() => TPL.list);
+  } catch (e) { toast("Couldn't save the template: " + String(e.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 8000); }
+};
 /* ---------- extra shortcuts ---------- */
 addEventListener('keydown', e => {
   const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'textarea' || (tag === 'input' && e.target.type === 'text')) return;
@@ -3486,10 +3689,10 @@ const saveStore = st => localStorage.setItem(GAMESKEY, JSON.stringify(st));
 const loadProf = p => p && { ...p, templates: p.templates.map(t => ({ ...t, data: Float32Array.from(t.data) })) };
 // The trained games to look for right now (the chosen one, or all of them).
 function hrProfiles() {
+  if (acMode() === 'talk') return [];   // podcasts/vlogs: no game graphic to look for
   const st = hrStore(), list = st.sel === 'all' ? st.games : st.games.filter(g => g.id === st.sel);
   return list.filter(g => g.prof).map(g => ({ ...loadProf(g.prof), game: g.name, moment: g.moment || 'Home run', before: g.before ?? 'auto', after: g.after ?? 'auto' }));
 }
-const hrProfile = () => hrProfiles()[0] || null;
 const TEACH = { ex: [], cur: 0, t: 0, boxes: [], drag: null, profile: null, game: null };
 const grayToCanvas = (cv, fr) => {
   const g = cv.getContext('2d'), im = g.createImageData(Match.FW, Match.FH);
@@ -3628,7 +3831,7 @@ function timingUI(g) {
 }
 function renderHRBox() {
   const el = $('#ac-hrbox'); if (!el) return;
-  el.hidden = false;
+  el.hidden = acMode() === 'talk'; if (el.hidden) return;
   const st = hrStore(), g = st.games.find(x => x.id === st.sel), taught = st.games.filter(x => x.prof), base = acMode() === 'baseball';
   if (!st.games.length) {
     el.innerHTML = `<b>🎯 Best results:</b> teach it the graphic your game shows for a big moment (${base ? '<i>HOME RUN!</i>' : '<i>GOAL!</i>, <i>VICTORY</i>, <i>HOME RUN!</i>'}…) using a few of your clips. Works for any game.<br><button data-hr="add" class="primary">＋ Add a game</button>`;
@@ -3926,7 +4129,7 @@ $('#ac-layout').onclick = async () => {
 $('#ac-fmt').addEventListener('change', updVfitRow); updVfitRow();
 $('#ac-mode').addEventListener('change', () => {
   if (localStorage.getItem('22clips-ac-vfit') == null) $('#ac-vfit').value = acMode() === 'talk' ? 'face' : 'cover';
-  renderACAll();
+  renderACAll(); renderHRBox(); updHowMany();
 });
 $('#ac-close').onclick = () => { acV.pause(); $('#ac').hidden = true; };
 $('#ac-import').onclick = () => $('#file').click();
@@ -4044,7 +4247,7 @@ function lengthCheck(T = total()) {
 function updLenChip() {
   const el = $('#lenchip'), T = total();
   if (!S.clips.length || T < 0.5) { el.hidden = true; return; }
-  const { over, ok, L } = lengthCheck(T), hard = over.filter(p => !p.soft);
+  const { over, L } = lengthCheck(T), hard = over.filter(p => !p.soft);
   el.hidden = false; el.className = hard.length ? 'warn' : 'ok';
   el.textContent = mmss(T) + ' · ' + (!over.length ? `✓ fits ${S.fmt === '16:9' ? 'YouTube & X' : 'Shorts, TikTok & Reels'}`
     : hard.length ? `⚠ too long for ${hard.map(p => SHORTN[p.k]).join(', ')}` : `✓ fits · ${over.map(p => p.name).join(', ')} works best shorter`);
@@ -4078,14 +4281,19 @@ async function saveProject(saveAs = false) {
 // Empties the editor (media, timeline, Auto Clips results).
 function resetEditor() {
   pause();
-  for (const m of S.media) for (const el of [m.el, m.pel, m.ovEl]) if (el && el.remove) { try { el.pause && el.pause(); el.removeAttribute('src'); el.load && el.load(); } catch {} el.remove(); }
+  for (const m of S.media) {
+    for (const el of [m.el, m.pel, m.ovEl]) if (el && el.remove) { try { el.pause && el.pause(); el.removeAttribute('src'); el.load && el.load(); } catch {} el.remove(); }
+    if (typeof m.url === 'string' && m.url.startsWith('blob:')) URL.revokeObjectURL(m.url);
+  }
+  S.gap = null; TPL.from = null; updTplBar();
   S.media = []; S.clips = []; S.texts = []; S.audios = []; S.overlays = []; S.tracks = { text: 1, audio: 1, overlay: 1 };
   S.sel = null; S.time = 0; S.cap.on = false; hist.length = 0; redoStack.length = 0;
   AC_.clips = []; AC_.selA = AC_.selB = null; AC_.cur = -1; proxyQ.length = 0;
   renderBin(); renderACSource(); renderAll();
 }
 const okToDiscard = () => !isDirty() || confirm('Your current project has changes that are not saved. Continue without saving them?');
-function newProject() { if (!okToDiscard()) return; resetEditor(); setAspect('16:9'); PJ.path = ''; PJ.saved = editSig(); updTitle(); showWelcome(); }
+function freshProject() { resetEditor(); setAspect('16:9'); PJ.path = ''; PJ.saved = editSig(); updTitle(); }
+function newProject() { if (!okToDiscard()) return; freshProject(); showWelcome(); }
 async function openProject(p) {
   if (!window.native || !window.native.projectOpen) return;
   if (!okToDiscard()) return;
@@ -4131,8 +4339,11 @@ async function loadProject(res, recovered = false) {
   if (P.ac && idMap[P.ac.src]) { $('#ac-src').value = idMap[P.ac.src]; AC_.clips = P.ac.clips || []; }
   hist.length = 0; redoStack.length = 0; S.time = 0; S.sel = null;
   renderBin(); renderAll(); if (!$('#ac').hidden) renderACAll();
-  PJ.path = recovered ? '' : res.path; PJ.saved = recovered || relinked ? '' : editSig(); updTitle();
-  if (missing.length) toast(`Opened, but these files are missing, so the parts of the edit that use them were left out: ${missing.join(', ')}`, 10000);
+  const fromTpl = recovered === 'template';
+  if (fromTpl) { recovered = false; S.gap = { at: clamp(P.template.gap ?? S.clips.length, 0, S.clips.length) }; TPL.from = { id: res.id, name: P.template.name }; updTplBar(); }
+  PJ.path = recovered || fromTpl ? '' : res.path; PJ.saved = recovered || relinked ? '' : editSig(); updTitle();
+  if (fromTpl && !missing.length) toast(`Started a new video from ${P.template.name}`, 4000);
+  else if (missing.length) toast(`Opened, but these files are missing, so the parts of the edit that use them were left out: ${missing.join(', ')}`, 10000);
   else if (relinked) toast('Found it. Press Ctrl+S so the project remembers the new location.', 7000);
   else toast(recovered ? 'Your unsaved work is back. Press Ctrl+S to save it.' : 'Opened ' + projName(), 5000);
 }
@@ -4167,6 +4378,8 @@ if (window.native && window.native.onMenu) window.native.onMenu(async ({ cmd, pa
   if (cmd === 'new') newProject();
   if (cmd === 'open') openProject(path);
   if (cmd === 'save' || cmd === 'save-as') saveProject(cmd === 'save-as');
+  if (cmd === 'home') showWelcome();
+  if (cmd === 'save-template') openTplSave();
   if (cmd === 'save-close' && await saveProject()) { PJ.saved = editSig(); window.close(); }
 });
 

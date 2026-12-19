@@ -30,6 +30,8 @@
 - **🔇 Remove silences:** one click cuts the pauses and dead air out of talking videos for a fast jump-cut edit. You see exactly what will be cut before you apply it; text, logos and music move along with the cuts, and Ctrl+Z undoes it.
 - **📱 Landscape + vertical from one edit:** pick Format › "16:9 + 9:16 · Both" to edit once and get two videos of exactly the same length: one for YouTube, one for Shorts / TikTok / Reels. You can also edit just one size.
 - **📐 Vertical layouts:** Facecam + whole gameplay, Facecam + gameplay filling, Full screen gameplay or Full screen camera. Box your webcam wherever it is on your screen, put it on top or at the bottom, set its height and zoom the gameplay from "fill" to "whole scene". Auto Clips can export every clip in both sizes.
+- **🏠 Home screen and series templates:** 22-clips opens on a Home screen with your series templates and recent projects (the **Home** button or Ctrl+H brings it back). Set up a series once (intro, outro, music, logo, caption look, format), then click **New template** or File › Save as series template and name it ("Griffey series", "World Series"…). Next time, click the template, import your game footage or VOD, and it drops straight in between the intro and the outro, with everything after it moving along. Then export. Untick the game footage when saving so it isn't kept in the template; save again with "Replace" to update a template.
+- **🗑 Remove files:** the ✕ on a file in Media takes it out of the project (and off the timeline, after asking).
 - **💾 Projects:** File › Save project (Ctrl+S) keeps your whole edit, captions and found clips in a small `.22clips` file that points to your videos. Reopen it any time from File › Open recent. If a video was moved, it asks you to find it. If 22-clips closes without saving, it offers your work back next time.
 - **⚡ Fast export:** your edit is rendered straight to an MP4 by FFmpeg instead of being played back in real time, using your graphics card (NVIDIA, Intel or AMD) when it can. You can keep using other apps while it works, and Cancel stops it cleanly.
 - **📲 Post to your socials:** after exporting, one click opens the TikTok, YouTube, Instagram, X or Facebook upload page in your browser, and "Show the video file" lets you drag the video right in. You post it yourself; 22-clips never posts for you or asks for your passwords.
@@ -48,10 +50,10 @@ Your exported videos go to **Downloads\22-clips**.
 The first time you use captions or Auto Clips, it downloads the free AI models (needs internet once).
 
 ## Quick start
-1. Click **Import media** and choose your recording.
+1. On the Home screen, click **New edit** (or one of your series templates) and choose your recording.
 2. Move the red playhead to a mistake and press **S** to split. Click the bad part and press **Delete**.
-3. Click **💬 Captions** for automatic captions, or **✨ Auto Clips** to make Shorts.
-4. Click **Export video**.
+3. Click **Captions** for automatic captions, or **Auto Clips** to make Shorts.
+4. Click **Export** (Ctrl+E).
 
 ---
 

@@ -14,6 +14,12 @@ contextBridge.exposeInMainWorld('native', {
   // Projects (.22clips files), autosave, and the File menu.
   projectOpen: p => ipcRenderer.invoke('project-open', p || null),
   recentList: () => ipcRenderer.invoke('recent-list'),
+  // Series templates (Home screen).
+  templateList: () => ipcRenderer.invoke('template-list'),
+  templateSave: (id, json) => ipcRenderer.invoke('template-save', id || null, json),
+  templateOpen: id => ipcRenderer.invoke('template-open', id),
+  templateRename: (id, name) => ipcRenderer.invoke('template-rename', id, name),
+  templateDelete: id => ipcRenderer.invoke('template-delete', id),
   projectSave: (json, p, saveAs, name) => ipcRenderer.invoke('project-save', json, p || null, !!saveAs, name),
   locateMedia: name => ipcRenderer.invoke('locate-media', name),
   autosaveWrite: json => ipcRenderer.invoke('autosave-write', json),

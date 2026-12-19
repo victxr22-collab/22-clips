@@ -374,6 +374,38 @@ ipcMain.handle('locate-media', async (_e, name) => {
   const r = await dialog.showOpenDialog(win, { title: 'Find ' + String(name), properties: ['openFile'] });
   return r.canceled || !r.filePaths[0] ? null : fileInfo(r.filePaths[0]);
 });
+// Series templates: a saved starting edit (intro, outro, music, logo…) the Home screen offers in one click.
+// Kept in the app's own folder; the editor only ever names them by a short id.
+const TPL_DIR = () => path.join(app.getPath('userData'), 'templates');
+const tplPath = id => { if (typeof id !== 'string' || !/^[a-f0-9]{16}$/.test(id)) throw new Error('Unknown template'); return path.join(TPL_DIR(), id + '.22clips'); };
+ipcMain.handle('template-list', () => {
+  try {
+    return fs.readdirSync(TPL_DIR()).filter(f => /^[a-f0-9]{16}\.22clips$/.test(f)).map(f => {
+      try {
+        const p = path.join(TPL_DIR(), f), j = JSON.parse(fs.readFileSync(p, 'utf8')), t = j.template || {};
+        return { id: f.slice(0, 16), name: String(t.name || 'Template'), thumb: typeof t.thumb === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(t.thumb) ? t.thumb : '',
+          info: String(t.info || ''), when: t.used || fs.statSync(p).mtimeMs };
+      } catch { return null; }
+    }).filter(Boolean).sort((a, b) => b.when - a.when);
+  } catch { return []; }
+});
+ipcMain.handle('template-save', (_e, id, json) => {
+  fs.mkdirSync(TPL_DIR(), { recursive: true });
+  const p = tplPath(id || crypto.randomBytes(8).toString('hex'));
+  const j = JSON.parse(String(json)); if (!j || j.app !== '22-clips' || !j.template) throw new Error('Not a template');
+  fs.writeFileSync(p + '.tmp', JSON.stringify(j)); fs.renameSync(p + '.tmp', p);
+  return path.basename(p, '.22clips');
+});
+ipcMain.handle('template-open', (_e, id) => {
+  const p = tplPath(id), res = readProject(p, false);
+  try { const j = res.project; j.template.used = Date.now(); fs.writeFileSync(p, JSON.stringify(j)); } catch {}   // most used first
+  return { project: res.project, files: res.files, path: '' };
+});
+ipcMain.handle('template-rename', (_e, id, name) => {
+  const p = tplPath(id), j = JSON.parse(fs.readFileSync(p, 'utf8'));
+  j.template.name = String(name).slice(0, 40); fs.writeFileSync(p, JSON.stringify(j));
+});
+ipcMain.handle('template-delete', (_e, id) => { fs.rmSync(tplPath(id), { force: true }); });
 ipcMain.handle('autosave-write', (_e, json) => { fs.writeFileSync(AUTOSAVE() + '.tmp', String(json)); fs.renameSync(AUTOSAVE() + '.tmp', AUTOSAVE()); });
 ipcMain.handle('autosave-read', () => { try { return fs.existsSync(AUTOSAVE()) ? readProject(AUTOSAVE(), false) : null; } catch { return null; } });
 ipcMain.handle('autosave-clear', () => { try { fs.rmSync(AUTOSAVE(), { force: true }); } catch {} });
@@ -448,6 +480,8 @@ const buildMenu = () => Menu.buildFromTemplate([
     { type: 'separator' },
     { label: 'Save project', accelerator: 'CmdOrCtrl+S', click: menuCmd('save') },
     { label: 'Save project as…', accelerator: 'CmdOrCtrl+Shift+S', click: menuCmd('save-as') },
+    { label: 'Save as series template…', click: menuCmd('save-template') },
+    { label: 'Home', accelerator: 'CmdOrCtrl+H', click: menuCmd('home') },
     { type: 'separator' },
     { label: 'Open exports folder', click: () => { const d = path.join(app.getPath('downloads'), '22-clips'); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); } },
     { type: 'separator' }, { role: 'quit', label: 'Exit' } ] },
