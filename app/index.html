@@ -381,7 +381,15 @@ header label.muted{font-weight:700;font-size:13px}
 .mi button:hover{background:var(--accent);border-color:var(--accent)}
 .brand b{font-weight:800}
 /* auto clips sizing */
-.ac-body{grid-template-columns:320px minmax(0,1.5fr) minmax(0,1fr)}
+.ac-body{grid-template-columns:320px minmax(0,1fr) 300px}
+.ac-body.tr-closed{grid-template-columns:320px minmax(0,1fr) 40px}
+.ac-body.tr-closed .ac-right{padding:8px 4px;overflow:hidden}
+.ac-body.tr-closed .tr-head h3,.ac-body.tr-closed #ac-selbar,.ac-body.tr-closed #ac-tr{display:none}
+.tr-head{display:flex;align-items:center;gap:6px}
+.tr-head h3{margin:0;flex:1}
+.tr-tog{padding:3px 8px;font-size:12px}
+.ac-body.tr-closed .tr-tog{writing-mode:vertical-rl;padding:12px 6px;width:32px;white-space:nowrap}
+#ac-v{height:min(46vh,520px)}
 .ac-head b{font-size:17px!important;font-weight:800}
 #ac-tr{font-size:14px}
 #ac-tr .ts{font-size:12px}
@@ -687,7 +695,7 @@ header label.muted{font-weight:700;font-size:13px}
     <div class="spacer"></div>
     <button id="ac-close">✕ Back to editor</button>
   </div>
-  <div class="ac-body">
+  <div class="ac-body tr-closed">
     <div class="ac-col ac-left">
       <h3 style="margin-top:0">1 · Pick your long video</h3>
       <select id="ac-src"></select>
@@ -747,7 +755,7 @@ header label.muted{font-weight:700;font-size:13px}
       <div id="ac-list"></div>
     </div>
     <div class="ac-col ac-right">
-      <h3>Transcript</h3>
+      <div class="tr-head"><h3>Transcript</h3><button class="tr-tog" id="ac-trtog" title="Show or hide the transcript">Hide ›</button></div>
       <div id="ac-selbar"></div>
       <div id="ac-tr"></div>
     </div>
@@ -4021,7 +4029,17 @@ function selRange() {
   const b = AC_.selB == null ? AC_.selA : AC_.selB;
   return [Math.min(AC_.selA, b), Math.max(AC_.selA, b)];
 }
+// The transcript sits in a thin strip until you want it (always open for talking videos that have one).
+function updTrPanel() {
+  const m = acMedia(), has = !!(m && m.transcript), pref = localStorage.getItem('22clips-ac-tr');
+  const open = pref ? pref === '1' : has && acMode() === 'talk';
+  $('.ac-body').classList.toggle('tr-closed', !open);
+  $('#ac-trtog').textContent = open ? 'Hide ›' : '‹ Transcript' + (has ? '' : ' (none yet)');
+  requestAnimationFrame(() => drawACGraph());
+}
+$('#ac-trtog').onclick = () => { localStorage.setItem('22clips-ac-tr', $('.ac-body').classList.contains('tr-closed') ? '1' : '0'); updTrPanel(); };
 function renderACTranscript() {
+  updTrPanel();
   const m = acMedia(), el = $('#ac-tr'), bar = $('#ac-selbar');
   if (!m || !m.transcript) {
     el.innerHTML = `<p class="muted">${acMode() === 'talk' ? 'The transcript appears here after you transcribe.' : 'No transcript (that\'s OK for sports). Transcribe if you also want the clipper to listen for the announcer\'s calls and to add captions.'}</p>`;
