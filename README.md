@@ -47,7 +47,7 @@
    This happens because the app isn't code-signed (that costs money), not because anything is wrong.
 3. Click **Next**, then **Install**. 22-clips appears on your desktop and in the Start menu.
 
-Your exported videos go to **Downloads\22-clips**.
+Your exported videos go to **Downloads\22-clips** unless you pick another folder. Click the 📁 folder button next to **Export** (or File › Choose export folder…) to save them anywhere; 22-clips remembers your choice.
 The first time you use captions or Auto Clips, it downloads the free AI models (needs internet once).
 
 ## Quick start

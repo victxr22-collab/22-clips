@@ -277,6 +277,8 @@ header .gsep{width:1px;height:24px;background:var(--line2);margin:0 4px}
 header label.muted{font-weight:700;font-size:13px}
 #aspect{font-weight:700}
 #btn-export{padding:8px 18px;font-size:14.5px}
+.exp-dir-pick[hidden],.ac-dest[hidden],.exp-dest[hidden]{display:none}
+#btn-expdir{max-width:220px;font-size:13px}#btn-expdir .exp-dir{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #lenchip{font-size:13px;font-weight:700;padding:6px 12px}
 /* panels */
 #main{grid-template-columns:260px minmax(0,1fr) 300px}
@@ -385,16 +387,30 @@ header label.muted{font-weight:700;font-size:13px}
 .mi button[data-add]{right:9px}.mi button[data-ov]{right:41px}
 .mi button:hover{background:var(--accent);border-color:var(--accent)}
 .brand b{font-weight:800}
-/* auto clips sizing */
-.ac-body{grid-template-columns:320px minmax(0,1fr) 300px}
-.ac-body.tr-closed{grid-template-columns:320px minmax(0,1fr) 40px}
-.ac-body.tr-closed .ac-right{padding:8px 4px;overflow:hidden}
-.ac-body.tr-closed .tr-head h3,.ac-body.tr-closed #ac-selbar,.ac-body.tr-closed #ac-tr{display:none}
-.tr-head{display:flex;align-items:center;gap:6px}
-.tr-head h3{margin:0;flex:1}
-.tr-tog{padding:3px 8px;font-size:12px}
-.ac-body.tr-closed .tr-tog{writing-mode:vertical-rl;padding:12px 6px;width:32px;white-space:nowrap}
-#ac-v{height:min(46vh,520px)}
+/* auto clips: half tools, half preview */
+.ac-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ac-left{display:flex;flex-direction:column;padding:0}
+.ac-grid{flex:1;overflow:auto;min-height:0;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-content:start}
+.ac-stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+.ac-card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.ac-card h3{margin:0 0 10px;font-size:13px}
+.ac-card .f{margin:8px 0 0}
+.ac-card .f select,.ac-card select{width:100%}
+.ac-card #ac-hrbox{background:var(--panel)}
+.ac-export{flex:none;padding:12px 16px;border-top:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;gap:8px}
+.ac-export #ac-all{margin:0;padding:11px;font-size:15px}
+.ac-dest,.exp-dest{display:flex;align-items:center;gap:8px;font-size:13px;min-width:0}
+.ac-dest b,.exp-dest b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exp-dest{margin:4px 0 8px}
+.ac-mid{border-left:1px solid var(--line)}
+.ac-prev{padding:14px 16px 10px}
+#ac-v{height:auto;aspect-ratio:16/9;max-height:52vh;width:100%;object-fit:contain}
+.ac-tabs{flex:none;display:flex;gap:6px;padding:10px 16px 0;border-bottom:1px solid var(--line)}
+.ac-tabs button{border-radius:9px 9px 0 0;border-bottom:none;background:transparent;color:var(--mute)}
+.ac-tabs button.on{background:var(--panel2);color:var(--text)}
+.ac-pane{flex:1;overflow:auto;min-height:0;padding:12px 16px}
+.ac-pane[hidden]{display:none}
+#ac-selbar{top:-12px}
 .ac-head b{font-size:17px!important;font-weight:800}
 #ac-tr{font-size:14px}
 #ac-tr .ts{font-size:12px}
@@ -485,6 +501,7 @@ header label.muted{font-weight:700;font-size:13px}
       <option value="both">16:9 + 9:16 · Both (same edit)</option>
     </select>
     <span id="lenchip" hidden></span>
+    <button id="btn-expdir" class="exp-dir-pick" title="Choose the folder exported videos are saved in">📁 <span class="exp-dir">Downloads › 22-clips</span></button>
     <button id="btn-export" class="primary" title="Export the video (Ctrl+E)"><svg class="i"><use href="#i-down"/></svg>Export</button>
   </header>
 
@@ -606,6 +623,7 @@ header label.muted{font-weight:700;font-size:13px}
         <button data-soc="tiktok">TikTok</button><button data-soc="youtube">YouTube</button><button data-soc="instagram">Instagram</button><button data-soc="x">X</button><button data-soc="facebook">Facebook</button>
       </div>
       <button id="exp-show" style="margin-top:8px">📂 Show the video file</button>
+      <div class="exp-dest"><span class="muted">Exports save to</span> <b class="exp-dir"></b> <button class="exp-dir-pick">📁 Change folder…</button></div>
       <p class="muted" style="font-size:12.5px;margin:8px 0 0">Opens the site's own upload page in your browser. Drag your video in and post it yourself. 22-clips never posts for you or asks for your passwords.</p>
       <div id="exp-ideas" class="ideas"></div>
     </div>
@@ -706,52 +724,71 @@ header label.muted{font-weight:700;font-size:13px}
     <div class="spacer"></div>
     <button id="ac-close">✕ Back to editor</button>
   </div>
-  <div class="ac-body tr-closed">
+  <div class="ac-body">
     <div class="ac-col ac-left">
-      <h3 style="margin-top:0">1 · Pick your long video</h3>
-      <select id="ac-src"></select>
-      <button id="ac-import" class="wide">⬆ Import a video</button>
-      <h3>2 · What kind of video?</h3>
-      <select id="ac-mode" style="width:100%">
-        <option value="baseball">⚾ Baseball: big hits &amp; home runs</option>
-        <option value="perfect">🎯 MLB The Show: Perfect perfects</option>
-        <option value="talk">🎙 Talking: podcast, vlog, interview</option>
-        <option value="loud">🎮 Gaming &amp; loudest moments (any game or sport)</option>
-      </select>
-      <p id="ac-modehelp" class="muted" style="margin:6px 0 0"></p>
-      <div id="ac-hrbox"></div>
-      <h3>3 · Transcribe <span id="ac-txopt" class="muted" style="font-weight:400">(optional)</span></h3>
-      <div class="row">
-        <label class="f"><span>Language</span><select id="ac-lang"><option value="en">English</option><option value="">Other (auto-detect)</option></select></label>
-        <label class="f"><span>Quality</span><select id="ac-q"><option value="tiny">Fast</option><option value="base" selected>Balanced</option><option value="small">Accurate</option></select></label>
+      <div class="ac-grid">
+        <div class="ac-stack">
+          <section class="ac-card">
+            <h3>1 · Pick your long video</h3>
+            <select id="ac-src"></select>
+            <button id="ac-import" class="wide">⬆ Import a video</button>
+          </section>
+          <section class="ac-card">
+            <h3>2 · What kind of video?</h3>
+            <select id="ac-mode" style="width:100%">
+              <option value="baseball">⚾ Baseball: big hits &amp; home runs</option>
+              <option value="perfect">🎯 MLB The Show: Perfect perfects</option>
+              <option value="talk">🎙 Talking: podcast, vlog, interview</option>
+              <option value="loud">🎮 Gaming &amp; loudest moments (any game or sport)</option>
+            </select>
+            <p id="ac-modehelp" class="muted" style="margin:6px 0 0"></p>
+            <div id="ac-hrbox"></div>
+          </section>
+        </div>
+        <div class="ac-stack">
+          <section class="ac-card">
+            <h3>3 · Transcribe <span id="ac-txopt" class="muted" style="font-weight:400">(optional)</span></h3>
+            <div class="row">
+              <label class="f"><span>Language</span><select id="ac-lang"><option value="en">English</option><option value="">Other (auto-detect)</option></select></label>
+              <label class="f"><span>Quality</span><select id="ac-q"><option value="tiny">Fast</option><option value="base" selected>Balanced</option><option value="small">Accurate</option></select></label>
+            </div>
+            <button id="ac-tx" class="primary wide">Transcribe</button>
+            <p id="ac-txs" class="muted"></p>
+          </section>
+          <section class="ac-card">
+            <h3>4 · Find the best moments</h3>
+            <label class="f"><span>Clip length</span><select id="ac-len">
+              <option value="8,15">Quick: 8–15 s</option><option value="15,30">15–30 s</option><option value="20,45" selected>20–45 s</option>
+              <option value="30,60">30–60 s</option><option value="45,90">45–90 s</option><option value="60,180">1–3 min</option><option value="custom">Custom…</option></select></label>
+            <div class="ac-len2"><span class="muted">From</span><input type="number" id="ac-min" min="3" max="600" value="20"><span class="muted">to</span><input type="number" id="ac-max" min="5" max="900" value="45"><span class="muted">seconds</span></div>
+            <label class="f" style="margin-top:8px"><span>How many</span><select id="ac-n"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option><option>50</option></select></label>
+            <button id="ac-find" class="magic wide" style="margin-top:8px">✨ Find clips</button>
+          </section>
+          <section class="ac-card">
+            <h3>5 · Clip style</h3>
+            <label class="f"><span>My style</span><select id="ac-style"></select></label>
+            <div id="ac-own">
+            <label class="f"><span>Format</span><select id="ac-fmt">
+              <option value="9:16">Vertical 9:16 (Shorts / TikTok / Reels)</option>
+              <option value="16:9">Landscape 16:9 (YouTube)</option>
+              <option value="both">Both: vertical + landscape</option></select></label>
+            <label class="f" id="ac-vfit-row"><span>Vertical framing</span><select id="ac-vfit">
+              <option value="cover">Zoomed in (fills the screen)</option>
+              <option value="contain">Full frame (whole picture)</option>
+              <option value="stack">Facecam on top + gameplay</option>
+              <option value="cam">Camera only</option>
+              <option value="face">Follow faces (talking, vlogs)</option></select></label>
+            <button id="ac-layout" style="margin:-2px 0 6px">📐 Vertical layout…</button>
+            <label class="chk"><input type="checkbox" id="ac-cap" checked> Word-by-word captions</label>
+            <label class="chk"><input type="checkbox" id="ac-brand" checked> Add my brand kit (logo, frame, intro, outro)</label>
+            </div>
+          </section>
+        </div>
       </div>
-      <button id="ac-tx" class="primary wide">Transcribe</button>
-      <p id="ac-txs" class="muted"></p>
-      <h3>4 · Find the best moments</h3>
-      <label class="f"><span>Clip length</span><select id="ac-len">
-        <option value="8,15">Quick: 8–15 s</option><option value="15,30">15–30 s</option><option value="20,45" selected>20–45 s</option>
-        <option value="30,60">30–60 s</option><option value="45,90">45–90 s</option><option value="60,180">1–3 min</option><option value="custom">Custom…</option></select></label>
-      <div class="ac-len2"><span class="muted">From</span><input type="number" id="ac-min" min="3" max="600" value="20"><span class="muted">to</span><input type="number" id="ac-max" min="5" max="900" value="45"><span class="muted">seconds</span></div>
-      <label class="f" style="margin-top:8px"><span>How many</span><select id="ac-n"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option><option>50</option></select></label>
-      <button id="ac-find" class="magic wide" style="margin-top:8px">✨ Find clips</button>
-      <h3>Clip style</h3>
-      <label class="f"><span>My style</span><select id="ac-style"></select></label>
-      <div id="ac-own">
-      <label class="f"><span>Format</span><select id="ac-fmt">
-        <option value="9:16">Vertical 9:16 (Shorts / TikTok / Reels)</option>
-        <option value="16:9">Landscape 16:9 (YouTube)</option>
-        <option value="both">Both: vertical + landscape</option></select></label>
-      <label class="f" id="ac-vfit-row"><span>Vertical framing</span><select id="ac-vfit">
-        <option value="cover">Zoomed in (fills the screen)</option>
-        <option value="contain">Full frame (whole picture)</option>
-        <option value="stack">Facecam on top + gameplay</option>
-        <option value="cam">Camera only</option>
-        <option value="face">Follow faces (talking, vlogs)</option></select></label>
-      <button id="ac-layout" style="margin:-2px 0 6px">📐 Vertical layout…</button>
-      <label class="chk"><input type="checkbox" id="ac-cap" checked> Word-by-word captions</label>
-      <label class="chk"><input type="checkbox" id="ac-brand" checked> Add my brand kit (logo, frame, intro, outro)</label>
+      <div class="ac-export">
+        <div class="ac-dest"><span class="muted">Save to</span> <b class="exp-dir" title="Where exported videos are saved">Downloads › 22-clips</b> <button class="exp-dir-pick">📁 Change…</button></div>
+        <button id="ac-all" class="wide">⬇ Export all clips</button>
       </div>
-      <button id="ac-all" class="wide" style="margin-top:10px">⬇ Export all clips</button>
     </div>
     <div class="ac-col ac-mid">
       <div class="ac-prev">
@@ -764,12 +801,12 @@ header label.muted{font-weight:700;font-size:13px}
           <button id="ac-here" title="Make a clip around this spot in the preview">＋ Clip here</button>
         </div>
       </div>
-      <div id="ac-list"></div>
-    </div>
-    <div class="ac-col ac-right">
-      <div class="tr-head"><h3>Transcript</h3><button class="tr-tog" id="ac-trtog" title="Show or hide the transcript">Hide ›</button></div>
-      <div id="ac-selbar"></div>
-      <div id="ac-tr"></div>
+      <div class="ac-tabs"><button data-actab="clips" class="on" id="ac-tab-clips">Clips</button><button data-actab="tr" id="ac-tab-tr">Transcript</button></div>
+      <div id="ac-list" class="ac-pane"></div>
+      <div class="ac-pane ac-right" hidden>
+        <div id="ac-selbar"></div>
+        <div id="ac-tr"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -1830,7 +1867,7 @@ async function startExport(name = 'my-video', title = 'Exporting…') {
     done.push(typeof r === 'string' ? r : `${name}-${sfx}`);
   }
   $('#exp-title').textContent = 'Done! 🎉';
-  $('#exp-msg').textContent = `Saved ${done.join(' and ')} in Downloads › 22-clips. Same edit, same length: one for YouTube, one for Shorts / TikTok / Reels.`;
+  $('#exp-msg').textContent = `Saved ${done.join(' and ')} in ${expDirName()}. Same edit, same length: one for YouTube, one for Shorts / TikTok / Reels.`;
   return true;
 }
 async function exportOne(name, title, tgt, fmt) {
@@ -1873,7 +1910,7 @@ async function liveExport(name, title) {
     const a = $('#exp-dl'); a.href = expUrl; a.download = file; a.hidden = false;
     a.click();
     $('#exp-title').textContent = 'Done! 🎉';
-    $('#exp-msg').textContent = `Saved as ${file} in Downloads › 22-clips (File menu › Open exports folder).` + (ext === 'webm' ? ' YouTube accepts WebM files directly.' : '');
+    $('#exp-msg').textContent = `Saved as ${file} in ${expDirName()} (File menu › Open exports folder).` + (ext === 'webm' ? ' YouTube accepts WebM files directly.' : '');
     $('#exp-bar').style.width = '100%'; $('#exp-cancel').textContent = 'Close';
     $('#exp-social').hidden = !(window.native && window.native.openSocial); markSocials(total()); renderIdeas($('#exp-ideas'));
     if (expResolve) { expResolve(true); expResolve = null; }
@@ -2285,7 +2322,7 @@ async function fastExport(name, title, tgt = { W: cv1.width, H: cv1.height, fk: 
   FX.on = false;
   const file = out.split(/[\\/]/).pop(), secs = Math.round((performance.now() - t0) / 1000);
   $('#exp-title').textContent = 'Done! 🎉'; $('#exp-bar').style.width = '100%'; $('#exp-cancel').textContent = 'Close';
-  msg(`Saved as ${file} in Downloads › 22-clips. Took ${secs < 60 ? secs + ' s' : Math.floor(secs / 60) + ' min ' + (secs % 60) + ' s'} for a ${fmt(T).replace(/\.\d$/, '')} video.`);
+  msg(`Saved as ${file} in ${expDirName()}. Took ${secs < 60 ? secs + ' s' : Math.floor(secs / 60) + ' min ' + (secs % 60) + ' s'} for a ${fmt(T).replace(/\.\d$/, '')} video.`);
   $('#exp-social').hidden = false; markSocials(T); renderIdeas($('#exp-ideas'));
   return file;
 }
@@ -2303,6 +2340,24 @@ function markSocials(T) {
     b.textContent = b.textContent.replace(/ ⚠$/, '') + (p ? ' ⚠' : '');
   });
 }
+// ---------- export folder ----------
+let EXPDIR = { path: '', isDefault: true };
+const expDirName = () => EXPDIR.isDefault || !EXPDIR.path ? 'Downloads › 22-clips' : EXPDIR.path;
+function showExpDir(d) {
+  if (d) EXPDIR = d;
+  const short = EXPDIR.isDefault || !EXPDIR.path ? 'Downloads › 22-clips' : EXPDIR.path.split(/[\\/]/).filter(Boolean).slice(-2).join(' › ');
+  document.querySelectorAll('.exp-dir').forEach(el => { el.textContent = el.closest('#btn-expdir') ? short : expDirName(); el.title = EXPDIR.path || ''; });
+  $('#btn-expdir').title = 'Exports save to ' + (EXPDIR.path || 'Downloads › 22-clips') + '. Click to choose another folder.';
+}
+if (window.native && window.native.exportDirGet) {
+  window.native.exportDirGet().then(showExpDir);
+  window.native.onExportDir(showExpDir);
+  document.addEventListener('click', async e => {
+    if (!e.target.closest('.exp-dir-pick')) return;
+    const before = EXPDIR.path, d = await window.native.exportDirPick(); showExpDir(d);
+    if (d.path !== before) toast('Exports will save to ' + expDirName());
+  });
+} else document.querySelectorAll('.exp-dir-pick,.ac-dest,.exp-dest').forEach(el => { el.hidden = true; });
 $('#exp-show').onclick = () => window.native.showExport();
 $('#exp-cancel').onclick = () => {
   if (FX.on) { FX.cancel = true; window.native.exportCancel(); return; }
@@ -4064,15 +4119,17 @@ function selRange() {
   const b = AC_.selB == null ? AC_.selA : AC_.selB;
   return [Math.min(AC_.selA, b), Math.max(AC_.selA, b)];
 }
-// The transcript sits in a thin strip until you want it (always open for talking videos that have one).
+// Under the preview: Clips and Transcript tabs. Talking videos with a transcript start on the transcript.
+let acTab = null;
 function updTrPanel() {
-  const m = acMedia(), has = !!(m && m.transcript), pref = localStorage.getItem('22clips-ac-tr');
-  const open = pref ? pref === '1' : has && acMode() === 'talk';
-  $('.ac-body').classList.toggle('tr-closed', !open);
-  $('#ac-trtog').textContent = open ? 'Hide ›' : '‹ Transcript' + (has ? '' : ' (none yet)');
-  requestAnimationFrame(() => drawACGraph());
+  const m = acMedia(), has = !!(m && m.transcript);
+  const tab = acTab || (has && acMode() === 'talk' && !AC_.clips.length ? 'tr' : 'clips');
+  $('#ac-list').hidden = tab !== 'clips'; $('.ac-right').hidden = tab !== 'tr';
+  $('#ac-tab-clips').classList.toggle('on', tab === 'clips'); $('#ac-tab-tr').classList.toggle('on', tab === 'tr');
+  $('#ac-tab-clips').textContent = AC_.clips.length ? `Clips (${AC_.clips.length})` : 'Clips';
+  $('#ac-tab-tr').textContent = 'Transcript' + (has ? '' : ' (none yet)');
 }
-$('#ac-trtog').onclick = () => { localStorage.setItem('22clips-ac-tr', $('.ac-body').classList.contains('tr-closed') ? '1' : '0'); updTrPanel(); };
+document.querySelector('.ac-tabs').addEventListener('click', e => { const b = e.target.closest('[data-actab]'); if (b) { acTab = b.dataset.actab; updTrPanel(); } });
 function renderACTranscript() {
   updTrPanel();
   const m = acMedia(), el = $('#ac-tr'), bar = $('#ac-selbar');
@@ -4092,7 +4149,7 @@ function renderACTranscript() {
     : '<span class="muted">Click a sentence to start a clip, shift-click to end it. Click a time to jump there.</span>';
 }
 function renderACList() {
-  const el = $('#ac-list');
+  const el = $('#ac-list'); requestAnimationFrame(updTrPanel);
   if (!AC_.clips.length) {
     el.innerHTML = `<p class="muted">Pick the kind of video, then click <b>Find clips</b>. You can also play the video above and press <b>＋ Clip here</b> to make one yourself.</p>`;
     return;
@@ -4255,6 +4312,7 @@ $('#ac-import').onclick = () => $('#file').click();
 $('#ac-src').onchange = () => { AC_.clips = []; AC_.selA = AC_.selB = null; AC_.cur = -1; renderACAll(); };
 $('#ac-tx').onclick = () => { const m = acMedia(); if (!m) return toast('Import a video first'); acTranscribe(m); };
 $('#ac-find').onclick = async () => {
+  acTab = 'clips';
   const m = acMedia(); if (!m) return toast('Import a video first');
   const mode = acMode() === 'perfect' ? 'baseball' : acMode(), [a, b] = acLengths(), n = +$('#ac-n').value;
   if (mode === 'talk' && !m.transcript && !(await acTranscribe(m))) return;

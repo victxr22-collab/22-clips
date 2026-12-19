@@ -29,6 +29,10 @@ contextBridge.exposeInMainWorld('native', {
   // Opens a social network's upload page in the browser; shows the exported video in its folder.
   openSocial: key => ipcRenderer.invoke('open-social', key),
   showExport: () => ipcRenderer.invoke('show-export'),
+  exportDirGet: () => ipcRenderer.invoke('export-dir-get'),
+  exportDirPick: () => ipcRenderer.invoke('export-dir-pick'),
+  exportDirReset: () => ipcRenderer.invoke('export-dir-reset'),
+  onExportDir: cb => { ipcRenderer.removeAllListeners('export-dir'); ipcRenderer.on('export-dir', (_e, d) => cb(d)); },
   copyText: t => ipcRenderer.invoke('copy-text', String(t).slice(0, 5000)),
   // Real path of a file the user picked or dropped (empty if unknown).
   pathFor: file => { if (file && typeof file.localPath === 'string') return file.localPath; try { return webUtils.getPathForFile(file) || ''; } catch { return ''; } },

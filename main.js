@@ -202,6 +202,27 @@ ipcMain.handle('convert-media', (e, file, mode) => new Promise((resolve, reject)
   });
 }));
 ipcMain.handle('convert-cancel', () => { if (converting) converting.kill(); });
+// ---------- export folder ----------
+// Exports go to Downloads\22-clips until the user picks a folder of their own; the choice is remembered.
+const SETTINGS = () => path.join(app.getPath('userData'), 'settings.json');
+const readSettings = () => { try { return JSON.parse(fs.readFileSync(SETTINGS(), 'utf8')) || {}; } catch { return {}; } };
+const writeSettings = o => { fs.writeFileSync(SETTINGS(), JSON.stringify({ ...readSettings(), ...o }, null, 2)); };
+const DEFAULT_EXPORT = () => path.join(app.getPath('downloads'), '22-clips');
+function exportDir() {
+  const d = readSettings().exportDir;
+  if (typeof d === 'string' && d && fs.existsSync(d)) return d;
+  const def = DEFAULT_EXPORT(); fs.mkdirSync(def, { recursive: true }); return def;
+}
+const dirInfo = () => { const d = exportDir(); return { path: d, isDefault: path.resolve(d) === path.resolve(DEFAULT_EXPORT()) }; };
+async function pickExportDir() {
+  const r = await dialog.showOpenDialog(win, { title: 'Choose where exported videos are saved', defaultPath: exportDir(), buttonLabel: 'Save exports here', properties: ['openDirectory', 'createDirectory'] });
+  if (!r.canceled && r.filePaths[0]) { writeSettings({ exportDir: r.filePaths[0] }); if (win) win.webContents.send('export-dir', dirInfo()); }
+  return dirInfo();
+}
+ipcMain.handle('export-dir-get', () => dirInfo());
+ipcMain.handle('export-dir-pick', () => pickExportDir());
+ipcMain.handle('export-dir-reset', () => { writeSettings({ exportDir: null }); const i = dirInfo(); if (win) win.webContents.send('export-dir', i); return i; });
+
 // ---------- fast export ----------
 // The editor describes the edit (which bits of which files, where, with what fades) and FFmpeg renders it
 // straight to an MP4, much faster than playing it back in real time. Text, captions and pictures are drawn by
@@ -265,7 +286,7 @@ const runExport = (e, id, job, enc) => new Promise((resolve, reject) => {
     args.push('-i', inp.path);
   }
   const graph = path.join(dir, 'graph.txt'); fs.writeFileSync(graph, String(job.graph));
-  const outDir = path.join(app.getPath('downloads'), '22-clips'); fs.mkdirSync(outDir, { recursive: true });
+  const outDir = exportDir();
   const name = String(job.name || 'my-video').replace(/[^\w .()-]+/g, '-').slice(0, 80) || 'my-video';
   const out = uniquePath(outDir, name + '.mp4'), part = out + '.part';
   args.push('-filter_complex_script', graph, '-map', '[vout]', '-map', '[aout]', '-t', (+job.T).toFixed(3), '-r', '30',
@@ -447,12 +468,11 @@ function createWindow() {
   ipcMain.handle('copy-text', (_e, t) => { clipboard.writeText(String(t)); });
   ipcMain.handle('show-export', () => {
     if (lastExport && fs.existsSync(lastExport)) return shell.showItemInFolder(lastExport);
-    const d = path.join(app.getPath('downloads'), '22-clips'); fs.mkdirSync(d, { recursive: true }); shell.openPath(d);
+    shell.openPath(exportDir());
   });
-  // Exports and subtitle files go straight to Downloads\22-clips (no Save dialog for every clip).
+  // Exports and subtitle files go straight to the export folder (no Save dialog for every clip).
   win.webContents.session.on('will-download', (_e, item) => {
-    const dir = path.join(app.getPath('downloads'), '22-clips');
-    fs.mkdirSync(dir, { recursive: true });
+    const dir = exportDir();
     const target = uniquePath(dir, item.getFilename());
     item.setSavePath(target);
     if (/\.(mp4|webm)$/i.test(target)) lastExport = target;
@@ -491,7 +511,8 @@ const buildMenu = () => Menu.buildFromTemplate([
     { label: 'Save as series template…', click: menuCmd('save-template') },
     { label: 'Home', accelerator: 'CmdOrCtrl+H', click: menuCmd('home') },
     { type: 'separator' },
-    { label: 'Open exports folder', click: () => { const d = path.join(app.getPath('downloads'), '22-clips'); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); } },
+    { label: 'Open exports folder', click: () => shell.openPath(exportDir()) },
+    { label: 'Choose export folder…', click: () => pickExportDir() },
     { type: 'separator' }, { role: 'quit', label: 'Exit' } ] },
   { label: 'View', submenu: [ { role: 'reload' }, { role: 'togglefullscreen' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'toggleDevTools' } ] },
   { label: 'Help', submenu: [ { label: 'Check for updates…', click: () => updater.checkForUpdates({ manual: true }) }, { type: 'separator' }, { label: 'About 22-clips', click: () => dialog.showMessageBox(win, { title: 'About 22-clips', message: `22-clips ${app.getVersion()}`, detail: 'Your own video editor. Free, private, and yours.', icon: path.join(__dirname, 'build', 'icon-256.png') }) } ] }
