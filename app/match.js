@@ -36,12 +36,19 @@
     }
     return { score: best, x: bx, y: by };
   }
-  // Score of one frame against a learned profile: the graphic only ever shows up near the spots seen in the examples.
+  // Score of one frame against a learned profile: the graphic shows up near the spots seen in the examples,
+  // or at the mirror spot on the other side of the screen (baseball games put the HOME RUN animation on the
+  // left or the right depending on which side the batter hits from), so one example covers both.
   function frameScore(frame, profile) {
     let best = -1;
     for (const t of profile.templates) for (const [px, py] of t.pos) {
-      const r = search(frame, t, px - 4, py - 4, px + 4, py + 4, 2);
+      let r = search(frame, t, px - 4, py - 4, px + 4, py + 4, 2);
       if (r.score > best) best = r.score;
+      const mx = FW - px - t.w;
+      if (Math.abs(mx - px) > 8 && !t.pos.some(([qx, qy]) => Math.abs(qx - mx) <= 12 && Math.abs(qy - py) <= 6)) {
+        r = search(frame, t, mx - 12, py - 6, mx + 12, py + 6, 2);
+        if (r.score > best) best = r.score;
+      }
     }
     return best;
   }

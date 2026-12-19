@@ -3917,7 +3917,8 @@ function bannerEvents(m, profs) {
     for (let i = 0; i < h.times.length; i++) {
       if (sc[i] < prof.thr) continue;
       const t = h.times[i];
-      if (g && t - g.last < 20) { g.last = t; g.n++; g.max = Math.max(g.max, sc[i]); }
+      // frames of one animation belong together; 8 s without it means a new moment (back-to-back homers count twice)
+      if (g && t - g.last < 8) { g.last = t; g.n++; g.max = Math.max(g.max, sc[i]); }
       else { g = { a: t, last: t, n: 1, max: sc[i] }; out.push(g); }
     }
     // one lucky frame isn't enough unless it's a very clear match
