@@ -3799,7 +3799,10 @@ async function teachCheck() {
   let noise = 0;
   TEACH.ex.forEach((ex, i) => ex.frames.forEach((fr, k) => { if (Math.abs(ex.times[k] - ex.times[found[i].k ?? 0]) > 4) noise = Math.max(noise, Match.frameScore(fr, prof)); }));
   const hits = found.filter(b => b.score >= 0.6), minHit = hits.length ? Math.min(...hits.map(b => b.score)) : 1;
-  prof.thr = Math.round(clamp(Math.max(noise + 0.08, 0.62), 0.62, Math.max(0.62, minHit - 0.05)) * 100) / 100;
+  // Look-alike graphics in the same spot and style (STRIKEOUT! vs HOME RUN!) can score up to ~0.8, real ones score ~0.9+,
+  // so ask for 0.80 at least, unless your own clips only matched lower than that.
+  const floor = Math.min(0.8, Math.max(0.62, minHit - 0.05));
+  prof.thr = Math.round(clamp(Math.max(noise + 0.08, floor), floor, Math.max(floor, minHit - 0.05)) * 100) / 100;
   // Where in the user's own clips the graphic shows up (used to place the clip around it).
   const rel = found.map((b, i) => b.score >= prof.thr && TEACH.ex[i].times.length ? TEACH.ex[i].times[b.k] / (TEACH.ex[i].times.at(-1) + 0.5) : null).filter(v => v != null).sort((a, b) => a - b);
   prof.pre = rel.length ? clamp(rel[rel.length >> 1], 0.2, 0.8) : 0.5;
