@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>22-clips</title>
 <link rel="icon" href="icon.png">
+<script>
+// On a phone (in a browser, not the desktop app), open the phone version instead. Add ?desktop to the address to stay here.
+if (!window.native && /iPhone|iPod|Android.+Mobile/.test(navigator.userAgent) && !/[?&]desktop/.test(location.search)) location.replace('mobile.html');
+</script>
 <style>
 :root{--bg:#050507;--panel:#0c0d11;--panel2:#15161c;--panel3:#1d1f27;--line:#22242d;--line2:#30323d;--text:#f3f4f8;--mute:#aeb3c4;--accent:#7b6bff;--blue:#4f8cff;--pink:#ff5ca8;--red:#ff4d6a;
   --grad:linear-gradient(135deg,#4f8cff 0%,#7b6bff 52%,#ff5ca8 100%)}
