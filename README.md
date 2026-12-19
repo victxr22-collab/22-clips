@@ -40,6 +40,14 @@
 
 ![Auto Clips finds the best moments in a long video](docs/auto-clips.png)
 
+## 📱 Phone version (iPhone)
+Finish your clips on your phone: trim, captions and portrait layout (Zoomed in, Full frame, Facecam on top, Camera only), with a full-screen 9:16 preview and a timeline you swipe with your thumb.
+1. On your iPhone, open **https://victxr22-collab.github.io/22-clips/mobile.html** in Safari.
+2. Tap **Share**, then **Add to Home Screen**. 22-clips now opens like an app, full screen.
+3. Tap **Open a clip** and pick a video from Photos or Files. When you're done, tap **Export**, then **Save video** to put it in Photos or post it straight to TikTok, YouTube or Instagram.
+
+Everything runs on the phone (free, nothing is uploaded). Captions download a free speech model the first time, so use Wi-Fi. Export plays your Short once while recording it, so keep the app open until it finishes. Auto Clips stays on the PC app because it needs a computer's power.
+
 ## How to install (Windows)
 1. Go to **[Releases](../../releases/latest)** and download the `22-clips-Setup-….exe` file.
    If your browser blocks it, press **Ctrl + J** and choose **Keep**.
