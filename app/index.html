@@ -2584,7 +2584,7 @@ const CALLS = [
 const TAGS = { hr: ['hr', 'Home run'], hit: ['', 'Big hit'], contact: ['other', 'Ball in play'], play: ['', 'Big play'], crowd: ['', 'Crowd erupts'], loud: ['', 'Loud moment'], talk: ['talk', 'Talking point'], other: ['other', 'Another good moment'] };
 const MODE_HELP = {
   baseball: 'Listens for the crack of the bat followed by the crowd going wild, plus the announcer\'s calls ("it\'s gone!", "home run"). Works without a transcript; transcribing adds the announcer calls.',
-  perfect: 'Finds every PERFECT / PERFECT swing in MLB The Show, on the left or right side of the screen (left- or right-handed hitters). Ready to use, nothing to teach. If it misses some in your setup, click Teach again below and box the graphic in one of your clips.',
+  perfect: 'Finds every PERFECT / PERFECT swing in MLB The Show (the graphic at the bottom left, for lefties and righties). Ready to use, nothing to teach. If it misses some in your setup, click Teach again below and box the graphic in one of your clips.',
   talk: 'Finds strong hooks and complete thoughts in what people say. Needs a transcript (done automatically).',
   loud: 'Finds the moments where the audio gets much louder than usual: hype, reactions, crowds. For the best results in a game, teach it the graphic the game shows for your big moments (GOAL!, VICTORY, MULTI KILL…) below.'
 };
@@ -3875,7 +3875,7 @@ function renderHRBox() {
   const mom = g ? (g.moment || 'Home run') : 'moment';
   const status = !st.sel ? `<span class="muted">Not looking for a game graphic.</span>`
     : st.sel === 'all' ? `<span class="muted">Looks for every graphic you've taught.</span>`
-    : g && g.prof ? (g.prof.found === 'built-in' ? `<b style="color:#7be0a0">✓ Ready to use</b> <span class="muted">(built into 22-clips; finds it on the left or right side)</span>` : `<b style="color:#7be0a0">✓ Taught</b> <span class="muted">(found in ${g.prof.found} of your clips)</span>`)
+    : g && g.prof ? (g.prof.found === 'built-in' ? `<b style="color:#7be0a0">✓ Ready to use</b> <span class="muted">(built into 22-clips, nothing to teach)</span>` : `<b style="color:#7be0a0">✓ Taught</b> <span class="muted">(found in ${g.prof.found} of your clips)</span>`)
     : `<span class="muted">Not taught yet. Click <b>Teach</b> and box the graphic in one clip of a ${esc(mom.toLowerCase())} from this game.</span>`;
   const onlyLabel = st.sel === 'all' ? 'Only taught moments' : 'Only ' + esc(plural(mom.toLowerCase()));
   el.innerHTML = `<label class="f" style="margin:0"><span>Game</span><select id="hr-game">${opts}</select></label>
