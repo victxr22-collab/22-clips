@@ -44,6 +44,11 @@ h3{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute
 .muted{color:var(--mute);font-size:12px}
 #viewer{display:flex;flex-direction:column;min-height:0;min-width:0}
 #stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:14px;background:#0a0b0d}
+#vbar{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px 10px 2px;background:#0a0b0d}
+#vbar[hidden]{display:none}
+#vbar .vb-l{font-size:12px;color:var(--mute);font-weight:600;margin-right:4px}
+#vbar button{padding:5px 10px;font-size:12px}
+#vbar button.on{border-color:var(--accent);background:#2a2340;color:#fff;box-shadow:0 0 0 1px var(--accent)}
 #preview,#preview2{max-width:100%;max-height:100%;background:#000;box-shadow:0 0 0 1px var(--line)}
 #stage.both{gap:14px}
 #stage.both #preview{max-width:calc(100% - 14px - 30%)}
@@ -505,6 +510,12 @@ header label.muted{font-weight:700;font-size:13px}
     <section id="viewer">
       <div id="tplbar" hidden><svg class="i"><use href="#i-layers"/></svg><span id="tplbar-t"></span><button id="tplbar-add" class="primary"><svg class="i"><use href="#i-upload"/></svg>Add footage</button><button id="tplbar-x" title="Hide">✕</button></div>
       <div id="stage"><canvas id="preview" width="1920" height="1080"></canvas><canvas id="preview2" width="1080" height="1920" hidden></canvas></div>
+      <div id="vbar" hidden><span class="vb-l">Portrait layout</span>
+        <button data-vl="cover" title="Gameplay zoomed in to fill the whole vertical screen">⛶ Zoomed in</button>
+        <button data-vl="contain" title="The whole picture, with space above and below">▭ Full frame</button>
+        <button data-vl="stack" title="Your facecam on top, gameplay below">▤ Facecam on top</button>
+        <button data-vl="cam" title="Just your camera, full screen">◉ Camera only</button>
+        <button data-vl="edit" title="Move and size the facecam box, swap top/bottom, zoom the gameplay">📐 Adjust facecam…</button></div>
       <div id="transport">
         <button id="btn-start" title="Go to start (Home)"><svg class="i"><use href="#i-back"/></svg></button>
         <button id="play" title="Play / pause (Space)"><svg class="i"><use href="#i-play"/></svg>Play</button>
@@ -731,9 +742,10 @@ header label.muted{font-weight:700;font-size:13px}
         <option value="16:9">Landscape 16:9 (YouTube)</option>
         <option value="both">Both: vertical + landscape</option></select></label>
       <label class="f" id="ac-vfit-row"><span>Vertical framing</span><select id="ac-vfit">
-        <option value="cover">Full screen gameplay</option>
-        <option value="stack">Facecam + gameplay</option>
-        <option value="cam">Full screen camera</option>
+        <option value="cover">Zoomed in (fills the screen)</option>
+        <option value="contain">Full frame (whole picture)</option>
+        <option value="stack">Facecam on top + gameplay</option>
+        <option value="cam">Camera only</option>
         <option value="face">Follow faces (talking, vlogs)</option></select></label>
       <button id="ac-layout" style="margin:-2px 0 6px">📐 Vertical layout…</button>
       <label class="chk"><input type="checkbox" id="ac-cap" checked> Word-by-word captions</label>
@@ -1082,6 +1094,7 @@ function setAspect(a) {
   S.fmt = a; $('#aspect').value = a;
   cv2.hidden = a !== 'both'; $('#stage').classList.toggle('both', a === 'both');
   if (typeof renderInspector === 'function' && S.sel && S.sel.kind === 'clip') renderInspector();
+  if (typeof updVbar === 'function') updVbar();
 }
 // Landscape + vertical works on one video (so both versions are the same moment and length).
 const mainVideos = () => [...new Set(S.clips.map(c => mediaById(c.mediaId)).filter(m => m && m.type === 'video' && !m.brandId))];
@@ -1466,6 +1479,7 @@ const actions = extra => `<div class="btns">${extra || ''}<button data-act="spli
 
 let inspDirty = false;
 function renderInspector() {
+  try { updVbar(); } catch {}
   inspDirty = false;
   const el = $('#inspector'), s = S.sel, o = s && find(s.kind, s.id);
   if (!o) {
@@ -1516,8 +1530,8 @@ function renderInspector() {
                range('Volume', 'volume', o.volume, 0, 2, 0.01, pct) + keysUI(o)) +
       `<div class="row">${num('Fade in (s)', 'fadeIn', o.fadeIn)}${num('Fade out (s)', 'fadeOut', o.fadeOut)}</div>` +
       (S.fmt !== '9:16' ? selectF(isBoth() ? 'Landscape framing' : 'Framing', 'fit', o.fit, [['contain', 'Fit (show whole picture)'], ['cover', 'Fill (crop to frame)']].concat(isImg ? [] : [['face', 'Follow face (auto-reframe)']])) : '') +
-      (S.fmt === '9:16' || isBoth() ? selectF(isBoth() ? 'Vertical framing' : 'Framing', 'vfit', fitFor(o, 'v'), [['cover', 'Full screen gameplay'], ['contain', 'Fit (black bars)']]
-        .concat(isImg ? [] : [['stack', 'Facecam + gameplay'], ['cam', 'Full screen camera'], ['face', 'Follow face (auto-reframe)']])) +
+      (S.fmt === '9:16' || isBoth() ? selectF(isBoth() ? 'Vertical framing' : 'Framing', 'vfit', fitFor(o, 'v'), [['cover', 'Zoomed in (fills the screen)'], ['contain', 'Full frame (whole picture)']]
+        .concat(isImg ? [] : [['stack', 'Facecam on top + gameplay'], ['cam', 'Camera only'], ['face', 'Follow face (auto-reframe)']])) +
         (!isImg ? `<button data-cam="${m.id}" style="margin:-2px 0 10px">📐 Vertical layout…</button>` : '') : '') +
       actions();
   } else if (s.kind === 'text') {
@@ -1589,7 +1603,28 @@ $('#inspector').addEventListener('input', e => {
 function markSel() {
   document.querySelectorAll('.clip').forEach(d => d.classList.toggle('sel', !!S.sel && d.dataset.id === S.sel.id));
 }
-function renderAll() { wake(); renderTimeline(); renderInspector(); prepDuck(); }
+function renderAll() { wake(); renderTimeline(); renderInspector(); prepDuck(); updVbar(); }
+// Portrait layout bar under the preview: one click switches how the game footage fills the vertical video.
+const vbClips = () => S.clips.filter(c => { const m = mediaById(c.mediaId); return m && m.type === 'video' && !m.brandId; });
+function updVbar() {
+  const cs = vbClips(), show = (S.fmt === '9:16' || isBoth()) && cs.length > 0;
+  $('#vbar').hidden = !show; if (!show) return;
+  const sel = S.sel && S.sel.kind === 'clip' && cs.find(c => c.id === S.sel.id), cur = fitFor(sel || cs[0], 'v');
+  for (const b of $('#vbar').querySelectorAll('[data-vl]')) b.classList.toggle('on', b.dataset.vl === cur);
+}
+$('#vbar').addEventListener('click', async e => {
+  const b = e.target.closest('[data-vl]'); if (!b) return;
+  const cs = vbClips(); if (!cs.length) return;
+  const sel = S.sel && S.sel.kind === 'clip' && cs.find(c => c.id === S.sel.id), first = sel || cs[0], m = mediaById(first.mediaId);
+  let v = b.dataset.vl;
+  if (v === 'edit' || (isLayout(v) && !m.cam)) {   // pick the facecam box first
+    const r = await openCamBox(m, first.in, v === 'edit' ? (isLayout(fitFor(first, 'v')) ? fitFor(first, 'v') : 'stack') : v);
+    if (!r) return; v = r;
+  }
+  pushHist();
+  for (const c of cs) c.vfit = v;   // every clip of your footage, so the whole Short matches
+  renderInspector(); updVbar(); wake();
+});
 
 /* ---------------- inspector events ---------------- */
 $('#inspector').addEventListener('input', e => {
@@ -3601,7 +3636,7 @@ document.addEventListener('click', e => {
 const STKEY = '22clips-styles';
 const stLoad = () => { try { return JSON.parse(localStorage.getItem(STKEY) || '[]'); } catch (e) { return []; } };
 const stSave = L => localStorage.setItem(STKEY, JSON.stringify(L));
-const VFIT_NAMES = { cover: 'Full screen gameplay', contain: 'Fit with bars', stack: 'Facecam + gameplay', cam: 'Full screen camera', face: 'Follow face' };
+const VFIT_NAMES = { cover: 'Zoomed in', contain: 'Full frame', stack: 'Facecam on top', cam: 'Camera only', face: 'Follow face' };
 // Reads the look of the current edit.
 function captureStyle(name) {
   const main = S.clips.find(c => { const m = mediaById(c.mediaId); return m && m.type === 'video' && !m.brandId; });
