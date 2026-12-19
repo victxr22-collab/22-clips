@@ -55,6 +55,7 @@ contextBridge.exposeInMainWorld('native', {
   cancelConvert: () => ipcRenderer.invoke('convert-cancel'),
   // Small grayscale frames of a short clip (teaching the home run graphic).
   exampleFrames: path => ipcRenderer.invoke('example-frames', path),
+  framesAt: (path, start, seconds) => ipcRenderer.invoke('frames-at', path, start, seconds),
   // How much each moment of a video looks like the learned graphic.
   scanGraphic: (path, proxyId, profile, onProgress) => {
     const h = (_e, sec) => onProgress && onProgress(sec);

@@ -73,11 +73,11 @@ ipcMain.handle('audio-features', (e, file) => new Promise((resolve, reject) => {
 // ---------- looking at the picture (home run graphics) ----------
 const Match = require('./app/match.js');
 // Runs FFmpeg to get small grayscale frames; calls onFrame(frame, time) for each, in order.
-function grayFrames(src, { fps, keyOnly, maxSeconds }, onFrame, onProgress) {
+function grayFrames(src, { fps, keyOnly, maxSeconds, start }, onFrame, onProgress) {
   return new Promise((resolve, reject) => {
     const F = Match.FW * Match.FH;
     const vf = (fps ? `fps=${fps},` : '') + `scale=${Match.FW}:${Match.FH},format=gray,showinfo`;
-    const args = ['-nostdin', '-hide_banner', '-nostats', ...(keyOnly ? ['-skip_frame', 'nokey'] : ['-hwaccel', 'auto']), '-i', src,
+    const args = ['-nostdin', '-hide_banner', '-nostats', ...(keyOnly ? ['-skip_frame', 'nokey'] : ['-hwaccel', 'auto']), ...(start ? ['-ss', String(start)] : []), '-i', src,
       ...(maxSeconds ? ['-t', String(maxSeconds)] : []), '-an', '-sn', '-vf', vf, '-fps_mode', 'passthrough', '-f', 'rawvideo', 'pipe:1'];
     const ff = spawn(FFMPEG, args, { windowsHide: true });
     const times = []; let tail = '', err = '', buf = Buffer.alloc(0), n = 0, lastP = 0;
@@ -108,6 +108,14 @@ ipcMain.handle('example-frames', async (_e, file) => {
   const frames = [];
   const times = await grayFrames(file, { fps: 2, maxSeconds: 180 }, f => frames.push(f));
   return { frames, times };
+});
+// A few seconds of frames from inside a video (to learn from a clip that was wrong).
+ipcMain.handle('frames-at', async (_e, file, start, seconds) => {
+  if (typeof file !== 'string' || !fs.existsSync(file)) throw new Error('File not found');
+  start = Math.max(0, +start || 0); seconds = Math.min(30, Math.max(0.5, +seconds || 4));
+  const frames = [];
+  const times = await grayFrames(file, { fps: 3, maxSeconds: seconds, start }, f => frames.push(f));
+  return { frames, times: times.map(t => t + start) };
 });
 // Scores every sampled frame of a whole video against a learned graphic. Uses the smooth-preview
 // copy when there is one (a full picture every 1/3 s, very fast to read), else the original at 3 per second.

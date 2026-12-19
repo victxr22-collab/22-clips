@@ -39,23 +39,43 @@
   // Score of one frame against a learned profile. The graphic shows up near the spots seen in the examples,
   // or anywhere else at the same height: baseball games put the HOME RUN banner on the left or the right
   // depending on which side the batter hits from, so one example covers both.
-  function frameScore(frame, profile) {
-    let best = -1;
-    for (const t of profile.templates) {
-      const rows = [];
+  function locate(frame, profile) {
+    let best = { score: -1, ti: 0, x: 0, y: 0 };
+    profile.templates.forEach((t, ti) => {
+      const rows = [], take = r => { if (r.score > best.score) best = { score: r.score, ti, x: r.x, y: r.y }; };
       for (const [px, py] of t.pos) {
-        const r = search(frame, t, px - 4, py - 4, px + 4, py + 4, 1);
-        if (r.score > best) best = r.score;
+        take(search(frame, t, px - 4, py - 4, px + 4, py + 4, 1));
         if (!rows.some(y => Math.abs(y - py) <= 3)) rows.push(py);
       }
-      if (best >= 0.9) continue;   // already a clear match where it was taught
-      for (const py of rows) {
-        const r = search(frame, t, 0, py - 2, FW - t.w, py + 2, 2, 1);   // every row, every other column
-        if (r.score > best) best = r.score;
-      }
-    }
+      if (best.score >= 0.9) return;   // already a clear match where it was taught
+      for (const py of rows) take(search(frame, t, 0, py - 2, FW - t.w, py + 2, 2, 1));   // every row, every other column
+    });
     return best;
   }
-  const api = { FW, FH, makeTemplate, nccAt, search, frameScore };
+  // "Not a home run": a bigger picture around the match in a wrong clip (e.g. the same banner saying STRIKEOUT!).
+  // A frame that looks like one of these around the match is not the moment.
+  const NEG_CUT = 0.75;
+  function makeNegative(frame, profile) {
+    const b = locate(frame, profile), t = profile.templates[b.ti]; if (!t || b.score < 0.3) return null;
+    const px = 6, py = Math.max(10, t.h);
+    const X = Math.max(0, b.x - px), Y = Math.max(0, b.y - py), W = Math.min(FW, b.x + t.w + px) - X, H = Math.min(FH, b.y + t.h + py) - Y;
+    const n = makeTemplate(frame, X, Y, W, H); if (!n) return null;
+    return { ti: b.ti, ox: X - b.x, oy: Y - b.y, w: n.w, h: n.h, data: n.data };
+  }
+  function negScore(frame, profile, b) {
+    let m = -1;
+    for (const n of profile.neg || []) {
+      if (n.ti !== b.ti) continue;
+      const x = b.x + n.ox, y = b.y + n.oy, r = search(frame, n, x - 3, y - 3, x + 3, y + 3, 1);
+      if (r.score > m) m = r.score;
+    }
+    return m;
+  }
+  function frameScore(frame, profile) {
+    const b = locate(frame, profile);
+    if (profile.neg && profile.neg.length && b.score >= 0.5 && negScore(frame, profile, b) >= NEG_CUT) return Math.min(b.score, 0.3);
+    return b.score;
+  }
+  const api = { FW, FH, makeTemplate, nccAt, search, locate, frameScore, makeNegative, negScore, NEG_CUT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Match = api;
 })(this);
