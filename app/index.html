@@ -2782,6 +2782,13 @@ function findClips(m, mode, minL, maxL, n, prof = null, onlyHR = false) {
     // Overlaps a better clip: slide it out of the way as long as it still shows the moment itself.
     if (c.a == null) continue;
     const L = c.e - c.s, p = picked.find(p => c.s < p.e + 0.5 && c.e > p.s - 0.5);
+    // Two of your taught moments close together (back-to-back homers): keep both and split the time between them.
+    if (c.tag === 'hr' && p.tag === 'hr' && p.a != null && Math.abs(c.a - p.a) >= 4) {
+      const mid = (c.a + p.a) / 2, c2 = { ...c }, p2 = { ...p };
+      if (c.a > p.a) { c2.s = Math.max(c.s, mid); p2.e = Math.min(p.e, mid); } else { c2.e = Math.min(c.e, mid); p2.s = Math.max(p.s, mid); }
+      const others = picked.filter(x => x !== p), clear = x => !others.some(o => x.s < o.e && x.e > o.s);
+      if (clear(c2) && clear(p2)) { picked[picked.indexOf(p)] = p2; picked.push(c2); continue; }
+    }
     for (const s2 of [p.e + 0.5, p.s - 0.5 - L]) {
       const c2 = { ...c, s: Math.max(0, s2), e: Math.min(dur, Math.max(0, s2) + L) };
       if (c2.e - c2.s >= minL - 0.01 && c2.s <= c.a - 1 && c2.e >= c.a + 4 && free(c2)) { picked.push(c2); break; }
@@ -2811,6 +2818,7 @@ function findClips(m, mode, minL, maxL, n, prof = null, onlyHR = false) {
     const ws = wordsIn(m, c.s, c.e), text = ws.map(w => w.w).join(' ');
     let [cls, label] = TAGS[c.tag] || TAGS.other;
     if (c.moment) label = c.moment;
+    else if (prof && c.tag !== 'hr') label = 'Extra · ' + label;   // a guess, not one of your taught moments
     const pct = i < nMain ? Math.round(70 + 28 * (hi === lo ? 1 : (c.score - lo) / (hi - lo))) : Math.round(45 + 20 * (1 - (i - nMain) / Math.max(1, picked.length - nMain)));
     const title = c.title || (mode === 'talk' || !text ? label + ' at ' + fmt(c.a ?? c.s).slice(0, 5) : '“' + trunc(text, 70) + '”');
     return { s: Math.max(0, c.s - (mode === 'talk' ? 0.15 : 0)), e: Math.min(dur, c.e + (mode === 'talk' ? 0.35 : 0)), a: c.a, tag: c.tag, cls, label, title, text, pct };
@@ -3768,7 +3776,11 @@ async function teachCheck() {
   const W = Match.FW, H = Match.FH;
   const bestIn = (ex, ts) => {   // best match anywhere on screen, any frame
     let best = { score: -1 };
-    ex.frames.forEach((fr, k) => { for (const [ti, t] of ts.entries()) { const r = Match.search(fr, t, 0, 0, W - t.w, H - t.h, 2); if (r.score > best.score) best = { ...r, k, ti }; } });
+    ex.frames.forEach((fr, k) => { for (const [ti, t] of ts.entries()) {
+      // where it was boxed (to the pixel), the same height anywhere across (left/right-handed batters), then the whole screen
+      for (const r of [...t.pos.map(([x, y]) => Match.search(fr, t, x - 4, y - 4, x + 4, y + 4, 1)), ...t.pos.map(([, y]) => Match.search(fr, t, 0, y - 2, W - t.w, y + 2, 2, 1)), Match.search(fr, t, 0, 0, W - t.w, H - t.h, 2)])
+        if (r.score > best.score) best = { ...r, k, ti };
+    } });
     return best;
   };
   const found = [];
@@ -3845,7 +3857,7 @@ function renderHRBox() {
     : st.sel === 'all' ? `<span class="muted">Looks for every graphic you've taught.</span>`
     : g && g.prof ? `<b style="color:#7be0a0">✓ Taught</b> <span class="muted">(found in ${g.prof.found} of your clips)</span>`
     : `<span class="muted">Not taught yet. Click <b>Teach</b> and box the graphic in one clip of a ${esc(mom.toLowerCase())} from this game.</span>`;
-  const onlyLabel = st.sel === 'all' ? 'Only the moments I taught' : 'Only ' + esc(plural(mom.toLowerCase()));
+  const onlyLabel = st.sel === 'all' ? 'Only taught moments' : 'Only ' + esc(plural(mom.toLowerCase()));
   el.innerHTML = `<label class="f" style="margin:0"><span>Game</span><select id="hr-game">${opts}</select></label>
     <div id="hr-rename" hidden style="margin-top:6px">
       <input id="hr-name" maxlength="40" placeholder="Game, e.g. MVP Baseball 2005, Fortnite">
@@ -3853,7 +3865,7 @@ function renderHRBox() {
       <button data-hr="ok" class="primary" style="margin-top:4px">OK</button></div>
     <div style="margin-top:6px">${status}</div>
     ${g ? timingUI(g) : ''}
-    ${(st.sel === 'all' ? taught.length : g && g.prof) ? `<label class="chk" style="margin:6px 0 0"><input type="checkbox" id="ac-onlyhr"${localStorage.getItem('22clips-onlyhr') !== '0' ? ' checked' : ''}> ${onlyLabel} (finds all of them)</label>` : ''}
+    ${(st.sel === 'all' ? taught.length : g && g.prof) ? `<p class="muted" style="margin:6px 0 0">Finds every one of your ${onlyLabel.replace(/^Only /, '')}.</p><label class="chk" style="margin:4px 0 0" title="Off: you only get your taught moments. On: if it finds fewer than How many, the rest are its best guesses at other big moments."><input type="checkbox" id="ac-fill"${localStorage.getItem('22clips-fillhr') === '1' ? ' checked' : ''}> Also add other big moments (up to How many)</label>` : ''}
     <div>${g ? `<button data-hr="teach"${!g.prof ? ' class="primary"' : ''}>${g.prof ? 'Teach again' : 'Teach'}</button><button data-hr="rename" title="Rename this game or moment">✎ Rename</button><button data-hr="del" class="danger" title="Delete this game">✕</button>` : ''}<button data-hr="add">＋ Add game</button></div>`;
 }
 $('#ac-hrbox').addEventListener('click', e => {
@@ -3888,12 +3900,12 @@ $('#ac-hrbox').addEventListener('change', e => {
     if (e.target.value === 'custom') { $('#hr-custom').hidden = false; $('#hr-custom').dataset.k = tk; $('#hr-secs').value = g[tk] !== 'auto' && g[tk] != null ? g[tk] : 30; $('#hr-secs').focus(); return; }
     g[tk] = e.target.value === 'auto' ? 'auto' : +e.target.value; saveStore(st); return;
   }
-  if (e.target.id === 'ac-onlyhr') { localStorage.setItem('22clips-onlyhr', e.target.checked ? '1' : '0'); updHowMany(); }
+  if (e.target.id === 'ac-fill') { localStorage.setItem('22clips-fillhr', e.target.checked ? '1' : '0'); updHowMany(); }
   if (e.target.id === 'hr-game') { const st = hrStore(); st.sel = e.target.value; saveStore(st); renderHRBox(); updHowMany(); }
 });
 // "How many" doesn't apply when it's finding every home run.
 function updHowMany() {
-  const profs = hrProfiles(), all = profs.length > 0 && $('#ac-onlyhr') && $('#ac-onlyhr').checked;
+  const profs = hrProfiles(), all = profs.length > 0 && !!$('#ac-fill') && !$('#ac-fill').checked;
   const what = profs.length === 1 ? plural(profs[0].moment.toLowerCase()) : 'taught moments';
   $('#ac-n').disabled = all; $('#ac-n').title = all ? 'Finds every one in the video' : '';
   $('#ac-n').parentElement.querySelector('span').textContent = all ? 'How many: all ' + what : 'How many';
@@ -4150,11 +4162,11 @@ $('#ac-find').onclick = async () => {
   let prof = null;
   const profs = window.native && window.native.scanGraphic ? hrProfiles() : [];
   if (profs.length) { try { await scanHR(m, profs); prof = profs; } catch (e) { toast("Couldn't look for the game graphic: " + e.message, 6000); } }
-  const onlyHR = !!prof && $('#ac-onlyhr') && $('#ac-onlyhr').checked;
+  const onlyHR = !!prof && !!$('#ac-fill') && !$('#ac-fill').checked;   // taught game: only your moments unless you ask for more
   AC_.clips = findClips(m, mode, Math.min(a, m.duration), Math.min(b, m.duration), onlyHR ? 1e6 : n, prof, onlyHR);
   if (onlyHR) AC_.clips.sort((x, y) => x.s - y.s);   // every home run, in the order they happened
   if (prof && m._hr) { const k = AC_.clips.filter(c => c.tag === 'hr').length, what = prof.length === 1 ? prof[0].moment.toLowerCase() : 'taught moment';
-    toast(k ? `Found ${k} ${k > 1 ? plural(what) : what}` + (onlyHR ? '' : ', then the next best moments') : `No ${what} graphic found in this video.` + (onlyHR ? ` Untick "Only ${plural(what)}" to get the best other moments, or teach it again and box a tighter part of the graphic.` : ''), 8000); }
+    toast(k ? `Found ${k} ${k > 1 ? plural(what) : what}` + (onlyHR ? '' : AC_.clips.length > k ? `, plus ${AC_.clips.length - k} other big moment${AC_.clips.length - k > 1 ? 's' : ''} (marked as not ${plural(what)})` : '') : `No ${what} graphic found in this video.` + (onlyHR ? ` Tick "Also add other big moments" to get its best guesses instead, or teach it again and box a tighter part of the graphic.` : ''), 8000); }
   AC_.cur = -1;
   if (!AC_.clips.length && !onlyHR) toast('No clips found. Is the video shorter than the clip length?');
   else if (AC_.clips.length < n && !onlyHR) toast(`Found ${AC_.clips.length}: that's all that fits without overlapping. Try shorter clips for more.`);

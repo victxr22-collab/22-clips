@@ -25,28 +25,32 @@
     return vs > 1e-3 * n ? dot / Math.sqrt(vs) : 0;
   }
   // Best match inside a rectangle of top-left positions (coarse step, then exact around the best).
-  function search(frame, t, x0, y0, x1, y1, step = 2) {
+  function search(frame, t, x0, y0, x1, y1, step = 2, ystep = step) {
     x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(FW - t.w, x1); y1 = Math.min(FH - t.h, y1);
     let best = -1, bx = x0, by = y0;
-    for (let y = y0; y <= y1; y += step) for (let x = x0; x <= x1; x += step) { const v = nccAt(frame, t, x, y); if (v > best) { best = v; bx = x; by = y; } }
-    if (step > 1) {
+    for (let y = y0; y <= y1; y += ystep) for (let x = x0; x <= x1; x += step) { const v = nccAt(frame, t, x, y); if (v > best) { best = v; bx = x; by = y; } }
+    if (step > 1 || ystep > 1) {
       const cx = bx, cy = by;
-      for (let y = Math.max(y0, cy - step + 1); y <= Math.min(y1, cy + step - 1); y++)
+      for (let y = Math.max(y0, cy - ystep + 1); y <= Math.min(y1, cy + ystep - 1); y++)
         for (let x = Math.max(x0, cx - step + 1); x <= Math.min(x1, cx + step - 1); x++) { const v = nccAt(frame, t, x, y); if (v > best) { best = v; bx = x; by = y; } }
     }
     return { score: best, x: bx, y: by };
   }
-  // Score of one frame against a learned profile: the graphic shows up near the spots seen in the examples,
-  // or at the mirror spot on the other side of the screen (baseball games put the HOME RUN animation on the
-  // left or the right depending on which side the batter hits from), so one example covers both.
+  // Score of one frame against a learned profile. The graphic shows up near the spots seen in the examples,
+  // or anywhere else at the same height: baseball games put the HOME RUN banner on the left or the right
+  // depending on which side the batter hits from, so one example covers both.
   function frameScore(frame, profile) {
     let best = -1;
-    for (const t of profile.templates) for (const [px, py] of t.pos) {
-      let r = search(frame, t, px - 4, py - 4, px + 4, py + 4, 2);
-      if (r.score > best) best = r.score;
-      const mx = FW - px - t.w;
-      if (Math.abs(mx - px) > 8 && !t.pos.some(([qx, qy]) => Math.abs(qx - mx) <= 12 && Math.abs(qy - py) <= 6)) {
-        r = search(frame, t, mx - 12, py - 6, mx + 12, py + 6, 2);
+    for (const t of profile.templates) {
+      const rows = [];
+      for (const [px, py] of t.pos) {
+        const r = search(frame, t, px - 4, py - 4, px + 4, py + 4, 1);
+        if (r.score > best) best = r.score;
+        if (!rows.some(y => Math.abs(y - py) <= 3)) rows.push(py);
+      }
+      if (best >= 0.9) continue;   // already a clear match where it was taught
+      for (const py of rows) {
+        const r = search(frame, t, 0, py - 2, FW - t.w, py + 2, 2, 1);   // every row, every other column
         if (r.score > best) best = r.score;
       }
     }
