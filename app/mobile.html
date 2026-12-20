@@ -442,7 +442,7 @@ let vUrl = null;
 async function openFile(f, st) {
   if (vUrl) URL.revokeObjectURL(vUrl);
   vUrl = URL.createObjectURL(f);
-  S.file = f; S.name = (f.name || 'clip').replace(/\.[^.]+$/, ''); S.words = null; S.pan = 0.5;
+  S.file = f; S.name = (f.name || 'clip').replace(/\.[^.]+$/, ''); S.words = null; S.pan = 0.5; groupsKey = '';
   V.src = vUrl; TV.src = vUrl;
   try {
     await new Promise((res, rej) => { V.onloadedmetadata = res; V.onerror = () => rej(new Error('bad')); setTimeout(() => rej(new Error('slow')), 20000); });
@@ -500,6 +500,8 @@ function seek(t) {
 }
 V.addEventListener('seeked', () => { if (seekTo != null) { const t = seekTo; seekTo = null; V.currentTime = t; } mark(); });
 V.addEventListener('loadeddata', mark);
+// Safari can stop a hair before the duration it reported, so the end check in loop() never fires: finish here too.
+V.addEventListener('ended', () => { if (!S.playing) return; S.t = S.out; if (S.exporting) finishExport(); else pause(); });
 function loop() {
   if (S.playing && !V.seeking) {
     S.t = V.currentTime;
@@ -722,7 +724,7 @@ function renderPhrases() {
   const G = capGroups(), el = $('#phrases');
   const vis = G.map((g, gi) => ({ g, gi })).filter(({ g }) => g.e > S.in && g.s < S.out);
   if (!vis.length) { el.innerHTML = '<p class="muted">No words were heard in this part of the clip.</p>'; return; }
-  el.innerHTML = vis.map(({ g, gi }) => `<div class="phr"><small>${fmt(Math.max(0, g.s - S.in))}</small><input type="text" data-g="${gi}" value="${g.ix.map(i => S.words[i].w).join(' ').replace(/"/g, '&quot;')}" enterkeyhint="done"></div>`).join('');
+  el.innerHTML = vis.map(({ g, gi }) => `<div class="phr"><small>${fmt(Math.max(0, g.s - S.in))}</small><input type="text" data-g="${gi}" value="${g.ix.map(i => S.words[i].w).join(' ').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}" enterkeyhint="done"></div>`).join('');
 }
 $('#phrases').addEventListener('focusin', e => { const i = e.target.dataset.g; if (i != null) { const g = capGroups()[+i]; if (g) { if (S.playing) pause(); seek(clamp(g.s + 0.02, S.in, S.out)); } } });
 $('#phrases').addEventListener('change', e => {

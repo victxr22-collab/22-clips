@@ -270,7 +270,7 @@ h3{font-size:12.5px;font-weight:800;letter-spacing:.07em;color:#cfd2e2}
 .chk{font-weight:600}
 kbd{font-size:12px;font-weight:700;background:var(--panel3);border-color:var(--line2)}
 /* top bar */
-#app{grid-template-rows:auto minmax(0,1fr) 10px var(--tlh,260px)}
+#app{grid-template-rows:auto minmax(0,1fr) 10px var(--tlh,260px);grid-template-columns:minmax(0,1fr)}
 #app>header{grid-row:1;grid-column:1}#main{grid-row:2;grid-column:1}#split{grid-row:3;grid-column:1}#tl{grid-row:4;grid-column:1}
 header{background:var(--panel);border-bottom:1px solid var(--line);padding:9px 14px;gap:8px;min-width:0}
 header button{padding:7px 13px}
@@ -284,6 +284,29 @@ header label.muted{font-weight:700;font-size:13px}
 .exp-dir-pick[hidden],.ac-dest[hidden],.exp-dest[hidden]{display:none}
 #btn-expdir{max-width:220px;font-size:13px}#btn-expdir .exp-dir{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #lenchip{font-size:13px;font-weight:700;padding:6px 12px}
+/* top bar on smaller screens (laptops, Windows display scaling): Export must always stay visible */
+header>*{flex:none}
+header .spacer{flex:1 1 0;min-width:0}
+.brand{white-space:nowrap}
+#lenchip{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#btn-expdir{flex:0 1 auto;min-width:40px;display:flex;align-items:center;gap:4px}#btn-expdir .exp-dir{min-width:0}
+@media (max-width:1560px){
+  #btn-home,#btn-import,#btn-cc,#btn-style{font-size:0;padding:7px 10px}
+  #btn-expdir{max-width:170px}
+}
+#tl{grid-template-columns:minmax(0,1fr)}
+#tl-bar>*{flex:none}#tl-bar .spacer{flex:1 1 0;min-width:0}
+@media (max-width:1320px){
+  #btn-undo,#btn-redo,#btn-split,#btn-del{font-size:0;padding:6px 9px}
+  #tl-bar input[type=range]{width:90px}
+  header label[for=aspect]{display:none}
+  #aspect{max-width:180px}
+  #btn-expdir{max-width:44px}
+}
+@media (max-width:1180px){
+  .brand b{display:none}
+  #btn-ac,#btn-sil,#btn-text{font-size:0;padding:7px 10px}
+}
 /* panels */
 #main{grid-template-columns:260px minmax(0,1fr) 300px}
 #bin,#inspector{background:var(--panel);padding:14px}
