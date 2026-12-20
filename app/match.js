@@ -76,6 +76,99 @@
     if (profile.neg && profile.neg.length && b.score >= 0.5 && negScore(frame, profile, b) >= NEG_CUT) return Math.min(b.score, 0.3);
     return b.score;
   }
-  const api = { FW, FH, makeTemplate, nccAt, search, locate, frameScore, makeNegative, negScore, NEG_CUT };
+
+  // ---------- score bug ----------
+  // Watches the score numbers in a cropped picture of the game's score bug (any size: cw x ch, grayscale).
+  // prof = { cw, ch, boxes: [{x, y, w, h}] (one per team's score), anchors: [{x, y, w, h, data}] (steady parts of the bug) }.
+  // The numbers count only while every steady part is on screen (not during replays, inning breaks, menus).
+  // A number that changes and then holds for `hold` seconds is a new score. Only one team scores on a play,
+  // so when every team's number changes at the same moment it's a new game (the score went back to 0-0).
+  function patch(frame, cw, b, dx = 0, dy = 0) {
+    const d = new Float32Array(b.w * b.h); let s = 0;
+    for (let r = 0; r < b.h; r++) for (let c = 0; c < b.w; c++) { const v = frame[(b.y + dy + r) * cw + b.x + dx + c]; d[r * b.w + c] = v; s += v; }
+    const mean = s / d.length; let n = 0;
+    for (let i = 0; i < d.length; i++) { d[i] -= mean; n += d[i] * d[i]; }
+    n = Math.sqrt(n); if (n / Math.sqrt(d.length) < 6) return null;   // flat: the number is mid-animation or hidden
+    for (let i = 0; i < d.length; i++) d[i] /= n;
+    return d;
+  }
+  const dotp = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+  function anchorScore(frame, cw, ch, a) {
+    let best = -1;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      if (a.x + dx < 0 || a.y + dy < 0 || a.x + dx + a.w > cw || a.y + dy + a.h > ch) continue;
+      const p = patch(frame, cw, a, dx, dy); if (p) best = Math.max(best, dotp(p, a.data));
+    }
+    return best;
+  }
+  // how alike two looks of one box are, allowing the bug to sit up to 2 px off (it nudges after some animations)
+  function lookSim(a, b, w, h, m = 2) {
+    if (w <= 2 * m + 2 || h <= 2 * m + 2) return dotp(a, b);
+    const iw = w - 2 * m, ih = h - 2 * m, n = iw * ih, A = new Float32Array(n), B = new Float32Array(n);
+    const norm = d => { let s = 0; for (const v of d) s += v; const mu = s / d.length; let q = 0; for (let i = 0; i < d.length; i++) { d[i] -= mu; q += d[i] * d[i]; } q = Math.sqrt(q) || 1; for (let i = 0; i < d.length; i++) d[i] /= q; };
+    for (let r = 0; r < ih; r++) for (let c = 0; c < iw; c++) A[r * iw + c] = a[(r + m) * w + c + m];
+    norm(A); let best = -1;
+    for (let dy = -m; dy <= m; dy++) for (let dx = -m; dx <= m; dx++) {
+      for (let r = 0; r < ih; r++) for (let c = 0; c < iw; c++) B[r * iw + c] = b[(r + m + dy) * w + c + m + dx];
+      norm(B); best = Math.max(best, dotp(A, B));
+    }
+    return best;
+  }
+  function scoreTracker(prof, opt = {}) {
+    const SAME = opt.same ?? 0.9, HOLD = opt.hold ?? 1.5, MINSEG = opt.minSeg ?? 6, ANCHOR = opt.anchor ?? 0.7, TOGETHER = opt.together ?? 5;
+    // per team: runs of frames where the number looks the same
+    const boxes = prof.boxes.map(b => ({ ...b, runs: [], cur: null }));
+    let shown = 0, hidden = 0;
+    const unit = d => { let n = 0; for (const v of d) n += v * v; n = Math.sqrt(n) || 1; return d.map(v => v / n); };
+    // a run's look is the average of its frames, so one blurry frame at either end doesn't decide it
+    const close = b => { if (b.cur && b.cur.t1 - b.cur.t0 >= HOLD && b.cur.n >= 2) b.runs.push({ ...b.cur, look: unit(b.cur.sum) }); b.cur = null; };
+    function step(frame, t) {
+      const vis = prof.anchors.every(a => anchorScore(frame, prof.cw, prof.ch, a) >= ANCHOR);
+      if (!vis) { hidden++; return; }   // the bug isn't on screen: skip, don't break what we were watching
+      shown++;
+      for (const b of boxes) {
+        let p = null, best = -2;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (b.x + dx < 0 || b.y + dy < 0 || b.x + dx + b.w > prof.cw || b.y + dy + b.h > prof.ch) continue;
+          const q = patch(frame, prof.cw, b, dx, dy); if (!q) continue;
+          const v = b.cur ? dotp(q, b.cur.look) : -(Math.abs(dx) + Math.abs(dy)); if (v > best) { best = v; p = q; }   // a new number starts from the box as drawn
+        }
+        if (!p) { close(b); continue; }
+        if (b.cur && best >= SAME) { b.cur.t1 = t; b.cur.n++; for (let i = 0; i < p.length; i++) b.cur.sum[i] += p[i]; }
+        else { close(b); b.cur = { look: p, sum: Float32Array.from(p), t0: t, t1: t, n: 1 }; }
+      }
+    }
+    function finish() {
+      const changes = [];   // { t, team }
+      boxes.forEach((b, bi) => {
+        close(b);
+        // a look that lasts only a few seconds is a banner or animation over the number, not a score
+        const segs = [];
+        for (const r of b.runs) {
+          if (r.t1 - r.t0 < MINSEG) continue;
+          const last = segs[segs.length - 1];
+          if (last && lookSim(last.look, r.look, b.w, b.h) >= SAME) last.t1 = r.t1; else segs.push({ ...r });
+        }
+        for (let i = 1; i < segs.length; i++) changes.push({ t: segs[i - 1].t1, team: bi, look: segs[i].look, w: b.w, h: b.h, gap: segs[i].t0 - segs[i - 1].t1 });
+      });
+      changes.sort((x, y) => x.t - y.t);
+      // only one team scores on a play: every team's number changing together to the same number means a new game (0-0)
+      const events = [], used = new Set(), nb = boxes.length;
+      for (let i = 0; i < changes.length; i++) {
+        if (used.has(i)) continue;
+        const grp = [i];
+        for (let j = i + 1; j < changes.length && changes[j].t - changes[i].t <= TOGETHER; j++) if (!used.has(j) && !grp.some(k => changes[k].team === changes[j].team)) grp.push(j);
+        // ...when every team then shows the same number (0 and 0), or after a long break (menus between games)
+        if (nb > 1 && grp.length === nb && (grp.every(k => (changes[k].w !== changes[grp[0]].w || changes[k].h !== changes[grp[0]].h ? dotp(changes[k].look, changes[grp[0]].look) : lookSim(changes[k].look, changes[grp[0]].look, changes[k].w, changes[k].h)) >= SAME) || grp.every(k => changes[k].gap >= 15))) { grp.forEach(k => used.add(k)); events.push({ kind: 'game', t: changes[i].t }); }
+        else { used.add(i); events.push({ kind: 'score', t: changes[i].t, team: changes[i].team }); }
+      }
+      return events;
+    }
+    return { step, finish, stats: () => ({ shown, hidden }), boxes };
+  }
+  function makeAnchor(frame, cw, x, y, w, h) {
+    const d = patch(frame, cw, { x, y, w, h }); return d ? { x, y, w, h, data: d } : null;
+  }
+  const api = { scoreTracker, makeAnchor, anchorScore, FW, FH, makeTemplate, nccAt, search, locate, frameScore, makeNegative, negScore, NEG_CUT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Match = api;
 })(this);

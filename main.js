@@ -73,10 +73,12 @@ ipcMain.handle('audio-features', (e, file) => new Promise((resolve, reject) => {
 // ---------- looking at the picture (home run graphics) ----------
 const Match = require('./app/match.js');
 // Runs FFmpeg to get small grayscale frames; calls onFrame(frame, time) for each, in order.
-function grayFrames(src, { fps, keyOnly, maxSeconds, start }, onFrame, onProgress) {
+function grayFrames(src, { fps, keyOnly, maxSeconds, start, crop, size }, onFrame, onProgress) {
   return new Promise((resolve, reject) => {
-    const F = Match.FW * Match.FH;
-    const vf = (fps ? `fps=${fps},` : '') + `scale=${Match.FW}:${Match.FH},format=gray,showinfo`;
+    // crop = part of the picture {x, y, w, h} as fractions; size = [w, h] to scale it to (even numbers)
+    const [W, H] = size || [Match.FW, Match.FH], F = W * H;
+    const cr = crop ? `crop=iw*${(+crop.w).toFixed(5)}:ih*${(+crop.h).toFixed(5)}:iw*${(+crop.x).toFixed(5)}:ih*${(+crop.y).toFixed(5)},` : '';
+    const vf = (fps ? `fps=${fps},` : '') + cr + `scale=${W}:${H},format=gray,showinfo`;
     const args = ['-nostdin', '-hide_banner', '-nostats', ...(keyOnly ? ['-skip_frame', 'nokey'] : ['-hwaccel', 'auto']), ...(start ? ['-ss', String(start)] : []), '-i', src,
       ...(maxSeconds ? ['-t', String(maxSeconds)] : []), '-an', '-sn', '-vf', vf, '-fps_mode', 'passthrough', '-f', 'rawvideo', 'pipe:1'];
     const ff = spawn(FFMPEG, args, { windowsHide: true });
@@ -92,7 +94,7 @@ function grayFrames(src, { fps, keyOnly, maxSeconds, start }, onFrame, onProgres
       buf = buf.length ? Buffer.concat([buf, c]) : c;
       while (buf.length >= F) {
         const fr = new Uint8Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + F)); buf = buf.subarray(F);
-        onFrame(fr, n); n++;
+        onFrame(fr, n, fps ? (start || 0) + n / fps : times[n] ?? 0); n++;
         const t = times[times.length - 1] || 0;
         if (onProgress && t - lastP > 5) { lastP = t; onProgress(t); }
       }
@@ -116,6 +118,25 @@ ipcMain.handle('frames-at', async (_e, file, start, seconds) => {
   const frames = [];
   const times = await grayFrames(file, { fps: 3, maxSeconds: seconds, start }, f => frames.push(f));
   return { frames, times: times.map(t => t + start) };
+});
+// ---------- score bug ----------
+const cropOk = c => c && ['x', 'y', 'w', 'h'].every(k => Number.isFinite(+c[k])) && c.w > 0.005 && c.h > 0.005 && c.x >= 0 && c.y >= 0 && c.x + c.w <= 1.0001 && c.y + c.h <= 1.0001;
+const sizeOk = z => Array.isArray(z) && z.length === 2 && z.every(v => Number.isInteger(v) && v >= 8 && v <= 1200 && v % 2 === 0);
+// One sharp, cropped picture of the score bug at a moment (to learn its parts from).
+ipcMain.handle('score-frame', async (_e, file, t, crop, size) => {
+  if (typeof file !== 'string' || !fs.existsSync(file) || !cropOk(crop) || !sizeOk(size)) throw new Error('Bad request');
+  let fr = null;
+  await grayFrames(file, { start: Math.max(0, +t || 0), maxSeconds: 0.5, crop, size }, f => { if (!fr) fr = f; });
+  if (!fr) throw new Error("Couldn't read that moment");
+  return fr;
+});
+// Watches the score numbers through a whole video. Returns the moments the score changed, and new games.
+ipcMain.handle('scan-score', async (e, file, prof) => {
+  if (typeof file !== 'string' || !fs.existsSync(file) || !prof || !cropOk(prof.crop) || !sizeOk([prof.cw, prof.ch])) throw new Error('Bad request');
+  const p = { cw: prof.cw, ch: prof.ch, boxes: prof.boxes, anchors: prof.anchors.map(a => ({ ...a, data: Float32Array.from(a.data) })) };
+  const tr = Match.scoreTracker(p);
+  await grayFrames(file, { fps: 3, crop: prof.crop, size: [prof.cw, prof.ch] }, (f, i, t) => tr.step(f, t), t => e.sender.send('scan-progress', t));
+  return { events: tr.finish(), ...tr.stats() };
 });
 // Scores every sampled frame of a whole video against a learned graphic. Uses the smooth-preview
 // copy when there is one (a full picture every 1/3 s, very fast to read), else the original at 3 per second.

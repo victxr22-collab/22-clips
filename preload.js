@@ -60,6 +60,12 @@ contextBridge.exposeInMainWorld('native', {
   // Small grayscale frames of a short clip (teaching the home run graphic).
   exampleFrames: path => ipcRenderer.invoke('example-frames', path),
   framesAt: (path, start, seconds) => ipcRenderer.invoke('frames-at', path, start, seconds),
+  // The score bug: one cropped picture, and the score changes through a whole video.
+  scoreFrame: (path, t, crop, size) => ipcRenderer.invoke('score-frame', path, t, crop, size),
+  scanScore: (path, prof, onProgress) => {
+    const h = (_e, t) => onProgress && onProgress(t); ipcRenderer.on('scan-progress', h);
+    return ipcRenderer.invoke('scan-score', path, prof).finally(() => ipcRenderer.removeListener('scan-progress', h));
+  },
   // How much each moment of a video looks like the learned graphic.
   scanGraphic: (path, proxyId, profile, onProgress) => {
     const h = (_e, sec) => onProgress && onProgress(sec);

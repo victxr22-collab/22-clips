@@ -162,6 +162,11 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 .clip{position:absolute;top:4px;bottom:4px;border-radius:6px;overflow:hidden;border:2px solid transparent;cursor:grab;user-select:none;background-repeat:repeat-x;background-size:auto 100%}
 .clip.video{background-color:#2d4f86}.clip.image{background-color:#7a5a2a}.clip.text{background:#6d3fa8}.clip.audio{background:#1f7a5c}
 .clip.sel{border-color:#fff}
+.clip.hl{box-shadow:inset 0 0 0 3px #ffcf5a,inset 0 0 0 200px rgba(255,190,40,.28)!important}
+.clip.hl .name{color:#ffe08a;font-weight:800}
+.clip.dull{filter:grayscale(1) brightness(.5);opacity:.85}
+.clip.dull.sel{filter:grayscale(.6) brightness(.75)}
+#btn-rmleft[hidden]{display:none}
 .clip .name{position:absolute;left:10px;right:10px;top:3px;font-size:11px;text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .clip .h{position:absolute;top:0;bottom:0;width:8px;cursor:ew-resize;background:rgba(255,255,255,.18);z-index:2}
 .clip .h:hover{background:rgba(255,255,255,.45)}
@@ -171,7 +176,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 #pool{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;overflow:hidden}
 #overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:100}
 #overlay[hidden]{display:none}
-#recover{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.5);font-size:13px}
+#recover{position:fixed;left:50%;top:66px;transform:translateX(-50%);z-index:90;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.5);font-size:13px}
 #exp-social{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 #exp-social h3{margin:0 0 10px;font-size:15px;text-transform:none;letter-spacing:0;color:var(--text)}
 #exp-social .soc{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
@@ -179,7 +184,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 #overlay .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;width:380px;text-align:center}
 .bar{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden;margin:14px 0}
 .bar i{display:block;height:100%;width:0;background:var(--accent)}
-#toast{position:fixed;bottom:250px;left:50%;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:200}
+#toast{position:fixed;top:78px;left:50%;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:200}
 #toast.on{opacity:1}
 #dropmask{position:fixed;inset:0;border:4px dashed var(--accent);background:rgba(79,140,255,.08);z-index:90;pointer-events:none;display:none}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:150}
@@ -204,6 +209,9 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
 #t-res .ok{color:#7be0a0}#t-res .bad{color:#ff8a7a}
 #ac-hrbox{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:12.5px}
 #ac-hrbox button{margin-top:6px;margin-right:4px}
+.sbk{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;font-size:11.5px;font-weight:800;color:#000;margin:0 2px}
+.sbk.s1,.sbk.s2{background:#ffcf5a}.sbk.s3{background:#5ad1ff}
+#sb-prev{display:block;width:100%;image-rendering:pixelated;border-radius:6px;margin-top:6px;background:#000}
 /* auto clips */
 #ac{position:fixed;inset:0;background:var(--bg);z-index:80;display:grid;grid-template-rows:auto minmax(0,1fr)}
 #ac[hidden]{display:none}
@@ -271,7 +279,7 @@ h3{font-size:12.5px;font-weight:800;letter-spacing:.07em;color:#cfd2e2}
 kbd{font-size:12px;font-weight:700;background:var(--panel3);border-color:var(--line2)}
 /* top bar */
 #app{grid-template-rows:auto minmax(0,1fr) 10px var(--tlh,260px)}
-#app>header{grid-row:1;grid-column:1}#main{grid-row:2;grid-column:1}#split{grid-row:3;grid-column:1}#tl{grid-row:4;grid-column:1}
+#app{grid-template-columns:minmax(0,1fr)}#app>header{grid-row:1;grid-column:1}#main{grid-row:2;grid-column:1}#split{grid-row:3;grid-column:1}#tl{grid-row:4;grid-column:1}
 header{background:var(--panel);border-bottom:1px solid var(--line);padding:9px 14px;gap:8px;min-width:0}
 header button{padding:7px 13px}
 .brand{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800;margin-right:10px;letter-spacing:.01em}
@@ -281,8 +289,11 @@ header .gsep{width:1px;height:24px;background:var(--line2);margin:0 4px}
 header label.muted{font-weight:700;font-size:13px}
 #aspect{font-weight:700}
 #btn-export{padding:8px 18px;font-size:14.5px}
-.exp-dir-pick[hidden],.ac-dest[hidden],.exp-dest[hidden]{display:none}
+.exp-dir-pick[hidden],.ac-dest[hidden],.exp-dest[hidden],#ac-cond[hidden],#t-zoomout[hidden],#ac-vfit-row[hidden],#ac-layout[hidden]{display:none}
 #btn-expdir{max-width:220px;font-size:13px}#btn-expdir .exp-dir{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* smaller laptop screens: the top bar keeps every button on screen */
+@media (max-width:1560px){header label[for=aspect]{display:none}.brand b{display:none}#btn-expdir{max-width:160px}#aspect{max-width:210px}}
+@media (max-width:1380px){#btn-home,#btn-import,#btn-cc,#btn-style{font-size:0;gap:0;padding-left:10px;padding-right:10px}#btn-expdir .exp-dir{display:none}#btn-undo,#btn-redo,#btn-split,#btn-del,#btn-sil,#btn-text{font-size:0;gap:0;padding-left:10px;padding-right:10px}#tl-bar{overflow-x:auto}#tl-bar>*{flex:none}#lenchip{max-width:170px;overflow:hidden;text-overflow:ellipsis}#aspect{max-width:180px}}
 #lenchip{font-size:13px;font-weight:700;padding:6px 12px}
 /* panels */
 #main{grid-template-columns:260px minmax(0,1fr) 300px}
@@ -569,6 +580,7 @@ header label.muted{font-weight:700;font-size:13px}
       <button id="btn-split" title="Split at playhead (S)"><svg class="i"><use href="#i-cut"/></svg>Split</button>
       <button id="btn-del" class="danger" title="Delete selected (Del)"><svg class="i"><use href="#i-trash"/></svg>Delete</button>
       <button id="btn-sil" title="Cut out the pauses and dead air (jump cuts)"><svg class="i"><use href="#i-mute"/></svg>Remove silences</button>
+      <button id="btn-rmleft" hidden title="Delete every grey leftover part and keep only the gold highlights (Undo brings them back)">✂ Remove leftovers</button>
       <span class="sep"></span>
       <button id="btn-text" title="Add a title at the playhead (T)"><svg class="i"><use href="#i-text"/></svg>Add text</button>
       <select id="add-track" title="Add another track">
@@ -697,17 +709,28 @@ header label.muted{font-weight:700;font-size:13px}
 <div id="teach" hidden>
   <div class="t-win">
     <div class="ac-head"><b style="font-size:15px" id="t-title">🎯 Teach it your home runs</b>
-      <span class="muted">Show it the graphic your game or broadcast puts on screen for this moment. It then finds every one in your videos.</span>
+      <span class="muted" id="t-sub">Show it the graphic your game or broadcast puts on screen for this moment. It then finds every one in your videos.</span>
       <div class="spacer"></div><button id="t-close">✕ Close</button></div>
     <div class="t-body">
       <div class="t-steps">
+        <div data-tk="hr">
         <p><b>1.</b> Choose a clip of this moment (one you already made is perfect). One is enough; add more only if the graphic shows up in different places or sizes.</p>
+        </div>
+        <div data-tk="score" hidden><p><b>1.</b> Choose a short clip where the score bug is on screen. Your stream works too; it reads the first 3 minutes. <span class="muted">(It opens your current video for you.)</span></p></div>
         <button id="t-pick" class="primary">Choose a clip</button>
         <input type="file" id="t-file" multiple accept="video/*,.mp4,.mov,.mkv,.webm,.ts,.mts" hidden>
         <p id="t-n" class="muted"></p>
+        <div data-tk="hr">
         <p><b>2.</b> In the strip below, click a frame where the game's graphic for it is on screen (like <i>HOME RUN!</i>, <i>GOAL!</i> or <i>VICTORY ROYALE</i>).</p>
         <p><b>3.</b> Drag a box around the graphic's words. Keep it tight and leave out things that change, like the distance.</p>
         <p><b>4.</b> Click <b>Check my clips</b>, then <b>Save</b>. (With more than one clip: if one shows the graphic somewhere else, open it and box it there too.)</p>
+        </div>
+        <div data-tk="score" hidden>
+        <p><b>2.</b> In the strip below, pick a frame where the score bug is on screen, then click the bug on the picture to zoom in.</p>
+        <p><b>3.</b> Drag three boxes on the picture, in this order:<br><span class="sbk s1">1</span> around the first team's score number, <span class="sbk s2">2</span> around the other team's score number, <span class="sbk s3">3</span> around a part of the bug that never changes, like the <i>RANKED</i> strip. Keep the number boxes tight, and leave out the inning, count and outs.</p>
+        <p><b>4.</b> Click <b>Check</b>, then <b>Save</b>.</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><button id="t-sbclear">↺ Start the boxes over</button><button id="t-zoomout">🔍 Zoom out</button></div>
+        </div>
         <div class="t-actions"><button id="t-check" class="magic">✓ Check my clips</button><button id="t-save" class="primary" disabled>Save</button></div>
         <div id="t-res"></div>
       </div>
@@ -742,6 +765,7 @@ header label.muted{font-weight:700;font-size:13px}
             <select id="ac-mode" style="width:100%">
               <option value="baseball">⚾ Baseball: big hits &amp; home runs</option>
               <option value="perfect">🎯 MLB The Show: Perfect perfects</option>
+              <option value="score">📈 Scoring plays: condense a full stream</option>
               <option value="talk">🎙 Talking: podcast, vlog, interview</option>
               <option value="loud">🎮 Gaming &amp; loudest moments (any game or sport)</option>
             </select>
@@ -760,7 +784,7 @@ header label.muted{font-weight:700;font-size:13px}
             <p id="ac-txs" class="muted"></p>
           </section>
           <section class="ac-card">
-            <h3>4 · Find the best moments</h3>
+            <h3 id="ac-h-find">4 · Find the best moments</h3>
             <label class="f"><span>Clip length</span><select id="ac-len">
               <option value="8,15">Quick: 8–15 s</option><option value="15,30">15–30 s</option><option value="20,45" selected>20–45 s</option>
               <option value="30,60">30–60 s</option><option value="45,90">45–90 s</option><option value="60,180">1–3 min</option><option value="custom">Custom…</option></select></label>
@@ -769,7 +793,7 @@ header label.muted{font-weight:700;font-size:13px}
             <button id="ac-find" class="magic wide" style="margin-top:8px">✨ Find clips</button>
           </section>
           <section class="ac-card">
-            <h3>5 · Clip style</h3>
+            <h3 id="ac-h-style">5 · Clip style</h3>
             <label class="f"><span>My style</span><select id="ac-style"></select></label>
             <div id="ac-own">
             <label class="f"><span>Format</span><select id="ac-fmt">
@@ -791,6 +815,8 @@ header label.muted{font-weight:700;font-size:13px}
       </div>
       <div class="ac-export">
         <div class="ac-dest"><span class="muted">Save to</span> <b class="exp-dir" title="Where exported videos are saved">Downloads › 22-clips</b> <button class="exp-dir-pick">📁 Change…</button></div>
+        <button id="ac-cond" class="wide primary" hidden title="All the scoring plays back to back in one video">🎬 Export one condensed video</button>
+        <button id="ac-mark" class="wide" title="The whole video goes on the timeline, cut at each clip. Clips are gold, the rest stays as grey leftover you can still use or delete.">🎞 Open the whole video in the editor, clips marked</button>
         <button id="ac-all" class="wide">⬇ Export all clips</button>
       </div>
     </div>
@@ -1472,8 +1498,8 @@ function renderTimeline() {
     row.innerHTML = `<div class="lab">${r.label}${canRemove ? `<span class="x" data-rmtrack="${r.kind}:${r.track}" title="Remove this track">✕</span>` : ''}</div><div class="lane"></div>`;
     const lane = row.lastChild;
     if (r.kind === 'clip') for (const c of S.clips) {
-      const m = mediaById(c.mediaId);
-      lane.appendChild(volMark(c, clipDiv('clip', c, c.start * S.pps, (c.out - c.in) * S.pps, m ? m.name : '?', m ? m.type : 'video', m && m.thumb)));
+      const m = mediaById(c.mediaId), mark = c.hl === true ? ' hl' : c.hl === false ? ' dull' : '';   // auto clips: gold highlights, grey leftovers
+      lane.appendChild(volMark(c, clipDiv('clip', c, c.start * S.pps, (c.out - c.in) * S.pps, c.hl === true ? '★ ' + (c.hlName || 'Highlight') : c.hl === false ? 'Leftover' : m ? m.name : '?', (m ? m.type : 'video') + mark, m && m.thumb)));
     }
     if (r.kind === 'text') for (const x of S.texts) if ((x.track || 0) === r.track) lane.appendChild(clipDiv('text', x, x.start * S.pps, x.dur * S.pps, 'T  ' + x.text.replace(/\n/g, ' '), 'text'));
     if (r.kind === 'audio') for (const a of S.audios) if ((a.track || 0) === r.track) {
@@ -1644,7 +1670,7 @@ $('#inspector').addEventListener('input', e => {
 function markSel() {
   document.querySelectorAll('.clip').forEach(d => d.classList.toggle('sel', !!S.sel && d.dataset.id === S.sel.id));
 }
-function renderAll() { wake(); renderTimeline(); renderInspector(); prepDuck(); updVbar(); }
+function renderAll() { wake(); $('#btn-rmleft').hidden = !S.clips.some(c => c.hl === false); renderTimeline(); renderInspector(); prepDuck(); updVbar(); }
 // Portrait layout bar under the preview: one click switches how the game footage fills the vertical video.
 const vbClips = () => S.clips.filter(c => { const m = mediaById(c.mediaId); return m && m.type === 'video' && !m.brandId; });
 function updVbar() {
@@ -2688,6 +2714,7 @@ const MODE_HELP = {
   baseball: 'Listens for the crack of the bat followed by the crowd going wild, plus the announcer\'s calls ("it\'s gone!", "home run"). Works without a transcript; transcribing adds the announcer calls.',
   perfect: 'Finds every PERFECT / PERFECT swing in MLB The Show (the graphic at the bottom left, for lefties and righties). Ready to use, nothing to teach. If it misses some in your setup, click Teach again below and box the graphic in one of your clips.',
   talk: 'Finds strong hooks and complete thoughts in what people say. Needs a transcript (done automatically).',
+  score: 'Watches the score bug and clips every play where the score changes, for both teams, so a long stream becomes just the scoring plays. When the score goes back to 0-0 it starts the next game. Teach it your score bug once below.',
   loud: 'Finds the moments where the audio gets much louder than usual: hype, reactions, crowds. For the best results in a game, teach it the graphic the game shows for your big moments (GOAL!, VICTORY, MULTI KILL…) below.'
 };
 function rollingMedian(a, r) {
@@ -3820,7 +3847,9 @@ function hrProfiles() {
   const list = want === 'all' ? st.games : st.games.filter(g => g.id === want);
   return list.filter(g => g.prof).map(g => ({ ...loadProf(g.prof), gid: g.id, game: g.name, moment: g.moment || 'Home run', before: g.before ?? 'auto', after: g.after ?? 'auto' }));
 }
-const TEACH = { ex: [], cur: 0, t: 0, boxes: [], drag: null, profile: null, game: null };
+const TEACH = { ex: [], cur: 0, t: 0, boxes: [], drag: null, profile: null, game: null, kind: 'hr' };
+const teachKind = k => { TEACH.kind = k; TEACH.zv = null;
+  $('#t-sub').textContent = k === 'score' ? 'Show it where the score is. It then clips every play where the score changes, for both teams.' : 'Show it the graphic your game or broadcast puts on screen for this moment. It then finds every one in your videos.'; document.querySelectorAll('#teach [data-tk]').forEach(el => { el.hidden = el.dataset.tk !== k; }); $('#t-check').textContent = k === 'score' ? '✓ Check' : '✓ Check my clips'; };
 const grayToCanvas = (cv, fr) => {
   const g = cv.getContext('2d'), im = g.createImageData(Match.FW, Match.FH);
   for (let i = 0; i < fr.length; i++) { const v = fr[i]; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
@@ -3830,8 +3859,8 @@ const grayToCanvas = (cv, fr) => {
 function openTeach(gameId) {
   if (!(window.native && window.native.exampleFrames)) return toast('Teaching needs the 22-clips desktop app', 5000);
   const g = hrStore().games.find(x => x.id === gameId); if (!g) return;
-  if (TEACH.game !== gameId) { TEACH.ex = []; TEACH.boxes = []; TEACH.profile = null; $('#t-res').innerHTML = ''; $('#t-save').disabled = true; }
-  TEACH.game = gameId;
+  if (TEACH.game !== gameId || TEACH.kind !== 'hr') { TEACH.ex = []; TEACH.boxes = []; TEACH.profile = null; $('#t-res').innerHTML = ''; $('#t-save').disabled = true; }
+  TEACH.game = gameId; teachKind('hr');
   $('#t-title').textContent = `🎯 Teach it: ${g.moment || 'Home run'} in ${g.name}`;
   $('#teach').hidden = false; renderTeach();
 }
@@ -3845,33 +3874,66 @@ function renderTeach() {
     if (k === TEACH.t) c.className = 'on';
     grayToCanvas(c, fr); strip.appendChild(c);
   });
+  $('#t-zoomout').hidden = !TEACH.zv;
+  if (TEACH.kind === 'score') { $('#t-boxes').textContent = !ex ? '' : TEACH.boxes.length < 3 ? `Box ${TEACH.boxes.length + 1} of 3: drag around ${SB_WHAT[TEACH.boxes.length]}.` : 'All three boxes marked. Click Check.'; drawTeach(); return; }
   $('#t-boxes').textContent = TEACH.boxes.length ? `${TEACH.boxes.length} graphic box${TEACH.boxes.length > 1 ? 'es' : ''} marked. Drag on the picture to mark another, or click Check my clips.` : (ex ? 'Drag a box around the graphic on the picture above.' : '');
   drawTeach();
 }
 function drawTeach() {
-  const cv = $('#t-cv'), g = cv.getContext('2d'), ex = TEACH.ex[TEACH.cur];
+  const cv = $('#t-cv'), g = cv.getContext('2d'), ex = TEACH.ex[TEACH.cur], z = TEACH.zv;
   g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
-  if (!ex) { g.fillStyle = '#888'; g.font = '22px system-ui'; g.fillText('Choose your home run clips to start', 30, 50); return; }
-  grayToCanvas(cv, ex.frames[TEACH.t]);
-  const k = cv.width / Match.FW; g.lineWidth = 3;
-  for (const b of TEACH.boxes) if (b.e === TEACH.cur && b.t === TEACH.t) { g.strokeStyle = '#4fd18b'; g.strokeRect(b.x * k, b.y * k, b.w * k, b.h * k); }
-  const d = TEACH.drag; if (d) { g.strokeStyle = '#ffcf5a'; g.strokeRect(Math.min(d.x0, d.x1) * k, Math.min(d.y0, d.y1) * k, Math.abs(d.x1 - d.x0) * k, Math.abs(d.y1 - d.y0) * k); }
+  if (!ex) { g.fillStyle = '#888'; g.font = '22px system-ui'; g.fillText(TEACH.kind === 'score' ? 'Choose a clip with the score bug to start' : 'Choose your home run clips to start', 30, 50); return; }
+  if (z) { g.imageSmoothingQuality = 'high'; g.drawImage(z.cv, 0, 0, cv.width, cv.height); } else grayToCanvas(cv, ex.frames[TEACH.t]);
+  // picture position of a point in the 320 x 180 grid (zoomed in or not)
+  const sx = z ? cv.width / z.w : cv.width / Match.FW, sy = z ? cv.height / z.h : cv.height / Match.FH, ox = z ? z.x0 : 0, oy = z ? z.y0 : 0;
+  const R = (x, y, w, h) => [(x - ox) * sx, (y - oy) * sy, w * sx, h * sy];
+  g.lineWidth = 3;
+  if (TEACH.kind === 'score') TEACH.boxes.forEach((b, i) => {
+    const c = i < 2 ? '#ffcf5a' : '#5ad1ff', [X, Y, W, H] = R(b.x, b.y, b.w, b.h); g.strokeStyle = c; g.strokeRect(X, Y, W, H);
+    g.fillStyle = c; g.fillRect(X, Y - 20, 20, 20); g.fillStyle = '#000'; g.font = 'bold 14px system-ui'; g.fillText(String(i + 1), X + 6, Y - 5);
+  });
+  else for (const b of TEACH.boxes) if (b.e === TEACH.cur && b.t === TEACH.t) { g.strokeStyle = '#4fd18b'; g.strokeRect(...R(b.x, b.y, b.w, b.h)); }
+  const d = TEACH.drag; if (d) { g.strokeStyle = '#ffcf5a'; g.strokeRect(...R(Math.min(d.x0, d.x1), Math.min(d.y0, d.y1), Math.abs(d.x1 - d.x0), Math.abs(d.y1 - d.y0))); }
+  if (TEACH.kind === 'score' && !z) { g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(0, 0, cv.width, 34); g.fillStyle = '#ffcf5a'; g.font = 'bold 16px system-ui'; g.fillText('Click the score bug to zoom in on it', 12, 23); }
 }
-const teachXY = e => { const r = $('#t-cv').getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width * Match.FW, 0, Match.FW - 1), clamp((e.clientY - r.top) / r.height * Match.FH, 0, Match.FH - 1)]; };
+const teachXY = e => {
+  const r = $('#t-cv').getBoundingClientRect(), fx = clamp((e.clientX - r.left) / r.width, 0, 1), fy = clamp((e.clientY - r.top) / r.height, 0, 1), z = TEACH.zv;
+  return z ? [z.x0 + fx * z.w, z.y0 + fy * z.h] : [Math.min(fx * Match.FW, Match.FW - 1), Math.min(fy * Match.FH, Match.FH - 1)];
+};
+// Score bug: click the picture to see that corner sharp and 4x bigger, so the number boxes can be tight.
+async function teachZoom(cx, cy) {
+  const ex = TEACH.ex[TEACH.cur]; if (!ex || !ex.path) return;
+  const w = 80, h = 45, x0 = clamp(cx - w / 2, 0, Match.FW - w), y0 = clamp(cy - h / 2, 0, Match.FH - h), cw = 480, ch = 270;
+  let fr; try { fr = await window.native.scoreFrame(ex.path, ex.times[TEACH.t], { x: x0 / Match.FW, y: y0 / Match.FH, w: w / Match.FW, h: h / Match.FH }, [cw, ch]); }
+  catch (err) { return toast("Couldn't zoom in: " + err.message); }
+  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+  const g = cv.getContext('2d'), im = g.createImageData(cw, ch);
+  for (let i = 0; i < fr.length; i++) { im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = fr[i]; im.data[i * 4 + 3] = 255; }
+  g.putImageData(im, 0, 0);
+  TEACH.zv = { x0, y0, w, h, cv, t: TEACH.t, e: TEACH.cur }; renderTeach();
+}
 $('#t-cv').addEventListener('pointerdown', e => {
   if (!TEACH.ex[TEACH.cur]) return;
-  const [x, y] = teachXY(e); TEACH.drag = { x0: x, y0: y, x1: x, y1: y };
+  if (TEACH.kind === 'score' && TEACH.boxes.length >= 3) return toast('All three boxes are marked. Click "Start the boxes over" to redo them.');
+  const sc = TEACH.kind === 'score', [x, y] = teachXY(e); TEACH.drag = { x0: x, y0: y, x1: x, y1: y };
   onDrag(ev => { const [a, b] = teachXY(ev); TEACH.drag.x1 = a; TEACH.drag.y1 = b; drawTeach(); }, () => {
     const d = TEACH.drag; TEACH.drag = null;
+    if (sc) {   // score bug: a click zooms in; boxes keep their exact size (they're small)
+      const x = Math.min(d.x0, d.x1), y = Math.min(d.y0, d.y1), w = Math.abs(d.x1 - d.x0), h = Math.abs(d.y1 - d.y0);
+      if (!TEACH.zv && w < 3 && h < 3) return teachZoom(x, y);
+      if (w < 1 || h < 1) { drawTeach(); return toast(TEACH.zv ? 'Drag a box around it' : 'Click the score bug to zoom in, then drag the boxes'); }
+      TEACH.boxes.push({ e: TEACH.cur, t: TEACH.t, x, y, w, h }); TEACH.profile = null; $('#t-save').disabled = true;
+      return renderTeach();
+    }
     const x = Math.round(Math.min(d.x0, d.x1)), y = Math.round(Math.min(d.y0, d.y1)), w = Math.round(Math.abs(d.x1 - d.x0)), h = Math.round(Math.abs(d.y1 - d.y0));
-    if (w < 10 || h < 5) { drawTeach(); return toast('Drag a bigger box around the words'); }
+    if (TEACH.kind === 'score' ? w < 3 || h < 3 : w < 10 || h < 5) { drawTeach(); return toast(TEACH.kind === 'score' ? 'Drag a box around it' : 'Drag a bigger box around the words'); }
     const t = Match.makeTemplate(TEACH.ex[TEACH.cur].frames[TEACH.t], x, y, w, h);
-    if (!t || t.contrast < 12) { drawTeach(); return toast("That box is too plain. Box the graphic's words."); }
+    if (!t || t.contrast < (TEACH.kind === 'score' ? 6 : 12)) { drawTeach(); return toast(TEACH.kind === 'score' ? 'That box is too plain. Box the number itself, or a part with words or a logo.' : "That box is too plain. Box the graphic's words."); }
     TEACH.boxes.push({ e: TEACH.cur, t: TEACH.t, x, y, w, h }); TEACH.profile = null; $('#t-save').disabled = true;
     renderTeach();
   });
 });
-$('#t-strip').addEventListener('click', e => { const k = e.target.dataset.k; if (k == null) return; TEACH.t = +k; renderTeach(); });
+$('#t-strip').addEventListener('click', e => { const k = e.target.dataset.k; if (k == null) return; TEACH.t = +k; const z = TEACH.zv; if (z) teachZoom(z.x0 + z.w / 2, z.y0 + z.h / 2); else renderTeach(); });
 $('#t-tabs').addEventListener('click', e => { const i = e.target.dataset.tab; if (i == null) return; TEACH.cur = +i; TEACH.t = Math.floor(TEACH.ex[TEACH.cur].frames.length / 2); renderTeach(); });
 $('#t-close').onclick = () => { $('#teach').hidden = true; };
 $('#t-pick').onclick = () => $('#t-file').click();
@@ -3880,7 +3942,7 @@ $('#t-file').onchange = async e => {
   TEACH.ex = []; TEACH.boxes = []; TEACH.cur = 0; TEACH.profile = null; $('#t-save').disabled = true; $('#t-res').innerHTML = '';
   for (let i = 0; i < files.length; i++) {
     busy('Reading your clips', `Clip ${i + 1} of ${files.length}…`, i / files.length);
-    try { const r = await window.native.exampleFrames(window.native.pathFor(files[i])); if (r.frames.length) TEACH.ex.push({ name: files[i].name, frames: r.frames, times: r.times, found: null }); }
+    try { const r = await window.native.exampleFrames(window.native.pathFor(files[i])); if (r.frames.length) TEACH.ex.push({ name: files[i].name, path: window.native.pathFor(files[i]), frames: r.frames, times: r.times, found: null }); }
     catch (err) { toast(`Couldn't read ${files[i].name}: ${err.message}`, 6000); }
   }
   busyEnd();
@@ -3941,8 +4003,9 @@ async function teachCheck() {
   $('#t-save').disabled = ok === 0;
   renderTeach();
 }
-$('#t-check').onclick = teachCheck;
+$('#t-check').onclick = () => TEACH.kind === 'score' ? sbCheck() : teachCheck();
 $('#t-save').onclick = () => {
+  if (TEACH.kind === 'score') return sbSaveTeach();
   const p = TEACH.profile; if (!p) return;
   const st = hrStore(), g = st.games.find(x => x.id === TEACH.game); if (!g) return;
   g.prof = { ...p, templates: p.templates.map(t => ({ w: t.w, h: t.h, pos: t.pos, data: Array.from(t.data, v => Math.round(v * 1e5) / 1e5) })) };
@@ -3966,6 +4029,7 @@ function timingUI(g) {
 function renderHRBox() {
   const el = $('#ac-hrbox'); if (!el) return;
   el.hidden = acMode() === 'talk'; if (el.hidden) return;
+  if (acMode() === 'score') return renderScoreBox(el);
   const st = hrStore(), g = st.games.find(x => x.id === st.sel), taught = st.games.filter(x => x.prof), base = acMode() === 'baseball';
   if (!st.games.length) {
     el.innerHTML = `<b>🎯 Best results:</b> teach it the graphic your game shows for a big moment (${base ? '<i>HOME RUN!</i>' : '<i>GOAL!</i>, <i>VICTORY</i>, <i>HOME RUN!</i>'}…) using one of your clips. Works for any game.<br><button data-hr="add" class="primary">＋ Add a game</button>`;
@@ -3990,8 +4054,142 @@ function renderHRBox() {
     ${(st.sel === 'all' ? taught.length : g && g.prof) ? `<p class="muted" style="margin:6px 0 0">Finds every one of your ${onlyLabel.replace(/^Only /, '')}.</p><label class="chk" style="margin:4px 0 0" title="Off: you only get your taught moments. On: if it finds fewer than How many, the rest are its best guesses at other big moments."><input type="checkbox" id="ac-fill"${localStorage.getItem('22clips-fillhr') === '1' ? ' checked' : ''}> Also add other big moments (up to How many)</label>` : ''}
     <div>${g ? `<button data-hr="teach"${!g.prof ? ' class="primary"' : ''}>${g.prof ? 'Teach again' : 'Teach'}</button><button data-hr="rename" title="Rename this game or moment">✎ Rename</button><button data-hr="del" class="danger" title="Delete this game">✕</button>` : ''}<button data-hr="add">＋ Add game</button></div>`;
 }
+/* ---------- scoring plays: watch the score bug ---------- */
+const SB_WHAT = ["the first team's score number", "the other team's score number", 'a part of the score bug that never changes (like the RANKED strip)'];
+const sbStore = () => { try { return JSON.parse(localStorage.getItem('22clips-scorebug')) || {}; } catch { return {}; } };
+const sbSave = o => localStorage.setItem('22clips-scorebug', JSON.stringify(o));
+const SB_B = [5, 10, 15, 20, 25, 30, 45, 60], SB_A = [3, 5, 8, 10, 15, 20, 30];
+function renderScoreBox(el) {
+  const st = sbStore(), B = st.before ?? 20, A = st.after ?? 8;
+  const opt = (vals, cur) => vals.map(v => `<option value="${v}"${v === cur ? ' selected' : ''}>${secLabel(v)}</option>`).join('');
+  el.innerHTML = `<div><b>Score bug</b> · ${st.prof ? `<b style="color:#7be0a0">✓ Taught</b> <span class="muted">(watches both scores)</span>` : `<span class="muted">Not taught yet. Click <b>Teach</b> and box both score numbers once.</span>`}</div>
+    <div class="row" style="margin-top:6px">
+      <label class="f"><span>Start the clip</span><select data-sbt="before">${opt(SB_B, B)}</select></label>
+      <label class="f"><span>Keep going</span><select data-sbt="after">${opt(SB_A, A)}</select></label></div>
+    <div class="muted" style="font-size:12.5px;margin-top:2px">before / after the score changes. The score bug often updates a few seconds after the run crosses, so 20 s before catches the whole play.</div>
+    <div><button data-hr="sbteach"${st.prof ? '' : ' class="primary"'}>${st.prof ? 'Teach again' : 'Teach'}</button></div>`;
+}
+async function openScoreTeach() {
+  if (!(window.native && window.native.scoreFrame)) return toast('Teaching needs the 22-clips desktop app', 5000);
+  if (TEACH.kind !== 'score') { TEACH.ex = []; TEACH.boxes = []; TEACH.profile = null; TEACH.game = null; $('#t-res').innerHTML = ''; $('#t-save').disabled = true; }
+  teachKind('score');
+  $('#t-title').textContent = '📈 Teach it your score bug';
+  $('#teach').hidden = false; renderTeach();
+  const m = acMedia();
+  if (!TEACH.ex.length && m && m.file) {   // start from the video that's open in Auto Clips
+    busy('Reading your video', 'The first 3 minutes…', 0);
+    try { const path = window.native.pathFor(m.file), r = await window.native.exampleFrames(path); if (r.frames.length) { TEACH.ex = [{ name: m.name, path, frames: r.frames, times: r.times, found: null }]; TEACH.cur = 0; TEACH.t = Math.floor(r.frames.length / 2); } }
+    catch (err) { toast(`Couldn't read ${m.name}: ${err.message}`, 6000); }
+    busyEnd(); renderTeach();
+  }
+}
+$('#t-zoomout').onclick = () => { TEACH.zv = null; renderTeach(); };
+$('#t-sbclear').onclick = () => { TEACH.boxes = []; TEACH.profile = null; $('#t-save').disabled = true; $('#t-res').innerHTML = ''; renderTeach(); };
+// The three boxes become a sharp crop of the bug: two score numbers to watch, one steady part that says the bug is on screen.
+async function sbCheck() {
+  if (TEACH.boxes.length < 3) return toast(`First drag box ${TEACH.boxes.length + 1}: ${SB_WHAT[TEACH.boxes.length]}`);
+  const W = Match.FW, H = Match.FH, bx = TEACH.boxes, pad = 4;
+  const x0 = Math.max(0, Math.min(...bx.map(b => b.x)) - pad), y0 = Math.max(0, Math.min(...bx.map(b => b.y)) - pad);
+  const x1 = Math.min(W, Math.max(...bx.map(b => b.x + b.w)) + pad), y1 = Math.min(H, Math.max(...bx.map(b => b.y + b.h)) + pad);
+  const crop = { x: x0 / W, y: y0 / H, w: (x1 - x0) / W, h: (y1 - y0) / H };
+  const even = v => Math.max(16, Math.min(600, Math.round(v / 2) * 2));
+  const cw = even(crop.w * 1920), ch = even(crop.h * 1080), kx = cw / (x1 - x0), ky = ch / (y1 - y0);
+  const inCrop = b => { const x = Math.max(0, Math.round((b.x - x0) * kx)), y = Math.max(0, Math.round((b.y - y0) * ky)); return { x, y, w: Math.min(cw - x, Math.round(b.w * kx)), h: Math.min(ch - y, Math.round(b.h * ky)) }; };
+  const a = bx[2], ex = TEACH.ex[a.e];
+  busy('Checking', 'Reading the score bug…', 0.3);
+  let fr;
+  try { fr = await window.native.scoreFrame(ex.path, ex.times[a.t], crop, [cw, ch]); }
+  catch (err) { busyEnd(); return toast("Couldn't read that frame: " + err.message, 6000); }
+  busyEnd();
+  const ab = inCrop(a), anchor = Match.makeAnchor(fr, cw, ab.x, ab.y, ab.w, ab.h);
+  if (!anchor) return toast('Box 3 is too plain. Box a part of the bug with words or a logo, like the RANKED strip.', 6000);
+  const prof = { crop, cw, ch, boxes: [inCrop(bx[0]), inCrop(bx[1])], anchors: [{ ...anchor, data: Array.from(anchor.data, v => Math.round(v * 1e5) / 1e5) }], v: Date.now() };
+  // How often is the bug on screen in this clip? (catches a box 3 on something that changes)
+  const seen = TEACH.ex[a.e].frames.length;
+  TEACH.profile = prof;
+  // show what it will watch
+  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; cv.id = 'sb-prev';
+  const g = cv.getContext('2d'), im = g.createImageData(cw, ch);
+  for (let i = 0; i < fr.length; i++) { im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = fr[i]; im.data[i * 4 + 3] = 255; }
+  g.putImageData(im, 0, 0); g.lineWidth = 2;
+  [...prof.boxes, ab].forEach((b, i) => { g.strokeStyle = i < 2 ? '#ffcf5a' : '#5ad1ff'; g.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2); });
+  $('#t-res').innerHTML = `<p class="ok"><b>Got it.</b></p><p class="muted">It will watch the two yellow numbers whenever the blue part is on screen. Click <b>Save</b>, then <b>Find clips</b>.</p>`;
+  $('#t-res').appendChild(cv);
+  $('#t-save').disabled = !seen;
+}
+function sbSaveTeach() {
+  if (!TEACH.profile) return;
+  const st = sbStore(); st.prof = TEACH.profile; sbSave(st);
+  for (const m of S.media) delete m._sb;
+  $('#teach').hidden = true; renderHRBox(); toast('Saved. Auto Clips now watches your score bug.', 4000);
+}
+// Every score change becomes a clip; changes close together (a big inning) join into one.
+async function findScoring(m) {
+  const st = sbStore();
+  if (!st.prof) { toast('First teach it your score bug: click Teach in step 2', 5000); return; }
+  if (!(window.native && window.native.scanScore)) { toast('Scoring plays needs the 22-clips desktop app', 5000); return; }
+  const B = st.before ?? 20, A = st.after ?? 8;
+  let r = m._sb && m._sb.v === st.prof.v ? m._sb : null;
+  if (!r) {
+    busy('Finding scoring plays', 'Watching the score bug through the whole video…', 0);
+    try { r = await window.native.scanScore(window.native.pathFor(m.file), st.prof, t => busy(null, null, t / m.duration)); r.v = st.prof.v; m._sb = r; }
+    catch (e) { busyEnd(); if (e.message !== 'Cancelled') toast("Couldn't watch the score: " + e.message, 6000); return; }
+    busyEnd();
+  }
+  let game = 1; const out = [];
+  for (const ev of r.events) {
+    if (ev.kind === 'game') { game++; continue; }
+    const s = Math.max(0, ev.t - B), e = Math.min(m.duration, ev.t + A), last = out[out.length - 1];
+    if (last && last.game === game && s <= last.e) { last.e = Math.max(last.e, e); last.n++; continue; }
+    out.push({ s, e, game, n: 1, at: ev.t });
+  }
+  const games = game;
+  AC_.clips = out.map(c => ({ s: c.s, e: c.e, game: c.game, pct: games > 1 ? 'G' + c.game : '⚾', label: 'Scoring play', cls: 'hr', tag: 'score',
+    title: `${games > 1 ? `Game ${c.game} · ` : ''}${c.n > 1 ? `${c.n} score changes` : 'Score changes'} at ${fmt(c.at).replace(/\.\d$/, '')}`, text: '' }));
+  AC_.cur = -1;
+  const k = AC_.clips.length, total = AC_.clips.reduce((t, c) => t + c.e - c.s, 0);
+  if (!r.shown) toast("The score bug wasn't found in this video. Click Teach again and box it on a frame from this video.", 8000);
+  else if (!k) toast('The score never changed in this video.', 6000);
+  else toast(`Found ${k} scoring play${k > 1 ? 's' : ''}${games > 1 ? ` in ${games} games` : ''}: ${fmt(total).replace(/\.\d$/, '')} instead of ${fmt(m.duration).replace(/\.\d$/, '')}`, 8000);
+  renderACList(); drawACGraph();
+  if (k) { acPreview(0, false); makeThumbs(m); }
+}
+// The whole video on the timeline, cut at every clip: clips are gold highlights, everything else grey leftover
+// that stays (to make more clips by hand) until "Remove leftovers".
+$('#ac-mark').onclick = async () => {
+  const m = acMedia(); if (!m || !AC_.clips.length) return toast('Find some clips first');
+  acV.pause();
+  try { await loadClipIntoEditor(m, AC_.clips[0]); } catch (err) { if (err.message !== 'Cancelled') toast(err.message); return; }
+  const c0 = S.clips[0], parts = [], hl = [...AC_.clips].sort((a, b) => a.s - b.s);
+  let t = 0, n = 0;
+  for (const c of hl) {
+    const s = Math.max(t, c.s), e = Math.min(m.duration, c.e); if (e - s < 0.2) continue;
+    if (s - t >= 0.2) parts.push({ in: t, out: s, hl: false });
+    parts.push({ in: s, out: e, hl: true, hlName: `${c.label || 'Clip'} ${++n}` }); t = e;
+  }
+  if (m.duration - t >= 0.2) parts.push({ in: t, out: m.duration, hl: false });
+  S.clips = parts.map(p => ({ ...c0, id: uid(), ...p }));
+  S.time = 0; renderAll(); $('#ac').hidden = true; requestAnimationFrame(zoomFit);
+  toast(`${n} highlight${n === 1 ? '' : 's'} marked in gold. The grey parts are leftover footage: trim or keep what you like, then click ✂ Remove leftovers.`, 7000);
+};
+$('#btn-rmleft').onclick = () => {
+  const k = S.clips.filter(c => c.hl === false).length; if (!k) return;
+  pushHist(); S.clips = S.clips.filter(c => c.hl !== false); S.sel = null; S.time = Math.min(S.time, total());
+  renderAll(); toast(`Removed ${k} leftover part${k === 1 ? '' : 's'}. Undo (Ctrl+Z) brings them back.`, 4000);
+};
+// All the scoring plays back to back, in one video.
+$('#ac-cond').onclick = async () => {
+  const m = acMedia(); if (!m || !AC_.clips.length) return toast('Find the scoring plays first');
+  acV.pause();
+  try { await loadClipIntoEditor(m, AC_.clips[0]); } catch (err) { if (err.message !== 'Cancelled') toast(err.message); return; }
+  const c0 = S.clips[0];
+  S.clips = [...AC_.clips].sort((a, b) => a.s - b.s).map(c => ({ ...c0, id: uid(), in: c.s, out: c.e }));
+  renderAll();
+  await startExport((m.name || 'stream').replace(/\.[^.]+$/, '') + ' - scoring plays');
+};
 $('#ac-hrbox').addEventListener('click', e => {
   const act = e.target.dataset.hr; if (!act) return;
+  if (act === 'sbteach') return openScoreTeach();
   const st = hrStore(), g = st.games.find(x => x.id === st.sel);
   const edit = (name, moment) => { $('#hr-rename').hidden = false; $('#hr-name').value = name; $('#hr-moment').value = moment; $('#hr-name').focus(); $('#hr-name').select(); };
   if (act === 'add') {
@@ -4016,6 +4214,7 @@ $('#ac-hrbox').addEventListener('keydown', e => {
   if (e.target.id === 'hr-secs' && e.key === 'Enter') $('[data-hr="secs"]').click();
 });
 $('#ac-hrbox').addEventListener('change', e => {
+  if (e.target.dataset.sbt) { const st = sbStore(); st[e.target.dataset.sbt] = +e.target.value; sbSave(st); return; }
   const tk = e.target.dataset.time;
   if (tk) {
     const st = hrStore(), g = st.games.find(x => x.id === st.sel); if (!g) return;
@@ -4111,6 +4310,13 @@ function renderACSource() {
 function renderACAll() {
   const m = acMedia(), mode = acMode();
   $('#ac-modehelp').textContent = MODE_HELP[mode]; renderHRBox(); updHowMany();
+  const sc = mode === 'score';   // scoring plays: the clip length comes from before / after the score change
+  for (const el of [$('#ac-len').closest('label'), $('.ac-len2'), $('#ac-n').closest('label')]) el.style.display = sc ? 'none' : '';
+  $('#ac-cond').hidden = !sc;
+  $('#ac-tx').closest('.ac-card').hidden = sc;   // no transcript needed to watch the score
+  $('#ac-h-find').textContent = sc ? '3 · Find the scoring plays' : '4 · Find the best moments';
+  $('#ac-h-style').textContent = sc ? '4 · Clip style' : '5 · Clip style';
+  $('#ac-find').textContent = sc ? '✨ Find scoring plays' : '✨ Find clips';
   $('#ac-txopt').textContent = mode === 'talk' ? '' : '(optional)';
   $('#ac-txs').textContent = !m ? '' : m.transcript ? `✓ Transcribed (${m.transcript.words.length} words)` : mode === 'talk' ? 'Not transcribed yet.' : 'Not transcribed. Clips will be found from the game sound alone.';
   $('#ac-tx').textContent = m && m.transcript ? 'Transcribe again' : 'Transcribe';
@@ -4188,7 +4394,7 @@ function drawACGraph() {
       let v = 0; for (let s = s0; s < s1 && s < an.n; s++) v = Math.max(v, an.db[s] - an.base[s] + 4);
       const h = clamp(v / 16, 0.02, 1) * (H - 6); g.fillRect(x, H - h, 1, h);
     }
-  } else { g.fillStyle = '#6b7280'; g.fillText('The activity graph appears after Find clips', 8, H / 2); }
+  } else if (!AC_.clips.length) { g.fillStyle = '#6b7280'; g.fillText(acMode() === 'score' ? 'The scoring plays show on this bar after Find scoring plays' : 'The activity graph appears after Find clips', 8, H / 2); }
   AC_.clips.forEach((c, i) => {
     g.fillStyle = i === AC_.cur ? 'rgba(77,141,255,.55)' : 'rgba(138,92,255,.42)';
     g.fillRect(X(c.s), 0, Math.max(2, X(c.e) - X(c.s)), H);
@@ -4309,6 +4515,7 @@ $('#ac-fmt').addEventListener('change', updVfitRow); updVfitRow();
 $('#ac-mode').addEventListener('change', () => {
   if (acMode() === 'perfect') { const st = hrStore(); if (!st.games.some(g => g.id === 'show-pp')) { st.presets = (st.presets || []).filter(x => x !== 'show-pp'); addPresets(st); } st.sel = 'show-pp'; saveStore(st); }
   if (localStorage.getItem('22clips-ac-vfit') == null) $('#ac-vfit').value = acMode() === 'talk' ? 'face' : 'cover';
+  if (acMode() === 'score' && $('#ac-fmt').value !== '16:9') { $('#ac-fmt').value = '16:9'; updVfitRow(); toast('Format set to Landscape 16:9, the usual shape for a condensed stream. Change it in Clip style.', 5000); }
   renderACAll(); renderHRBox(); updHowMany();
 });
 $('#ac-close').onclick = () => { acV.pause(); $('#ac').hidden = true; };
@@ -4318,6 +4525,7 @@ $('#ac-tx').onclick = () => { const m = acMedia(); if (!m) return toast('Import 
 $('#ac-find').onclick = async () => {
   acTab = 'clips';
   const m = acMedia(); if (!m) return toast('Import a video first');
+  if (acMode() === 'score') return findScoring(m);
   const mode = acMode() === 'perfect' ? 'baseball' : acMode(), [a, b] = acLengths(), n = +$('#ac-n').value;
   if (mode === 'talk' && !m.transcript && !(await acTranscribe(m))) return;
   if (!m.feat) {
