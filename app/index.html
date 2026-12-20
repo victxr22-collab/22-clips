@@ -483,6 +483,26 @@ header label.muted{font-weight:700;font-size:13px}
 .wl-foot{margin-top:22px;display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:13.5px;font-weight:600}
 .wl-foot button{background:transparent;border-color:transparent;color:var(--mute)}
 .wl-foot button:hover{color:var(--text);background:var(--panel2)}
+/* desktop editor layout: side panels scale with the window, media cards never spill under the preview */
+#main{grid-template-columns:clamp(232px,17vw,330px) minmax(0,1fr) clamp(264px,19vw,340px)}
+#bin{overflow-x:hidden}
+#binlist{grid-template-columns:repeat(auto-fill,minmax(min(100%,138px),1fr))}
+.mi{min-width:0}
+.mi .info b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage{padding:16px 20px}
+#stage.both{gap:18px}
+.brand{white-space:nowrap;flex:none}
+@media (max-width:1520px){
+  header{gap:6px}
+  header button{padding:7px 11px}
+  #btn-home,#btn-style{font-size:0;gap:0;padding:7px 9px}
+  #btn-expdir{max-width:44px;padding:7px 9px}#btn-expdir .exp-dir{display:none}
+}
+@media (max-width:1320px){
+  #btn-import,#btn-cc{font-size:0;gap:0;padding:7px 9px}
+  #lenchip{display:none}
+  header label.muted{display:none}
+}
 </style>
 </head>
 <body>
