@@ -600,7 +600,7 @@ header label.muted{font-weight:700;font-size:13px}
     <b style="font-size:17px">Save as series template</b>
     <p class="muted" style="margin:4px 0 12px">Your intro, outro, music, logo, captions look and format, ready on the Home screen. Click the template next time and just add your footage.</p>
     <div class="ts-row"><label for="ts-into">Save as</label><select id="ts-into"></select></div>
-    <div class="ts-row"><label for="ts-name">Name</label><input id="ts-name" maxlength="40" placeholder="e.g. Griffey series"></div>
+    <div class="ts-row"><label for="ts-name">Name</label><input type="text" id="ts-name" maxlength="40" placeholder="e.g. Griffey series"></div>
     <div class="ts-sub">What stays in the template? <span class="muted">Untick your game footage.</span></div>
     <div id="ts-parts"></div>
     <div class="ts-row"><label for="ts-gap">New footage goes</label><select id="ts-gap"></select></div>
@@ -3978,8 +3978,8 @@ function renderHRBox() {
   const onlyLabel = st.sel === 'all' ? 'Only taught moments' : 'Only ' + esc(plural(mom.toLowerCase()));
   el.innerHTML = `<label class="f" style="margin:0"><span>Game</span><select id="hr-game">${opts}</select></label>
     <div id="hr-rename" hidden style="margin-top:6px">
-      <input id="hr-name" maxlength="40" placeholder="Game, e.g. MVP Baseball 2005, Fortnite">
-      <input id="hr-moment" maxlength="30" placeholder="Moment, e.g. Home run, Goal, Victory" style="margin-top:4px">
+      <input type="text" id="hr-name" maxlength="40" placeholder="Game, e.g. MVP Baseball 2005, Fortnite">
+      <input type="text" id="hr-moment" maxlength="30" placeholder="Moment, e.g. Home run, Goal, Victory" style="margin-top:4px">
       <button data-hr="ok" class="primary" style="margin-top:4px">OK</button></div>
     <div style="margin-top:6px">${status}</div>
     ${g ? timingUI(g) : ''}
