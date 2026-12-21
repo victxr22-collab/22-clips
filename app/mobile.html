@@ -368,7 +368,8 @@ function drawCapWords(g, Wd, Hd, words, act, prog, C) {
   g.font = `${weight} ${size}px ${C.font || AB}`;
   g.textBaseline = 'middle'; g.textAlign = 'left'; g.lineJoin = 'round';
   const toks = words.map((w, i) => { let txt = w.replace(/[.,;:]+$/, ''); if (C.upper) txt = txt.toUpperCase(); return { txt, wd: g.measureText(txt).width, i }; });
-  const space = g.measureText(' ').width * (st === 'box' ? 1.25 : 1), maxW = Wd * 0.86, lines = [[]]; let lw = 0;
+  // the black outline and the bigger active word take room too, so words never touch
+  const space = g.measureText(' ').width * (st === 'box' ? 1.25 : 1) + (st === 'clean' || st === 'neon' ? 0 : size * (st === 'box' ? 0.12 : 0.18)), maxW = Wd * 0.86, lines = [[]]; let lw = 0;
   for (const tk of toks) {
     const ln = lines[lines.length - 1], add = (ln.length ? space : 0) + tk.wd;
     if (lw + add > maxW && ln.length) { lines.push([tk]); lw = tk.wd; } else { ln.push(tk); lw += add; }
@@ -382,13 +383,14 @@ function drawCapWords(g, Wd, Hd, words, act, prog, C) {
   }
   const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); };
   lines.forEach((ln, li) => {
-    const tw = ln.reduce((a, tk) => a + tk.wd, 0) + space * (ln.length - 1);
+    const kOf = tk => tk.i === act && (st === 'pop' || st === 'one' || st === 'neon') ? (st === 'pop' ? 1.12 : 1) * pop : 1;
+    const padOf = tk => Math.max(0, kOf(tk) - 1) * tk.wd / 2;   // room for the popped-up word on each side
+    const tw = ln.reduce((a, tk) => a + tk.wd + 2 * padOf(tk), 0) + space * (ln.length - 1);
     let x = (Wd - tw) / 2; const y = y0 + li * lh;
     if (st === 'clean') { const px = size * 0.4; g.fillStyle = 'rgba(0,0,0,.58)'; rr(x - px, y - lh / 2, tw + px * 2, lh, size * 0.2); }
     for (const tk of ln) {
       const on = tk.i === act, said = tk.i <= act;
-      let k = 1;
-      if (on && (st === 'pop' || st === 'one' || st === 'neon')) k = (st === 'pop' ? 1.12 : 1) * pop;
+      const k = kOf(tk), pad = padOf(tk); x += pad;
       g.save(); g.translate(x + tk.wd / 2, y); g.scale(k, k);
       if (st === 'box' && on) { const px = size * 0.16; g.fillStyle = C.hi; rr(-tk.wd / 2 - px, -size * 0.62, tk.wd + px * 2, size * 1.24, size * 0.18); }
       const fill = st === 'karaoke' ? (said ? C.hi : C.color) : st === 'box' || st === 'clean' ? C.color : on ? C.hi : C.color;
@@ -396,7 +398,7 @@ function drawCapWords(g, Wd, Hd, words, act, prog, C) {
       else if (st !== 'clean') { g.lineWidth = size * (st === 'box' ? 0.12 : 0.18); g.strokeStyle = '#000'; g.strokeText(tk.txt, -tk.wd / 2, 0); }
       g.fillStyle = fill; g.fillText(tk.txt, -tk.wd / 2, 0);
       if (st === 'neon') { g.shadowBlur = 0; g.fillText(tk.txt, -tk.wd / 2, 0); }
-      g.restore(); x += tk.wd + space;
+      g.restore(); x += tk.wd + pad + space;
     }
   });
   g.restore();

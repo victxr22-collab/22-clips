@@ -2006,6 +2006,14 @@ function applyDrag(kind, o, orig, mode, dt, el, ev) {
     if (m.type === 'image') o.out = o.in + Math.max(MIN, (orig.out - orig.in) + (mode === 'r' ? dt : -dt));
     else if (mode === 'l') o.in = clamp(orig.in + dt, 0, o.out - MIN);
     else o.out = clamp(orig.out + dt, o.in + MIN, maxOut);
+    if (!S.magnet && m.type !== 'image') {   // magnet off: trimming leaves empty space, like Q / W, instead of sliding the clips over
+      const op = orig.pre > 0 ? orig.pre : 0;
+      if (mode === 'l') { o.in = Math.max(o.in, orig.in - op); o.pre = op + (o.in - orig.in); }
+      else {
+        const nx = S.clips[S.clips.indexOf(o) + 1];
+        if (nx) { if (orig._nxPre == null) orig._nxPre = nx.pre > 0 ? nx.pre : 0; nx.pre = Math.max(0, orig._nxPre - (o.out - orig.out)); }
+      }
+    }
   } else if (kind === 'text') {
     if (mode === 'move') o.start = snapT(Math.max(0, orig.start + dt), dur(o), o);
     else if (mode === 'r') o.dur = Math.max(MIN, orig.dur + dt);
@@ -3310,7 +3318,8 @@ function drawCapWords(words, act, prog, C) {
     let txt = w.replace(/[.,;:]+$/, ''); if (C.upper) txt = txt.toUpperCase();
     return { txt, wd: ctx.measureText(txt).width, i };
   });
-  const space = ctx.measureText(' ').width * (st === 'box' ? 1.25 : 1), maxW = Wd * 0.86, lines = [[]]; let lw = 0;
+  // the black outline and the bigger active word take room too, so words never touch
+  const space = ctx.measureText(' ').width * (st === 'box' ? 1.25 : 1) + (st === 'clean' || st === 'neon' ? 0 : size * (st === 'box' ? 0.12 : 0.18)), maxW = Wd * 0.86, lines = [[]]; let lw = 0;
   for (const tk of toks) {
     const ln = lines[lines.length - 1], add = (ln.length ? space : 0) + tk.wd;
     if (lw + add > maxW && ln.length) { lines.push([tk]); lw = tk.wd; } else { ln.push(tk); lw += add; }
@@ -3323,7 +3332,9 @@ function drawCapWords(words, act, prog, C) {
     ctx.fillText(emo, Wd / 2, y0 - lh * 0.55 - size * 0.7); ctx.restore();
   }
   lines.forEach((ln, li) => {
-    const tw = ln.reduce((a, tk) => a + tk.wd, 0) + space * (ln.length - 1);
+    const kOf = tk => tk.i === act && (st === 'pop' || st === 'one' || st === 'neon') ? (st === 'pop' ? 1.12 : 1) * pop : 1;
+    const padOf = tk => Math.max(0, kOf(tk) - 1) * tk.wd / 2;   // room for the popped-up word on each side
+    const tw = ln.reduce((a, tk) => a + tk.wd + 2 * padOf(tk), 0) + space * (ln.length - 1);
     let x = (Wd - tw) / 2; const y = y0 + li * lh;
     if (st === 'clean') {   // soft dark band behind the line
       const px = size * 0.4; ctx.fillStyle = 'rgba(0,0,0,.58)'; ctx.beginPath();
@@ -3331,8 +3342,7 @@ function drawCapWords(words, act, prog, C) {
     }
     for (const tk of ln) {
       const on = tk.i === act, said = tk.i <= act;
-      let k = 1;
-      if (on && (st === 'pop' || st === 'one' || st === 'neon')) k = (st === 'pop' ? 1.12 : 1) * pop;
+      const k = kOf(tk), pad = padOf(tk); x += pad;
       ctx.save(); ctx.translate(x + tk.wd / 2, y); ctx.scale(k, k);
       if (st === 'box' && on) {
         const px = size * 0.16; ctx.fillStyle = C.hi; ctx.beginPath();
@@ -3343,7 +3353,7 @@ function drawCapWords(words, act, prog, C) {
       else if (st !== 'clean') { ctx.lineWidth = size * (st === 'box' ? 0.12 : 0.18); ctx.strokeStyle = '#000'; ctx.strokeText(tk.txt, -tk.wd / 2, 0); }
       ctx.fillStyle = fill; ctx.fillText(tk.txt, -tk.wd / 2, 0);
       if (st === 'neon') { ctx.shadowBlur = 0; ctx.fillText(tk.txt, -tk.wd / 2, 0); }
-      ctx.restore(); x += tk.wd + space;
+      ctx.restore(); x += tk.wd + pad + space;
     }
   });
   ctx.restore();
