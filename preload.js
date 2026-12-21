@@ -48,6 +48,8 @@ contextBridge.exposeInMainWorld('native', {
     ipcRenderer.on('extract-progress', h);
     return ipcRenderer.invoke('audio-features', path).finally(() => ipcRenderer.removeListener('extract-progress', h));
   },
+  // Loudest sample every 10 ms, for the timeline waveform.
+  audioPeaks: path => ipcRenderer.invoke('audio-peaks', path),
   // Which video/audio codecs a file uses, so the editor knows if it can play it.
   probe: path => ipcRenderer.invoke('probe-media', path),
   // Convert a file the editor can't play into a normal MP4; resolves with its id (clips://media/<id>).

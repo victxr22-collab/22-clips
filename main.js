@@ -70,6 +70,24 @@ ipcMain.handle('audio-features', (e, file) => new Promise((resolve, reject) => {
   });
 }));
 
+// Timeline waveform: the loudest sample in every 10 ms (0..255), so silence and clipping are easy to see.
+ipcMain.handle('audio-peaks', (_e, file) => new Promise((resolve, reject) => {
+  if (typeof file !== 'string' || !file || !fs.existsSync(file)) return reject(new Error('File not found'));
+  const ff = spawn(FFMPEG, ['-nostdin', '-v', 'error', '-i', file, '-map', 'a:0', '-vn', '-ac', '1', '-ar', '8000', '-f', 's16le', 'pipe:1'], { windowsHide: true });
+  const H = 80; let cap = 1 << 16, n = 0, out = new Uint8Array(cap), k = 0, mx = 0, carry = Buffer.alloc(0), err = '';
+  ff.stdout.on('data', chunk => {
+    const buf = carry.length ? Buffer.concat([carry, chunk]) : chunk, cnt = buf.length >> 1;
+    for (let i = 0; i < cnt; i++) {
+      const v = Math.abs(buf.readInt16LE(i * 2)); if (v > mx) mx = v;
+      if (++k === H) { if (n === cap) { const a = new Uint8Array(cap *= 2); a.set(out); out = a; } out[n++] = Math.min(255, Math.round(mx / 32767 * 255)); k = 0; mx = 0; }
+    }
+    carry = buf.subarray(cnt * 2);
+  });
+  ff.stderr.on('data', d => { err = (err + d).slice(-2000); });
+  ff.on('error', er => reject(new Error("Couldn't start FFmpeg: " + er.message)));
+  ff.on('close', code => (n || code === 0) ? resolve(out.slice(0, n)) : reject(new Error(/matches no streams/i.test(err) ? 'No sound track' : 'FFmpeg exit code ' + code)));
+}));
+
 // ---------- looking at the picture (home run graphics) ----------
 const Match = require('./app/match.js');
 // Runs FFmpeg to get small grayscale frames; calls onFrame(frame, time) for each, in order.
