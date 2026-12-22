@@ -48,7 +48,7 @@
 Finish your clips on your phone: trim, captions and portrait layout (Zoomed in, Full frame, Facecam on top, Camera only), with a full-screen 9:16 preview and a timeline you swipe with your thumb.
 1. On your iPhone, open **https://victxr22-collab.github.io/22-clips/mobile.html** in Safari.
 2. Tap **Share**, then **Add to Home Screen**. 22-clips now opens like an app, full screen.
-3. Tap **Open a clip** and pick a video from Photos or Files. When you're done, tap **Export**, then **Save video** to put it in Photos or post it straight to TikTok, YouTube or Instagram.
+3. Tap **Open a clip** and pick a video from Photos or Files. When you're done, tap the name at the top to rename it if you like, then tap **Export**, then **Save video** to put it in Photos or post it straight to TikTok, YouTube or Instagram.
 
 Everything runs on the phone (free, nothing is uploaded). Captions download a free speech model the first time, so use Wi-Fi. Export plays your Short once while recording it, so keep the app open until it finishes. Auto Clips stays on the PC app because it needs a computer's power.
 
@@ -66,7 +66,7 @@ The first time you use captions or Auto Clips, it downloads the free AI models (
 1. On the Home screen, click **New edit** (or one of your series templates) and choose your recording.
 2. Move the red playhead to a mistake and press **S** to split. Click the bad part and press **Delete**.
 3. Click **Captions** for automatic captions, or **Auto Clips** to make Shorts.
-4. Click **Export** (Ctrl+E).
+4. Click the name at the top of the screen to name your video, then click **Export** (Ctrl+E).
 
 ---
 

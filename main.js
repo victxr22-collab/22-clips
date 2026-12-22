@@ -326,7 +326,7 @@ const runExport = (e, id, job, enc) => new Promise((resolve, reject) => {
   }
   const graph = path.join(dir, 'graph.txt'); fs.writeFileSync(graph, String(job.graph));
   const outDir = exportDir();
-  const name = String(job.name || 'my-video').replace(/[^\w .()-]+/g, '-').slice(0, 80) || 'my-video';
+  const name = safeName(job.name);
   const out = uniquePath(outDir, name + '.mp4'), part = out + '.part';
   args.push('-filter_complex_script', graph, '-map', '[vout]', '-map', '[aout]', '-t', (+job.T).toFixed(3), '-r', '30',
     '-c:v', enc[0], ...enc[1], '-c:a', 'aac', '-b:a', '192k',
@@ -482,6 +482,11 @@ const menuCmd = (cmd, extra) => () => { if (win) win.webContents.send('menu', { 
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win;
+// The name typed in the top bar, minus what Windows can't have in a file name (accents, & and ' are fine).
+function safeName(t) {
+  const n = String(t || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').slice(0, 120).replace(/^[. ]+|[. ]+$/g, '');
+  return !n ? 'my-video' : /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(n) ? '_' + n : n;
+}
 function uniquePath(dir, name) {
   const ext = path.extname(name), base = path.basename(name, ext);
   let p = path.join(dir, name), i = 2;

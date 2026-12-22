@@ -308,6 +308,14 @@ header label.muted{font-weight:700;font-size:13px}
 @media (max-width:1560px){header label[for=aspect]{display:none}.brand b{display:none}#btn-expdir{max-width:160px}#aspect{max-width:210px}}
 @media (max-width:1380px){#btn-home,#btn-import,#btn-cc,#btn-style{font-size:0;gap:0;padding-left:10px;padding-right:10px}#btn-expdir .exp-dir{display:none}#btn-undo,#btn-redo,#btn-split,#btn-del,#btn-sil,#btn-text{font-size:0;gap:0;padding-left:10px;padding-right:10px}#tl-bar{overflow-x:auto}#tl-bar>*{flex:none}#lenchip{max-width:170px;overflow:hidden;text-overflow:ellipsis}#aspect{max-width:180px}}
 #lenchip{font-size:13px;font-weight:700;padding:6px 12px}
+/* the name takes room in the top bar, so the rest of it shortens a little earlier */
+@media (max-width:1760px){header label[for=aspect]{display:none}.brand b{display:none}#btn-expdir{max-width:160px}#aspect{max-width:210px}}
+@media (max-width:1500px){#btn-home,#btn-import,#btn-cc,#btn-style{font-size:0;gap:0;padding-left:10px;padding-right:10px}#btn-expdir .exp-dir{display:none}}
+/* the video's name, in the middle of the top bar: click it to rename the export */
+#namebox{flex:1 1 170px;min-width:120px;display:flex;justify-content:center}
+#exp-name{width:100%;max-width:300px;min-width:0;text-align:center;text-overflow:ellipsis;font-weight:700;font-size:14.5px;padding:7px 28px;border-radius:8px;border:1px solid var(--line);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9aec2' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/%3E%3C/svg%3E") no-repeat right 9px center/14px;color:var(--text);cursor:text}
+#exp-name:hover{border-color:var(--line2);background-color:var(--panel2)}
+#exp-name:focus{border-color:var(--accent);background:var(--panel2);padding:7px 10px;outline:none}
 /* panels */
 #main{grid-template-columns:260px minmax(0,1fr) 300px}
 #bin,#inspector{background:var(--panel);padding:14px}
@@ -522,7 +530,7 @@ header label.muted{font-weight:700;font-size:13px}
     <button id="btn-style" title="Save your whole Shorts look and put it on any video in one click"><svg class="i"><use href="#i-star"/></svg>My styles</button>
     <span class="gsep"></span>
     <button id="btn-ac" class="magic" title="Find the best moments in a long video and turn them into Shorts"><svg class="i"><use href="#i-spark"/></svg>Auto Clips</button>
-    <div class="spacer"></div>
+    <div class="spacer" id="namebox"><input type="text" id="exp-name" value="my-video" maxlength="80" spellcheck="false" autocomplete="off" aria-label="Video name" title="Name of the exported video. Click to rename."></div>
     <label class="muted" for="aspect">Format</label>
     <select id="aspect">
       <option value="16:9">16:9 · YouTube (1920×1080)</option>
@@ -2685,7 +2693,27 @@ $('#btn-redo').onclick = redo;
 $('#play').onclick = togglePlay;
 $('#btn-start').onclick = () => seek(0);
 $('#btn-end').onclick = () => seek(total());
-$('#btn-export').onclick = () => startExport();
+$('#btn-export').onclick = () => startExport(exportName());
+/* ---------- video name (top bar) ---------- */
+// EXN.name is what the user typed; until then the export is called after the saved project, or "my-video".
+const EXN = { name: '' };
+// Only what Windows can't have in a file name is taken out.
+const cleanName = t => String(t || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').replace(/\.(mp4|webm|mov)\s*$/i, '').replace(/^[. ]+|[. ]+$/g, '').slice(0, 80).trim();
+const autoName = () => cleanName(projName()) || 'my-video';
+const exportName = () => EXN.name || autoName();
+function setExportName(t) { EXN.name = cleanName(t); showExportName(); }
+function showExportName() { const el = $('#exp-name'); if (document.activeElement !== el && el.value !== exportName()) el.value = exportName(); }
+$('#exp-name').addEventListener('focus', e => e.target.select());
+$('#exp-name').addEventListener('input', e => { const t = cleanName(e.target.value); EXN.name = t === autoName() ? '' : t; });
+$('#exp-name').addEventListener('blur', showExportName);
+$('#exp-name').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.target.value = e.target.dataset.was; EXN.name = e.target.dataset.wasName; }
+  if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); e.target.blur(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'e') { e.preventDefault(); e.target.blur(); $('#btn-export').click(); }
+});
+// The timeline keeps the focus where it was when clicked, so finish renaming here (or S and Delete would type in the name).
+addEventListener('pointerdown', e => { const el = $('#exp-name'); if (document.activeElement === el && e.target !== el) el.blur(); }, true);
+$('#exp-name').addEventListener('focus', e => { e.target.dataset.was = e.target.value; e.target.dataset.wasName = EXN.name; });
 $('#btn-cc').onclick = () => { S.cap.on = true; S.sel = null; renderAll(); if (timelineVideosNeedingTranscript().length) generateCaptions(); };
 $('#btn-ac').onclick = openAC;
 $('#aspect').onchange = e => {
@@ -3378,7 +3406,7 @@ function downloadSRT() {
   const p = (v, n = 2) => String(v).padStart(n, '0');
   const ts = t => { const ms = Math.round(Math.max(0, t) * 1000); return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)},${p(ms % 1000, 3)}`; };
   const srt = cues.map((q, i) => `${i + 1}\n${ts(q.s)} --> ${ts(Math.max(q.e, q.s + 0.3))}\n${q.text}\n`).join('\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([srt], { type: 'text/plain' })); a.download = 'my-video.srt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([srt], { type: 'text/plain' })); a.download = exportName() + '.srt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
 /* ---------- Brand kit (saved in the app with IndexedDB) ---------- */
@@ -3639,7 +3667,7 @@ function templateData(drop, gap, name, thumb) {
   const clips = S.clips.filter(c => !drop.has(c.id)).map(c => ({ ...c }));
   const used = new Set([...clips, ...audios, ...overlays].map(o => o.mediaId)), P = JSON.parse(projectData());
   P.media = P.media.filter(m => used.has(m.id)).map(m => ({ ...m, words: null, faces: null, faceRanges: null }));
-  Object.assign(P, { clips, texts, audios, overlays, ac: null });
+  Object.assign(P, { clips, texts, audios, overlays, ac: null, exportName: '' });
   const names = clips.map(c => short(partName(c), 14)); names.splice(gap, 0, '▶ footage');
   P.template = { name, gap, thumb, info: names.join(' → '), used: Date.now() };
   return JSON.stringify(P);
@@ -4822,7 +4850,7 @@ $('#ac-list').addEventListener('click', async e => {
   if (act === 'del') { AC_.clips.splice(i, 1); if (AC_.cur >= AC_.clips.length) AC_.cur = -1; renderACList(); drawACGraph(); return; }
   acV.pause();
   try { await loadClipIntoEditor(m, c); } catch (err) { if (err.message !== 'Cancelled') toast(err.message); return; }
-  if (act === 'open') { $('#ac').hidden = true; toast('Clip loaded. Undo (Ctrl+Z) brings back your previous edit.'); }
+  if (act === 'open') { $('#ac').hidden = true; setExportName(clipName(i, c)); toast('Clip loaded. Undo (Ctrl+Z) brings back your previous edit.'); }
   else await startExport(clipName(i, c));
 });
 $('#ac-all').onclick = async () => {
@@ -4839,13 +4867,14 @@ $('#ac-all').onclick = async () => {
 /* ---------------- projects (.22clips) ---------------- */
 const PJ = { path: '', saved: '' };
 const hasWork = () => !!(S.clips.length || S.texts.length || S.audios.length || S.overlays.length);
-const editSig = () => snap() + $('#aspect').value + JSON.stringify(S.cap) + S.media.map(m => m.id + (m.transcript ? 't' : '') + (m.faces ? 'f' : '') + (m.cam ? JSON.stringify(m.cam) : '')).join();
+const editSig = () => snap() + EXN.name + $('#aspect').value + JSON.stringify(S.cap) + S.media.map(m => m.id + (m.transcript ? 't' : '') + (m.faces ? 'f' : '') + (m.cam ? JSON.stringify(m.cam) : '')).join();
 const isDirty = () => hasWork() && editSig() !== PJ.saved;
 const projName = () => PJ.path ? PJ.path.split(/[\\/]/).pop().replace(/\.22clips$/i, '') : '';
 function updTitle() {
   const n = projName() || (hasWork() ? 'Untitled project' : '');
   const t = (n ? (isDirty() ? '• ' : '') + n + ' – ' : '') + '22-clips';
   if (document.title !== t) document.title = t;
+  showExportName();
 }
 setInterval(updTitle, 1000);
 /* ---------- length check per platform ---------- */
@@ -4878,7 +4907,7 @@ function projectData() {
   const pathOfMedia = m => (m.brandId || m.sfx ? '' : window.native.pathFor(m.file)) || '';
   const acClips = AC_.clips.map(c => Object.fromEntries(Object.entries(c).filter(([k]) => k !== 'thumb' && k[0] !== '_')));
   return JSON.stringify({
-    app: '22-clips', v: 1, saved: new Date().toISOString(), aspect: $('#aspect').value,
+    app: '22-clips', v: 1, saved: new Date().toISOString(), aspect: $('#aspect').value, exportName: EXN.name,
     media: S.media.map(m => ({ id: m.id, name: m.name, type: m.type, path: pathOfMedia(m), brandId: m.brandId || null, sfx: m.sfx || null, duration: m.duration,
       words: m.transcript ? m.transcript.words : null, faces: m.faces || null, faceRanges: m.faceRanges || null, cam: m.cam || null })),
     clips: S.clips, texts: S.texts, audios: S.audios, overlays: S.overlays, tracks: S.tracks, cap: S.cap,
@@ -4892,7 +4921,7 @@ async function saveProject(saveAs = false) {
   if (missing.length) toast(`${missing.map(m => m.name).join(', ')} can't be linked to a file on this PC, so it won't reopen with the project.`, 7000);
   const fallback = (S.media.find(m => m.type === 'video') || S.media[0] || { name: 'My project' }).name.replace(/\.[^.]+$/, '');
   let p;
-  try { p = await window.native.projectSave(projectData(), PJ.path, saveAs, projName() || fallback); }
+  try { p = await window.native.projectSave(projectData(), PJ.path, saveAs, projName() || EXN.name || fallback); }
   catch (e) { toast("Couldn't save: " + String(e.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 8000); return false; }
   if (!p) return false;
   PJ.path = p; PJ.saved = editSig(); updTitle(); toast('Saved ' + projName());
@@ -4905,7 +4934,7 @@ function resetEditor() {
     for (const el of [m.el, m.pel, m.ovEl]) if (el && el.remove) { try { el.pause && el.pause(); el.removeAttribute('src'); el.load && el.load(); } catch {} el.remove(); }
     if (typeof m.url === 'string' && m.url.startsWith('blob:')) URL.revokeObjectURL(m.url);
   }
-  S.gap = null; TPL.from = null; updTplBar();
+  S.gap = null; TPL.from = null; updTplBar(); setExportName('');
   S.media = []; S.clips = []; S.texts = []; S.audios = []; S.overlays = []; S.tracks = { text: 1, audio: 1, overlay: 1 };
   S.sel = null; S.time = 0; S.cap.on = false; hist.length = 0; redoStack.length = 0;
   AC_.clips = []; AC_.selA = AC_.selB = null; AC_.cur = -1; proxyQ.length = 0;
@@ -4955,7 +4984,7 @@ async function loadProject(res, recovered = false) {
   S.clips = relink(P.clips).map(c => c.vfit ? c : { ...c, vfit: P.aspect === '9:16' ? c.fit : 'cover', fit: P.aspect === '9:16' ? 'contain' : c.fit }); S.audios = relink(P.audios); S.overlays = relink(P.overlays); S.texts = P.texts || [];
   S.tracks = { text: 1, audio: 1, overlay: 1, ...(P.tracks || {}) }; Object.assign(S.cap, P.cap || {});
   for (const o of S.overlays) ovEl(mediaById(o.mediaId));
-  setAspect(P.aspect || '16:9');
+  setAspect(P.aspect || '16:9'); setExportName(P.exportName);
   if (P.ac && idMap[P.ac.src]) { $('#ac-src').value = idMap[P.ac.src]; AC_.clips = P.ac.clips || []; }
   hist.length = 0; redoStack.length = 0; S.time = 0; S.sel = null;
   renderBin(); renderAll(); if (!$('#ac').hidden) renderACAll();
