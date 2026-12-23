@@ -337,6 +337,18 @@ header label.muted{font-weight:700;font-size:13px}
 .ptabs button:hover{background:var(--panel2);color:var(--text)}
 .ptabs button.on{background:var(--panel2);border-color:var(--line2);color:#fff;box-shadow:inset 0 -2px 0 var(--accent)}
 .ptab[hidden]{display:none}
+.ptabs{grid-template-columns:repeat(4,1fr)}.ptabs button{font-size:11.5px;padding:7px 0;letter-spacing:-.2px}
+.trgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 0}
+.trt{flex-direction:column;gap:4px;padding:4px 4px 6px;font-size:11.5px;font-weight:700;border-radius:9px;min-width:0}
+.trt canvas{width:100%;aspect-ratio:16/9;border-radius:6px;display:block;background:#000}
+.trt.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(123,107,255,.6)}
+.tr-target{font-size:12.5px;color:var(--mute);display:flex;align-items:center;gap:6px;margin-top:2px}
+.tr-target b{color:var(--text)}.tr-target button{padding:2px 8px;font-size:12px}
+.tr-speed{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--mute);margin:2px 0 8px}
+.tr-btns{display:flex;gap:6px;margin-top:6px}.tr-btns button{flex:1;font-size:12.5px}
+.trb{position:absolute;top:80%;transform:translate(-50%,-50%);z-index:5;width:22px;height:22px;border-radius:50%;background:#0b0d14d9;border:1px solid #ffffff70;font-size:11px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .12s}
+.trow.k-clip:hover .trb{opacity:.9}.trb.on{opacity:1;border-color:#ffd400;box-shadow:0 0 0 2px #ffd40055}.trb:hover{transform:translate(-50%,-50%) scale(1.15)}
+.trspan{position:absolute;top:4px;bottom:4px;z-index:4;background:repeating-linear-gradient(135deg,#ffd40050 0 4px,#0000 4px 8px);border-left:1px solid #ffd40099;border-right:1px solid #ffd40099;pointer-events:none}
 .drop{border-color:var(--line2);border-radius:12px;padding:22px 12px;font-weight:600;background:#0a0b0f}
 .drop small{font-weight:500}
 .drop:hover{border-color:var(--accent);background:rgba(123,107,255,.07)}
@@ -544,7 +556,7 @@ header label.muted{font-weight:700;font-size:13px}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol><symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 15h4M14 15h3M7 11h2M12 11h5"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M21 5h-4M5 17v4M7 19H3"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol><symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol><symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></symbol><symbol id="i-text" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20" fill="currentColor"/><line x1="5" y1="19" x2="5" y2="5"/></symbol><symbol id="i-fwd" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor"/><line x1="19" y1="5" x2="19" y2="19"/></symbol><symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2.5"/><line x1="7" y1="3" x2="7" y2="21"/><line x1="17" y1="3" x2="17" y2="21"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7.5" x2="7" y2="7.5"/><line x1="2" y1="16.5" x2="7" y2="16.5"/><line x1="17" y1="16.5" x2="22" y2="16.5"/><line x1="17" y1="7.5" x2="22" y2="7.5"/></symbol><symbol id="i-brand" viewBox="0 0 24 24"><path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.4l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/><path d="M5 21h14"/></symbol><symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M6 14l1.45-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.55 6a2 2 0 0 1-1.94 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol><symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9v10a2 2 0 0 0 2 2h3v-6h4v6h3a2 2 0 0 0 2-2V9"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-trans" viewBox="0 0 24 24"><rect x="2.5" y="5" width="8" height="14" rx="2"/><rect x="13.5" y="5" width="8" height="14" rx="2"/><path d="M9 12h6M13 9.5l2 2.5-2 2.5"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol><symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 15h4M14 15h3M7 11h2M12 11h5"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M21 5h-4M5 17v4M7 19H3"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol><symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol><symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></symbol><symbol id="i-text" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20" fill="currentColor"/><line x1="5" y1="19" x2="5" y2="5"/></symbol><symbol id="i-fwd" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor"/><line x1="19" y1="5" x2="19" y2="19"/></symbol><symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2.5"/><line x1="7" y1="3" x2="7" y2="21"/><line x1="17" y1="3" x2="17" y2="21"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7.5" x2="7" y2="7.5"/><line x1="2" y1="16.5" x2="7" y2="16.5"/><line x1="17" y1="16.5" x2="22" y2="16.5"/><line x1="17" y1="7.5" x2="22" y2="7.5"/></symbol><symbol id="i-brand" viewBox="0 0 24 24"><path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.4l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/><path d="M5 21h14"/></symbol><symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M6 14l1.45-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.55 6a2 2 0 0 1-1.94 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol><symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9v10a2 2 0 0 0 2 2h3v-6h4v6h3a2 2 0 0 0 2-2V9"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></symbol></svg>
 <div id="app">
   <header>
     <div class="brand" id="brand" title="Home"><img src="icon.png" alt=""><b>22<span>-clips</span></b></div>
@@ -573,7 +585,7 @@ header label.muted{font-weight:700;font-size:13px}
 
   <div id="main">
     <aside id="bin">
-      <div class="ptabs" id="ptabs"><button data-ptab="media" title="Your imported files (1)"><svg class="i"><use href="#i-film"/></svg>Media</button><button data-ptab="brand" title="Logo, frames, intro, outro (2)"><svg class="i"><use href="#i-brand"/></svg>Brand kit</button><button data-ptab="sounds" title="Sound effects and your music (3)"><svg class="i"><use href="#i-music"/></svg>Sounds</button></div>
+      <div class="ptabs" id="ptabs"><button data-ptab="media" title="Your imported files (1)"><svg class="i"><use href="#i-film"/></svg>Media</button><button data-ptab="brand" title="Logo, frames, intro, outro (2)"><svg class="i"><use href="#i-brand"/></svg>Brand kit</button><button data-ptab="sounds" title="Sound effects and your music (3)"><svg class="i"><use href="#i-music"/></svg>Sounds</button><button data-ptab="trans" title="Transitions between clips (4)"><svg class="i"><use href="#i-trans"/></svg>Transitions</button></div>
       <div class="ptab" data-pt="media">
       <div class="drop" id="dropzone">Drop videos, photos &amp; music here<br><small>or click to browse</small></div>
       <button class="tw-open" title="Pick one of your own Twitch clips to edit"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M4.3 2 3 5.4v13.9h4.7V22h2.7l2.7-2.7h3.9L22 14.3V2zm16 11.4-3 3h-4.7L9.9 19v-2.6H6V3.7h14.3zM17.3 7v5.2h-1.8V7zm-4.7 0v5.2h-1.8V7z"/></svg>My Twitch clips</button>
@@ -587,6 +599,15 @@ header label.muted{font-weight:700;font-size:13px}
       <div class="ptab" data-pt="sounds">
       <div class="bk-head"><h3>Sounds</h3><div id="snd-tabs" class="seg"><button data-tab="fx">Effects</button><button data-tab="music">My music</button></div></div>
       <div id="sndlist"></div>
+      </div>
+      <div class="ptab" data-pt="trans">
+      <div class="bk-head"><h3>Transitions</h3></div>
+      <div class="tr-speed"><span>Speed</span><div id="tr-speed" class="seg"><button data-sp="0.7">Fast</button><button data-sp="1">Normal</button><button data-sp="1.5">Slow</button></div></div>
+      <div id="tr-target" class="tr-target"></div>
+      <div id="trlist" class="trgrid"></div>
+      <label class="chk"><input type="checkbox" id="tr-sfx"> 🔊 Add a matching sound (woosh, hit, glitch…)</label>
+      <div class="tr-btns"><button id="tr-all" title="Put the last transition you picked on every cut">Use on every cut</button><button id="tr-none" title="Back to a plain cut">Remove</button></div>
+      <p class="muted" style="font-size:12.5px;margin:6px 0 0">Click a transition to put it on the cut shown above (the one nearest the playhead, or the start of the selected clip). Hover a tile to see it move. The ◆ marks on the timeline show your transitions; click one to change it.</p>
       </div>
       <input type="file" id="slot-file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.opus" hidden>
       <input type="file" id="bk-file" multiple accept="image/*,video/*,audio/*,.png,.webp,.gif,.mp4,.mov,.webm,.mp3,.wav,.m4a" hidden>
@@ -904,6 +925,7 @@ header label.muted{font-weight:700;font-size:13px}
 <script src="match.js"></script>
 <script src="twitch.js"></script>
 <script src="twitch-ui.js"></script>
+<script src="transitions.js"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -1212,7 +1234,7 @@ function splitAtPlayhead() {
     const c = clipAt(t);
     if (!c || !inside(c, c.start)) return toast('Move the playhead over a clip to split it');
     pushHist(); const lt = t - c.start;
-    const b = { ...c, id: uid(), in: c.in + lt, fadeIn: 0, pre: 0 }; c.out = c.in + lt; c.fadeOut = 0;
+    const b = { ...c, id: uid(), in: c.in + lt, fadeIn: 0, pre: 0 }; c.out = c.in + lt; c.fadeOut = 0; delete b.tr;
     S.clips.splice(S.clips.indexOf(c) + 1, 0, b); S.sel = { kind: 'clip', id: b.id };
   }
   renderAll();
@@ -1356,24 +1378,24 @@ function draw() {
   drawFrame();
   if (isBoth()) withCanvas(cv2, ctx2, drawFrame);
 }
+// Draws one clip's picture (el: its video, photo or a still of it) at lt seconds into the clip.
+function drawClip(c, m, el, lt, W, H) {
+  const sw = el.videoWidth || el.naturalWidth, sh = el.videoHeight || el.naturalHeight;
+  if (!sw || (el.tagName === 'VIDEO' && el.readyState < 2)) return false;
+  ctx.globalAlpha = fade(lt, c.out - c.in, c.fadeIn, c.fadeOut);
+  const fit = fitFor(c, cv.fk);
+  if (isLayout(fit) && m.type === 'video') drawLayout(el, m, W, H, fit);
+  else drawFit(el, sw, sh, isLayout(fit) ? 'cover' : fit, W, H, fit === 'face' ? faceX(m, c.in + lt) : null);
+  ctx.globalAlpha = 1; return true;
+}
 function drawFrame() {
   const W = cv.width, H = cv.height, t = S.time, lastFrame = cv._last || {};
   ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  const c = clipAt(t);
-  if (c) {
+  const c = clipAt(t), tw = trAt(t);
+  if (tw && drawTrans(tw, t, W, H)) keepFrame(W, H);
+  else if (c) {
     const m = mediaById(c.mediaId), el = m && (m.type === 'video' ? pv(m) : m.el);
-    let drawn = false;
-    if (el) {
-      const sw = m.type === 'image' ? el.naturalWidth : el.videoWidth;
-      const sh = m.type === 'image' ? el.naturalHeight : el.videoHeight;
-      if (sw && (m.type === 'image' || el.readyState >= 2)) {
-        ctx.globalAlpha = fade(t - c.start, c.out - c.in, c.fadeIn, c.fadeOut);
-        const fit = fitFor(c, cv.fk);
-        if (isLayout(fit) && m.type === 'video') drawLayout(el, m, W, H, fit);
-        else drawFit(el, sw, sh, isLayout(fit) ? 'cover' : fit, W, H, fit === 'face' ? faceX(m, c.in + t - c.start) : null);
-        ctx.globalAlpha = 1; drawn = true;
-      }
-    }
+    const drawn = !!el && drawClip(c, m, el, t - c.start, W, H);
     // While the video is still finding the new spot, keep showing the last picture instead of black.
     if (drawn) keepFrame(W, H);
     else if (lastFrame.width === Math.round(W / 2) && lastFrame.height === Math.round(H / 2)) ctx.drawImage(lastFrame, 0, 0, W, H);
@@ -1381,6 +1403,226 @@ function drawFrame() {
   for (const o of [...S.overlays].sort((a, b) => a.track - b.track)) drawOverlay(o, t);
   if (c && S.cap.on) drawCaptions(c, t);
   for (const x of S.texts) if (t >= x.start && t < x.start + x.dur) drawText(x);
+}
+
+/* ---------------- transitions ---------------- */
+// A transition sits on a cut and is kept on the clip after it: c.tr = { k: which one, d: seconds }.
+// It is centred on the cut and never changes the length of the edit, so text, music and captions stay put:
+// for the first half the outgoing clip keeps playing while the incoming one waits on its first picture, then the
+// incoming clip plays while the outgoing one holds its last picture. The looks are in transitions.js.
+const trSeed = c => (parseInt(String(c.id).slice(0, 5), 36) || 7) % 997;
+// Two clips meet here. With empty space between them (magnet off) there is nothing to blend, so no transition.
+const isCut = i => i > 0 && i < S.clips.length && !(S.clips[i].pre > 0);
+const cutList = () => S.clips.map((_, i) => i).filter(isCut);
+function trOf(i) {
+  const c = S.clips[i], a = S.clips[i - 1], T = isCut(i) && c.tr && a && Trans.BY[c.tr.k]; if (!T) return null;
+  const hF = Math.min(Math.round(clamp(c.tr.d ?? T.d, 0.1, 3) * FPS / 2), Math.floor((a.out - a.in) * FPS / 2), Math.floor((c.out - c.in) * FPS / 2));
+  return hF >= 1 ? { T, a, c, i, hF, N: 2 * hF, h: hF / FPS, s: trSeed(c) } : null;
+}
+function trAt(t) {
+  layout();
+  for (let i = 1; i < S.clips.length; i++) {
+    const c = S.clips[i]; if (!c.tr || t < c.start - 3 || t > c.start + 3) continue;
+    const x = trOf(i); if (x && t >= c.start - x.h && t < c.start + x.h) return { ...x, cut: c.start, p: (t - c.start + x.h) / (2 * x.h) };
+  }
+  return null;
+}
+const trCanvas = (n, W, H, fk) => {
+  const k = n + W + 'x' + H, c = trCanvas[k] || (trCanvas[k] = document.createElement('canvas'));
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  c.fk = fk; const x = c.getContext('2d'); x.globalAlpha = 1; x.fillStyle = '#000'; x.fillRect(0, 0, W, H); return [c, x];
+};
+function drawTrans(tw, t, W, H) {
+  const { T, a, c, cut, p, N, s } = tw, before = t < cut, ma = mediaById(a.mediaId), mc = mediaById(c.mediaId);
+  if (!ma || !mc) return false;
+  const live = m => m.type === 'video' ? pv(m) : m.el;
+  const elA = before ? live(ma) : stillFor(ma, a.out - 1 / FPS), elB = before ? stillFor(mc, c.in) : live(mc);
+  if (!elA || !elB) return false;   // the waiting picture isn't ready yet: show a plain cut for now
+  const [A, ax] = trCanvas('A', W, H, cv.fk), [B, bx] = trCanvas('B', W, H, cv.fk);
+  if (!withCanvas(A, ax, () => drawClip(a, ma, elA, before ? t - a.start : a.out - a.in - 1 / FPS, W, H))) return false;
+  if (!withCanvas(B, bx, () => drawClip(c, mc, elB, before ? 0 : t - c.start, W, H))) return false;
+  Trans.draw(ctx, T, A, B, p, Math.min(N - 1, Math.floor(p * N)), s, W, H);
+  return true;
+}
+// Stills of a clip's first and last picture, for the side of a transition that isn't playing. They are taken in the
+// background by a second, hidden copy of the video, so the one that plays is never disturbed.
+const STILLS = new Map(), stillQ = []; let stillBusy = false;
+function stillFor(m, time) {
+  if (m.type === 'image') return m.el;
+  const k = m.id + '@' + Math.max(0, time).toFixed(3), st = STILLS.get(k);
+  if (st) return st.cv || null;
+  STILLS.set(k, {}); stillQ.push({ k, m, time: Math.max(0, time) }); runStills(); return null;
+}
+const inTime = (p, ms) => Promise.race([p, sleep(ms).then(() => { throw new Error('timed out'); })]);
+async function runStills() {
+  if (stillBusy) return; stillBusy = true;
+  try {
+    while (stillQ.length) {
+      const { k, m, time } = stillQ.shift(), from = m.pel && m.pelReady ? m.pel : m.el;
+      try {
+        let v = m._gv;
+        if (!v || v._src !== from.src) {
+          v = m._gv = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.playsInline = true;
+          if (from.crossOrigin) v.crossOrigin = from.crossOrigin;
+          v._src = from.src; v.src = from.src; await inTime(once(v, 'loadeddata'), 20000);
+        }
+        v.currentTime = Math.min(time, Math.max(0, (v.duration || time) - 0.04)); await inTime(once(v, 'seeked'), 10000);
+        const sc = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+        c.width = Math.round(v.videoWidth * sc); c.height = Math.round(v.videoHeight * sc);
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+        c.videoWidth = c.width; c.videoHeight = c.height;
+        STILLS.set(k, { cv: c }); wake();
+        while (STILLS.size > 160) STILLS.delete(STILLS.keys().next().value);
+      } catch (e) { console.warn('transition still', e); STILLS.set(k, { failed: true }); }
+    }
+  } finally { stillBusy = false; }
+}
+/* Transitions panel, timeline marks and the clip's "Transition in" setting */
+var trPanelOn = false;
+const TR_SFX_AT = { woosh: 0.42, glitch: 0.3 };   // how far into the sound its loudest moment is (it goes on the cut)
+let trLast = localStorage.getItem('22clips-tr-last') || 'whipl';
+const trSpeed = () => +(localStorage.getItem('22clips-tr-speed') || 1);
+// The cut a click applies to: the start of the selected clip, else the cut nearest the playhead. -1 = no cuts.
+function trTarget() {
+  layout(); const cuts = cutList(); if (!cuts.length) return -1;
+  if (S.sel && S.sel.kind === 'clip') { const i = S.clips.findIndex(c => c.id === S.sel.id); if (isCut(i)) return i; }
+  let best = cuts[0];
+  for (const i of cuts) if (Math.abs(S.clips[i].start - S.time) < Math.abs(S.clips[best].start - S.time)) best = i;
+  return best;
+}
+let trTargetKey = '';
+function trTargetUI(force) {
+  const i = trTarget(), c = S.clips[i], cuts = cutList(), n = cuts.indexOf(i), key = i < 0 ? 'none' : c.id + '|' + (c.tr ? c.tr.k : '') + '|' + c.start.toFixed(2) + '|' + n + '/' + cuts.length;
+  if (key === trTargetKey && !force) return; trTargetKey = key;
+  $('#tr-target').innerHTML = i < 0 ? 'Transitions go between two clips. Split your video (<kbd>S</kbd>) or add another clip.'
+    : `<button data-trnav="-1" title="Previous cut"${n > 0 ? '' : ' disabled'}>‹</button><span>Cut ${n + 1} of ${cuts.length} at <b>${fmt(c.start)}</b></span><button data-trnav="1" title="Next cut"${n < cuts.length - 1 ? '' : ' disabled'}>›</button>`;
+  document.querySelectorAll('#trlist [data-tr]').forEach(b => b.classList.toggle('on', !!c && !!c.tr && b.dataset.tr === c.tr.k));
+}
+// Two made-up pictures the tiles show the transitions with: a ball field and a night arena.
+let trSamples = null;
+function trSampleFrames(W, H) {
+  if (trSamples) return trSamples;
+  const mk = f => { const c = document.createElement('canvas'); c.width = W; c.height = H; f(c.getContext('2d')); return c; };
+  const A = mk(g => {
+    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#2f8a3c' : '#3a9b47'; g.fillRect(i * W / 8, 0, W / 8 + 1, H); }
+    g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(W * 0.5, H * 0.25); g.lineTo(W * 0.72, H * 0.55); g.lineTo(W * 0.5, H * 0.85); g.lineTo(W * 0.28, H * 0.55); g.closePath(); g.stroke();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(W * 0.5, H * 0.55, H * 0.09, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#d33'; g.fillRect(W * 0.08, H * 0.1, W * 0.18, H * 0.12);
+  });
+  const B = mk(g => {
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#16163a'); gr.addColorStop(1, '#4a1f6e'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 5; i++) { g.fillStyle = '#ffffff22'; g.beginPath(); g.moveTo(W * (0.1 + i * 0.2), 0); g.lineTo(W * (0.18 + i * 0.2), 0); g.lineTo(W * (0.05 + i * 0.2), H); g.lineTo(W * (0.0 + i * 0.2), H); g.fill(); }
+    g.fillStyle = '#f08a24'; g.beginPath(); g.arc(W * 0.62, H * 0.5, H * 0.22, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#3a1a00'; g.lineWidth = 2; g.beginPath(); g.arc(W * 0.62, H * 0.5, H * 0.22, 0, Math.PI * 2); g.moveTo(W * 0.62 - H * 0.22, H * 0.5); g.lineTo(W * 0.62 + H * 0.22, H * 0.5); g.moveTo(W * 0.62, H * 0.28); g.lineTo(W * 0.62, H * 0.72); g.stroke();
+  });
+  return (trSamples = [A, B]);
+}
+function trTile(cvs, T, p) {
+  const W = cvs.width, H = cvs.height, [A, B] = trSampleFrames(W, H), N = Math.max(2, Math.round(T.d * FPS));
+  Trans.draw(cvs.getContext('2d'), T, A, B, p, Math.min(N - 1, Math.floor(p * N)), 7, W, H);
+}
+const TR_STILL = { fade: 0.5, black: 0.3, flash: 0.45, iris: 0.55, leak: 0.5, pixel: 0.5, blur: 0.5, rgb: 0.45, slash: 0.38, bars: 0.4, replay: 0.4, strobe: 0.4 };
+function renderTrans() {
+  if (!trPanelOn) return;
+  const L = $('#trlist');
+  if (!L.children.length) {
+    L.innerHTML = Trans.LIST.map(T => `<button class="trt" data-tr="${T.k}" title="${T.name}"><canvas width="160" height="90"></canvas><span>${T.icon} ${T.name}</span></button>`).join('');
+    L.querySelectorAll('[data-tr]').forEach(b => { const T = Trans.BY[b.dataset.tr]; trTile(b.firstChild, T, TR_STILL[T.k] ?? 0.42); });
+  }
+  document.querySelectorAll('#tr-speed [data-sp]').forEach(b => b.classList.toggle('on', +b.dataset.sp === trSpeed()));
+  $('#tr-sfx').checked = localStorage.getItem('22clips-tr-sfx') !== '0';
+  trTargetUI(true);
+}
+// Hovering a tile plays it over and over.
+let trAnim = null;
+$('#trlist').addEventListener('pointerover', e => {
+  const b = e.target.closest('[data-tr]'); if (!b || (trAnim && trAnim.b === b)) return;
+  const T = Trans.BY[b.dataset.tr], t0 = performance.now(), a = trAnim = { b };
+  const step = now => {
+    if (trAnim !== a) return;
+    const len = Math.max(0.5, T.d * trSpeed() * 1.6) * 1000, ph = ((now - t0) % (len + 700)) / len;
+    trTile(b.firstChild, T, Math.min(1, Math.max(0, ph * 1.25 - 0.12))); requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+});
+$('#trlist').addEventListener('pointerout', e => {
+  const b = e.target.closest('[data-tr]'); if (!b || b.contains(e.relatedTarget)) return;
+  if (trAnim && trAnim.b === b) trAnim = null;
+  const T = Trans.BY[b.dataset.tr]; trTile(b.firstChild, T, TR_STILL[T.k] ?? 0.42);
+});
+$('#trlist').addEventListener('click', e => { const b = e.target.closest('[data-tr]'); if (b) trApply(b.dataset.tr, false); });
+$('#tr-all').addEventListener('click', () => trApply(trLast, true));
+$('#tr-none').addEventListener('click', () => trApply('', false));
+$('#tr-sfx').addEventListener('change', e => localStorage.setItem('22clips-tr-sfx', e.target.checked ? '1' : '0'));
+$('#tr-speed').addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (b) { localStorage.setItem('22clips-tr-speed', b.dataset.sp); renderTrans(); } });
+$('#tr-target').addEventListener('click', e => {
+  const b = e.target.closest('[data-trnav]'); if (!b) return;
+  const cuts = cutList(), c = S.clips[cuts[clamp(cuts.indexOf(trTarget()) + +b.dataset.trnav, 0, cuts.length - 1)]]; if (!c) return;
+  S.sel = { kind: 'clip', id: c.id }; seek(c.start); renderAll();
+});
+// Puts transition k ('' = none) on one cut or on every cut, with its sound if asked, then plays it once.
+async function trApply(k, all) {
+  const idx = all ? cutList() : [trTarget()];
+  if (!idx.length || idx[0] < 1) return toast('Transitions go between two clips. Split your video with S, or add another clip first.', 5000);
+  if (k) { trLast = k; localStorage.setItem('22clips-tr-last', k); }
+  pushHist();
+  const cs = idx.map(i => S.clips[i]), T = k && Trans.BY[k];
+  for (const c of cs) { if (T) c.tr = { k, d: +(T.d * trSpeed()).toFixed(2) }; else delete c.tr; }
+  await trSounds(cs);
+  renderAll();
+  if (T) {
+    if (all) return toast(`${T.name} on all ${cs.length} cuts`);
+    const x = trOf(idx[0]); layout();
+    if (x) { const c = S.clips[idx[0]]; seek(Math.max(0, c.start - x.h - 0.6)); play(); S.stopAt = c.start + x.h + 0.6; }   // play it once
+  } else toast(all ? 'Transitions removed' : 'Back to a plain cut');
+}
+// The sound that goes with each cut's transition sits on a sound track, its loudest moment on the cut.
+async function trSounds(cs) {
+  const on = localStorage.getItem('22clips-tr-sfx') !== '0';
+  S.audios = S.audios.filter(a => !cs.some(c => c.id === a.trFor));
+  if (!on) return;
+  layout();
+  for (const c of cs) {
+    const T = c.tr && Trans.BY[c.tr.k]; if (!T || !T.sfx) continue;
+    let m; try { m = await sfxMedia(T.sfx); } catch (e) { toast(e.message, 5000); return; }
+    const start = Math.max(0, c.start - (TR_SFX_AT[T.sfx] ?? 0.01));
+    const a = { id: uid(), mediaId: m.id, track: 0, start, in: 0, out: m.duration, volume: 0.8, fadeIn: 0, fadeOut: 0, trFor: c.id };
+    a.track = Math.max(1, freeTrackFrom('audio', start, m.duration, 1));
+    S.tracks.audio = Math.max(S.tracks.audio, a.track + 1); S.audios.push(a);
+  }
+}
+// Like freeTrack, but starting at a given row (sounds stay off the music row).
+function freeTrackFrom(kind, start, len, from) {
+  for (let i = from; i < S.tracks[kind]; i++)
+    if (!listOf(kind).some(o => (o.track || 0) === i && o.start < start + len && o.start + dur(o) > start)) return i;
+  return Math.max(from, S.tracks[kind]);
+}
+function trUI(o) {
+  if (!isCut(S.clips.indexOf(o))) return '';
+  const cur = o.tr && Trans.BY[o.tr.k] ? o.tr.k : '';
+  return `<div class="row">${field('Transition in', `<select data-trk>${[['', 'None (plain cut)'], ...Trans.LIST.map(t => [t.k, t.icon + ' ' + t.name])].map(([a, b]) => `<option value="${a}"${a === cur ? ' selected' : ''}>${b}</option>`).join('')}</select>`)}` +
+    (cur ? field('Length (s)', `<input type="number" data-trd value="${o.tr.d}" min="0.1" max="3" step="0.05">`) : '') + '</div>';
+}
+$('#inspector').addEventListener('change', async e => {
+  if (e.target.dataset.trk == null || !S.sel) return;
+  const c = find('clip', S.sel.id); if (!c) return;
+  const k = e.target.value, T = Trans.BY[k];
+  pushHist(); if (T) c.tr = { k, d: c.tr && c.tr.d ? c.tr.d : +(T.d * trSpeed()).toFixed(2) }; else delete c.tr;
+  await trSounds([c]); renderAll();
+});
+$('#inspector').addEventListener('input', e => {
+  if (e.target.dataset.trd == null || !S.sel) return;
+  const c = find('clip', S.sel.id), v = parseFloat(e.target.value); if (!c || !c.tr || !isFinite(v)) return;
+  if (!inspDirty) { pushHist(); inspDirty = true; }
+  c.tr.d = clamp(v, 0.1, 3); renderTimeline(); prefetchStills(); trTargetUI(true);
+});
+// Takes the stills every transition needs ahead of time, so the preview shows it the first time it plays.
+function prefetchStills() {
+  for (let i = 1; i < S.clips.length; i++) {
+    const x = trOf(i); if (!x) continue;
+    const ma = mediaById(x.a.mediaId), mc = mediaById(x.c.mediaId);
+    if (ma) stillFor(ma, x.a.out - 1 / FPS); if (mc) stillFor(mc, x.c.in);
+  }
 }
 
 /* ---------------- audio polish ---------------- */
@@ -1501,7 +1743,7 @@ function play() {
   ensureAudio(); AC.resume();
   S.playing = true; updPlayBtn();
 }
-function pause() { S.playing = false; updPlayBtn(); }
+function pause() { S.playing = false; S.stopAt = null; updPlayBtn(); }
 function togglePlay() { S.playing ? pause() : play(); }
 function seek(t) { S.time = clamp(t, 0, total()); wake(); }
 function updPlayBtn() { $('#play').innerHTML = S.playing ? '<svg class="i"><use href="#i-pause"/></svg>Pause' : '<svg class="i"><use href="#i-play"/></svg>Play'; }
@@ -1523,6 +1765,7 @@ function loop() {
     else S.time += dt;
     const T = total();
     if (S.time >= T) { S.time = T; pause(); if (S.exporting) finishExport(); }
+    else if (S.stopAt != null && S.time >= S.stopAt && !S.exporting) pause();
   }
   // Paused and nobody touching anything: redraw 4 times a second instead of 60 (saves CPU and battery).
   if (S.playing || S.exporting || now < activeUntil || now - lastDraw > 250) { syncMedia(); draw(); updPlayhead(); lastDraw = now; }
@@ -1531,7 +1774,7 @@ function loop() {
 function updPlayhead() {
   const x = S.time * S.pps, tc = fmt(S.time) + ' / ' + fmt(total());
   if (x !== lastPh) { lastPh = x; $('#playhead').style.left = x + 'px'; }
-  if (tc !== lastTc) { lastTc = tc; $('#timecode').textContent = tc; }
+  if (tc !== lastTc) { lastTc = tc; $('#timecode').textContent = tc; if (trPanelOn) trTargetUI(); }
   if (S.playing) {
     const sc = $('#scroll');
     if (x > sc.scrollLeft + sc.clientWidth - 40 || x < sc.scrollLeft) sc.scrollLeft = x - 60;
@@ -1609,6 +1852,14 @@ function renderTimeline() {
     if (r.kind === 'clip') for (const c of S.clips) {
       const m = mediaById(c.mediaId), mark = c.hl === true ? ' hl' : c.hl === false ? ' dull' : '';   // auto clips: gold highlights, grey leftovers
       lane.appendChild(volMark(c, clipDiv('clip', c, (c.start + heldShift(c)) * S.pps, (c.out - c.in) * S.pps, c.hl === true ? '★ ' + (c.hlName || 'Highlight') : c.hl === false ? 'Leftover' : m ? m.name : '?', (m ? m.type : 'video') + mark, m && m.thumb)));
+    }
+    if (r.kind === 'clip') for (let i = 1; i < S.clips.length; i++) {   // the cuts: ◆ = a transition, + = add one
+      const c = S.clips[i], x = trOf(i), b = document.createElement('div'), at = c.start + heldShift(c);
+      if (!isCut(i) || (trimHold && trimHold.o === c)) continue;
+      if (x) { const sp = document.createElement('div'); sp.className = 'trspan'; sp.style.left = (at - x.h) * S.pps + 'px'; sp.style.width = 2 * x.h * S.pps + 'px'; lane.appendChild(sp); }
+      b.className = 'trb' + (x ? ' on' : ''); b.dataset.trcut = c.id; b.style.left = at * S.pps + 'px';
+      b.textContent = x ? x.T.icon : '+'; b.title = x ? `${x.T.name} (${(2 * x.h).toFixed(2)} s): click to change` : 'Add a transition here';
+      lane.appendChild(b);
     }
     if (r.kind === 'text') for (const x of S.texts) if ((x.track || 0) === r.track) lane.appendChild(clipDiv('text', x, x.start * S.pps, x.dur * S.pps, 'T  ' + x.text.replace(/\n/g, ' '), 'text'));
     if (r.kind === 'audio') for (const a of S.audios) if ((a.track || 0) === r.track) {
@@ -1802,7 +2053,7 @@ function renderInspector() {
       (hasVert(S.fmt) ? selectF(isBoth() ? 'Vertical framing' : 'Framing', 'vfit', fitFor(o, 'v'), [['cover', 'Zoomed in (fills the screen)'], ['contain', 'Full frame (whole picture)']]
         .concat(isImg ? [] : [['stack', 'Facecam on top + gameplay'], ['cam', 'Camera only'], ['face', 'Follow face (auto-reframe)']])) +
         (!isImg ? `<button data-cam="${m.id}" style="margin:-2px 0 10px">📐 Facecam layout…</button>` : '') : '') +
-      actions();
+      trUI(o) + actions();
   } else if (s.kind === 'text') {
     el.innerHTML = `<h3>Text</h3>` +
       field('Text', `<textarea data-k="text">${esc(o.text)}</textarea>`) +
@@ -1872,7 +2123,7 @@ $('#inspector').addEventListener('input', e => {
 function markSel() {
   document.querySelectorAll('.clip').forEach(d => d.classList.toggle('sel', !!S.sel && d.dataset.id === S.sel.id));
 }
-function renderAll() { wake(); $('#btn-rmleft').hidden = !S.clips.some(c => c.hl === false); renderTimeline(); renderInspector(); prepDuck(); updVbar(); }
+function renderAll() { wake(); $('#btn-rmleft').hidden = !S.clips.some(c => c.hl === false); renderTimeline(); renderInspector(); prepDuck(); updVbar(); prefetchStills(); renderTrans(); }
 // Layout bar under the preview: one click switches how the game footage fills the frame.
 // Square and vertical shapes offer the facecam layouts; 4:3 and 21:9 just zoomed in or full frame.
 const vbClips = () => S.clips.filter(c => { const m = mediaById(c.mediaId); return m && m.type === 'video' && !m.brandId; });
@@ -2004,6 +2255,8 @@ inner.addEventListener('pointerdown', e => {
     }, () => { if (moved) renderAll(); });
     return;
   }
+  const tb = e.target.closest('[data-trcut]');
+  if (tb) { S.sel = { kind: 'clip', id: tb.dataset.trcut }; showPTab('trans'); renderAll(); return; }
   const cd = e.target.closest('.clip');
   if (!cd) { // scrub
     if (S.sel) { S.sel = null; markSel(); renderInspector(); }
@@ -2259,7 +2512,7 @@ function silencePlan() {
     let t = c.in;
     for (const [x, y] of R) { if (x > t + 0.02) { removed.push([c.start + t - c.in, c.start + x - c.in]); cuts++; } t = y; }
     if (c.out > t + 0.02) { removed.push([c.start + t - c.in, c.start + d]); cuts++; }
-    R.forEach(([x, y], j) => { clips.push({ ...c, id: j ? uid() : c.id, pre: j ? 0 : c.pre, in: x, out: y, fadeIn: j ? 0 : (x === c.in ? c.fadeIn : 0), fadeOut: j === R.length - 1 && y === c.out ? c.fadeOut : 0 }); after += y - x; });
+    R.forEach(([x, y], j) => { clips.push({ ...c, id: j ? uid() : c.id, pre: j ? 0 : c.pre, tr: j ? undefined : c.tr, in: x, out: y, fadeIn: j ? 0 : (x === c.in ? c.fadeIn : 0), fadeOut: j === R.length - 1 && y === c.out ? c.fadeOut : 0 }); after += y - x; });
   }
   return { clips, removed, before, after, cuts };
 }
@@ -2508,6 +2761,20 @@ async function buildGfx(job, T, L, layer, onP, W, H) {
   list += q(files.get(segs[segs.length - 1].k)) + '\n';
   return window.native.exportFile(job, `gfx${layer}.txt`, list);
 }
+// The graphics of one transition (stinger, light leak…), one transparent picture per frame, as a list for FFmpeg.
+async function trOverlayList(job, x, i, W, H) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const gx = c.getContext('2d'), q = p => `file '${p.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`;
+  let list = 'ffconcat version 1.0\n', last;
+  for (let j = 0; j < x.N; j++) {
+    if (FX.cancel) throw new Error('Cancelled');
+    Trans.overlay(gx, x.T, j / x.N, j, x.s, W, H);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    last = await window.native.exportFile(job, `tr${i}-${j}.png`, await blob.arrayBuffer());
+    list += `${q(last)}\nduration ${(1 / FPS).toFixed(6)}\n`;
+  }
+  return window.native.exportFile(job, `tr${i}.txt`, list + q(last) + '\n');
+}
 async function fastExport(name, title, tgt = { W: cv1.width, H: cv1.height, fk: cv1.fk }) {
   pause(); S.sel = null; renderAll();
   FX.on = true; FX.cancel = false;
@@ -2528,14 +2795,17 @@ async function fastExport(name, title, tgt = { W: cv1.width, H: cv1.height, fk: 
     const m = mediaById(c.mediaId); if (!m || c.out - c.in <= 0) continue;
     const G = groups[groups.length - 1], last = G && G[G.length - 1], fit = fitFor(c, tgt.fk);
     if (last && !(c.pre > 0) && last.mediaId === c.mediaId && m.type === 'video' && fit !== 'face' && fitFor(last, tgt.fk) === fit && last.volume === c.volume && !last.keys?.length && !c.keys?.length &&
-        !(last.fadeOut > 0) && !(c.fadeIn > 0) && c.in >= last.out - 1e-6 && c.in - last.out < 30) G.push(c);
+        !(last.fadeOut > 0) && !(c.fadeIn > 0) && !c.tr && c.in >= last.out - 1e-6 && c.in - last.out < 30) G.push(c);
     else groups.push([c]);
   }
-  const segs = [];
+  const job = await window.native.exportJob();
+  // the transition into each piece, if any (a transition is always the start of a new piece)
+  const trIn = groups.map((G, gi) => { const x = gi ? trOf(S.clips.indexOf(G[0])) : null; return x && groups[gi - 1][groups[gi - 1].length - 1] === x.a ? x : null; });
+  const segs = [], dOf = [];
   for (const [i, G] of groups.entries()) {
     const c = G[0], cl = G[G.length - 1], m = mediaById(c.mediaId), d = G.reduce((a, x) => a + x.out - x.in, 0);
     const p = await mediaPath(m), img = m.type === 'image', span = cl.out - c.in, many = G.length > 1;
-    const k = add(img ? { path: p, image: true, t: d } : { path: p, ss: c.in, t: span }), fit = fitFor(c, tgt.fk);
+    const k = add(img ? { path: p, image: true, t: d } : { path: p, ss: c.in, t: span }), fit = fitFor(c, tgt.fk); dOf[i] = d;
     const hf = 0.5 / FPS, rel = x => x - c.in;
     const pick = many ? `,select='${G.map(x => `gte(t,${r3(rel(x.in) - hf)})*lt(t,${r3(rel(x.out) - hf)})`).join('+')}',setpts=N/${FPS}/TB` : '';
     const apick = many ? `aselect='${G.map(x => `gte(t,${r3(rel(x.in))})*lt(t,${r3(rel(x.out))})`).join('+')}',asetpts=N/SR/TB,` : '';
@@ -2564,14 +2834,40 @@ async function fastExport(name, title, tgt = { W: cv1.width, H: cv1.height, fk: 
     segs.push(`[v${i}][a${i}]`);
   }
   if (segs.length) {
-    g.push(segs.join('') + `concat=n=${segs.length}:v=1:a=1[mv0][ma0]`);
+    if (trIn.some(Boolean)) {   // transitions: each piece is split into its start, middle and end, and the ends meet in the transition
+      msg('Drawing transitions…');
+      const pieces = [], r6 = v => (+v).toFixed(6);
+      for (let i = 0; i < groups.length; i++) {
+        if (groups[i][0].pre > 0) pieces.push(`[vg${i}]`);   // empty space before this clip (never next to a transition)
+        const hin = trIn[i] ? trIn[i].h : 0, hout = trIn[i + 1] ? trIn[i + 1].h : 0, d = dOf[i];
+        if (!hin && !hout) { pieces.push(`[v${i}]`); continue; }
+        const body = d - hin - hout > 0.5 / FPS, n = !!hin + !!hout + body;
+        let j = 0; g.push(`[v${i}]split=${n}` + Array.from({ length: n }, (_, z) => `[sp${i}_${z}]`).join(''));
+        if (hin) g.push(`[sp${i}_${j++}]trim=end=${r6(hin)},setpts=PTS-STARTPTS[hd${i}]`);
+        if (body) g.push(`[sp${i}_${j++}]trim=start=${r6(hin)}:end=${r6(d - hout)},setpts=PTS-STARTPTS[bd${i}]`);
+        if (hout) g.push(`[sp${i}_${j++}]trim=start=${r6(d - hout)},setpts=PTS-STARTPTS[tl${i}]`);
+        if (hin) {
+          const x = trIn[i], tag = `tr${i}`, tb = `settb=1/${FPS}`;
+          if (x.T.mix === 'cut') g.push(`[tl${i - 1}][hd${i}]concat=n=2:v=1:a=0,${tb}[${tag}m]`);
+          else g.push(`[tl${i - 1}]tpad=stop_mode=clone:stop_duration=${r6(x.h)},${tb}[${tag}x]`, `[hd${i}]tpad=start_mode=clone:start_duration=${r6(x.h)},${tb}[${tag}y]`,
+            `[${tag}x][${tag}y]xfade=transition=${x.T.mix}:duration=${r6(2 * x.h)}:offset=0[${tag}m]`);
+          let cur = tag + 'm';
+          const fl = Trans.filters(x.T, x.N, x.s, W, H, tag);
+          if (fl) { g.push(`[${cur}]${fl}[${tag}f]`); cur = tag + 'f'; }
+          if (x.T.ov) { const k = add({ path: await trOverlayList(job, x, i, W, H), concat: true }); g.push(`[${k}:v]format=rgba[${tag}o]`, `[${cur}][${tag}o]overlay=0:0:eof_action=pass:format=auto[${tag}g]`); cur = tag + 'g'; }
+          g.push(`[${cur}]format=yuv420p,setsar=1,trim=end_frame=${x.N}[${tag}]`); pieces.push(`[${tag}]`);
+        }
+        if (body) pieces.push(`[bd${i}]`);
+      }
+      g.push(pieces.join('') + `concat=n=${pieces.length}:v=1:a=0[mv0]`, segs.map(s => s.slice(s.indexOf('][') + 1)).join('') + `concat=n=${segs.length}:v=0:a=1[ma0]`);
+    } else g.push(segs.join('') + `concat=n=${segs.length}:v=1:a=1[mv0][ma0]`);
     g.push(T > mainDur + 0.01 ? `[mv0]tpad=stop_mode=add:stop_duration=${r3(T - mainDur)}:color=black[mv]` : '[mv0]null[mv]');
     g.push(`[ma0]apad,atrim=duration=${r3(T)}[ma]`);
   } else {
     g.push(`color=c=black:s=${W}x${H}:r=${FPS}:d=${r3(T)},format=yuv420p[mv]`, `anullsrc=r=48000:cl=stereo,atrim=duration=${r3(T)}[ma]`);
   }
   // video overlays (B-roll, picture-in-picture, animated logos) in track order, with the picture/text layers between them
-  const job = await window.native.exportJob(), L = ovLayers(), nL = L[L.length - 1].layer + 1;
+  const L = ovLayers(), nL = L[L.length - 1].layer + 1;
   let base = 'mv', n = 0, gl = 0;
   const pictures = async upto => {   // draws picture layers up to this one and lays them over what's there
     for (; gl <= upto; gl++) {
@@ -3616,6 +3912,7 @@ function showPTab(t) {
   ptab = t; localStorage.setItem('22clips-ptab', t);
   document.querySelectorAll('#ptabs [data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === t));
   document.querySelectorAll('#bin .ptab').forEach(p => p.hidden = p.dataset.pt !== t);
+  trPanelOn = t === 'trans'; if (trPanelOn) renderTrans();
   $('#bin').scrollTop = 0;
 }
 $('#ptabs').addEventListener('click', e => { const b = e.target.closest('[data-ptab]'); if (b) showPTab(b.dataset.ptab); });
@@ -3767,7 +4064,7 @@ addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
   if (mod && k === 'i') { e.preventDefault(); $('#file').click(); }
   else if (mod && k === 'e') { e.preventDefault(); if (!S.exporting) $('#btn-export').click(); }
-  else if (!mod && !e.altKey && ['1', '2', '3'].includes(e.key) && $('#ac').hidden && $('#overlay').hidden) showPTab(['media', 'brand', 'sounds'][+e.key - 1]);
+  else if (!mod && !e.altKey && ['1', '2', '3', '4'].includes(e.key) && $('#ac').hidden && $('#overlay').hidden) showPTab(['media', 'brand', 'sounds', 'trans'][+e.key - 1]);
 });
 
 /* ---------- Sound effects (made inside 22-clips, free to use anywhere) ---------- */
