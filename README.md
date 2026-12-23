@@ -26,6 +26,7 @@
   - **🎙 Talking mode:** finds strong hooks and complete thoughts in podcasts and vlogs. The crop follows the speaker's face.
   - **🎮 Gaming & loudest moments:** for any sport or gaming video.
   - Any clip length you want (8 seconds up to several minutes) and up to 50 clips per video.
+- **🎬 Transitions:** 20 transitions made for sports and gaming edits, in the **Transitions** tab: Crossfade, Dip to black, Flash, Zoom punch, Whip left / right / up, Spin, Glitch, RGB split, Impact shake, Stretch, Iris, Sports slash, Speed bars, Light leak, Pixelate, Strobe, Blur and Instant replay. Hover a tile to watch it, click it to put it on the cut nearest the playhead (or the start of the selected clip) and it plays once so you see it. Pick Fast, Normal or Slow, use one on every cut in one click, and tick "Add a matching sound" to drop a woosh, hit, boom or glitch right on the cut. The ◆ marks on the timeline show your transitions (click one to change it), and a selected clip's "Transition in" setting changes its type and length. Transitions never change your video's length, so text, music and captions stay where they are, and the export looks exactly like the preview.
 - **🔊 Sounds:** 17 sound effects made by 22-clips and free to use anywhere (woosh, riser, hit, boom, bass drop, ding, pop, air horn, crowd cheer, drum roll, record scratch, glitch…). Click one to hear it, ＋ to drop it at the playhead. Every slot is yours to change: right-click (or ⋯) to put your own sound in it, rename it or remove it, add new slots, or drop a sound file straight onto a tile. "Restore 22-clips sounds" brings the originals back. **My music** keeps your own beats and instrumentals in 22-clips, ready for every edit, and they lower themselves while you talk.
 - **⏱ Length check:** the bar at the top shows your video's length and whether it fits YouTube Shorts, TikTok, Reels and X. Hover it to see each limit.
 - **💡 Title & hashtag ideas:** made on your computer from what you say in the video (turn on captions). Click one to copy it. They also show up after every export, next to the post buttons.
@@ -41,15 +42,15 @@
 - **💾 Projects:** File › Save project (Ctrl+S) keeps your whole edit, captions and found clips in a small `.22clips` file that points to your videos. Reopen it any time from File › Open recent. If a video was moved, it asks you to find it. If 22-clips closes without saving, it offers your work back next time.
 - **⚡ Fast export:** your edit is rendered straight to an MP4 by FFmpeg instead of being played back in real time, using your graphics card (NVIDIA, Intel or AMD) when it can. You can keep using other apps while it works, and Cancel stops it cleanly.
 - **📲 Post to your socials:** after exporting, one click opens the TikTok, YouTube, Instagram, X or Facebook upload page in your browser, and "Show the video file" lets you drag the video right in. You post it yourself; 22-clips never posts for you or asks for your passwords.
-- **Any format:** YouTube 16:9, Shorts/TikTok/Reels 9:16, or square 1:1, exported at 1080p.
+- **Any shape:** 16:9 (YouTube), 9:16 (Shorts/TikTok/Reels), 1:1, 4:5, 3:4, 4:3 or 21:9. The preview, layouts, captions and export all follow the shape you pick. Square and tall shapes get the facecam layouts.
 
 ![Auto Clips finds the best moments in a long video](docs/auto-clips.png)
 
 ## 📱 Phone version (iPhone)
-Finish your clips on your phone: trim, captions and portrait layout (Zoomed in, Full frame, Facecam on top, Camera only), with a full-screen 9:16 preview and a timeline you swipe with your thumb.
+Finish your clips on your phone: trim, captions, video shape (9:16, 4:5, 3:4, 1:1, 16:9, 4:3, 21:9) and layout (Zoomed in, Full frame, Facecam on top, Camera only), with a full-screen preview and a timeline you swipe with your thumb.
 1. On your iPhone, open **https://victxr22-collab.github.io/22-clips/mobile.html** in Safari.
 2. Tap **Share**, then **Add to Home Screen**. 22-clips now opens like an app, full screen.
-3. Tap **Open a clip** and pick a video from Photos or Files. When you're done, tap **Export**, then **Save video** to put it in Photos or post it straight to TikTok, YouTube or Instagram.
+3. Tap **Open a clip** and pick a video from Photos or Files. When you're done, tap the name at the top to rename it if you like, then tap **Export**, then **Save video** to put it in Photos or post it straight to TikTok, YouTube or Instagram.
 
 Everything runs on the phone (free, nothing is uploaded). Captions download a free speech model the first time, so use Wi-Fi. Export plays your Short once while recording it, so keep the app open until it finishes. Auto Clips stays on the PC app because it needs a computer's power.
 
@@ -67,7 +68,7 @@ The first time you use captions or Auto Clips, it downloads the free AI models (
 1. On the Home screen, click **New edit** (or one of your series templates) and choose your recording.
 2. Move the red playhead to a mistake and press **S** to split. Click the bad part and press **Delete**.
 3. Click **Captions** for automatic captions, or **Auto Clips** to make Shorts.
-4. Click **Export** (Ctrl+E).
+4. Click the name at the top of the screen to name your video, then click **Export** (Ctrl+E).
 
 ---
 
