@@ -5,8 +5,8 @@
 // twitch.tv, and we ask Twitch every few seconds whether that has happened. It needs no server and no secret.
 (function (root) {
   // From https://dev.twitch.tv/console/apps (Client Type must be "Public"). This id is not a secret.
-  // While it is empty, 22-clips only offers the link to the Twitch clips page.
-  const CLIENT_ID = '';
+  // If it is empty, 22-clips only offers the link to the Twitch clips page.
+  const CLIENT_ID = '78mzxze6rd3fghn3epx9pjqdzzxhbb';
   const SCOPE = 'channel:manage:clips';   // the permission Twitch asks for to download clips of your own channel
   const ID = 'https://id.twitch.tv/oauth2/', API = 'https://api.twitch.tv/helix/';
   const DASHBOARD = 'https://dashboard.twitch.tv/';
