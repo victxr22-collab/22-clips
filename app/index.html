@@ -344,8 +344,8 @@ header label.muted{font-weight:700;font-size:13px}
 .trt.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(123,107,255,.6)}
 .tr-target{font-size:12.5px;color:var(--mute);display:flex;align-items:center;gap:6px;margin-top:2px}
 .tr-target b{color:var(--text)}.tr-target button{padding:2px 8px;font-size:12px}
-.tr-speed{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--mute);margin:2px 0 8px}
-.tr-btns{display:flex;gap:6px;margin-top:6px}.tr-btns button{flex:1;font-size:12.5px}
+.tr-speed{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12.5px;color:var(--mute);margin:2px 0 8px}
+.tr-speed .seg button{padding-left:8px;padding-right:8px}.tr-btns{display:flex;gap:6px;margin-top:6px}.tr-btns button{flex:1;font-size:12.5px}
 .trb{position:absolute;top:80%;transform:translate(-50%,-50%);z-index:5;width:22px;height:22px;border-radius:50%;background:#0b0d14d9;border:1px solid #ffffff70;font-size:11px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .12s}
 .trow.k-clip:hover .trb{opacity:.9}.trb.on{opacity:1;border-color:#ffd400;box-shadow:0 0 0 2px #ffd40055}.trb:hover{transform:translate(-50%,-50%) scale(1.15)}
 .trspan{position:absolute;top:4px;bottom:4px;z-index:4;background:repeating-linear-gradient(135deg,#ffd40050 0 4px,#0000 4px 8px);border-left:1px solid #ffd40099;border-right:1px solid #ffd40099;pointer-events:none}
@@ -1494,7 +1494,7 @@ let trTargetKey = '';
 function trTargetUI(force) {
   const i = trTarget(), c = S.clips[i], cuts = cutList(), n = cuts.indexOf(i), key = i < 0 ? 'none' : c.id + '|' + (c.tr ? c.tr.k : '') + '|' + c.start.toFixed(2) + '|' + n + '/' + cuts.length;
   if (key === trTargetKey && !force) return; trTargetKey = key;
-  $('#tr-target').innerHTML = i < 0 ? 'Transitions go between two clips. Split your video (<kbd>S</kbd>) or add another clip.'
+  $('#tr-target').innerHTML = i < 0 ? '<span>Transitions go between two clips. Split your video (<kbd>S</kbd>) or add another clip.</span>'
     : `<button data-trnav="-1" title="Previous cut"${n > 0 ? '' : ' disabled'}>‹</button><span>Cut ${n + 1} of ${cuts.length} at <b>${fmt(c.start)}</b></span><button data-trnav="1" title="Next cut"${n < cuts.length - 1 ? '' : ' disabled'}>›</button>`;
   document.querySelectorAll('#trlist [data-tr]').forEach(b => b.classList.toggle('on', !!c && !!c.tr && b.dataset.tr === c.tr.k));
 }
