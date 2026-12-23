@@ -25,6 +25,20 @@ contextBridge.exposeInMainWorld('native', {
   autosaveWrite: json => ipcRenderer.invoke('autosave-write', json),
   autosaveRead: () => ipcRenderer.invoke('autosave-read'),
   autosaveClear: () => ipcRenderer.invoke('autosave-clear'),
+  // Your own Twitch clips (see app/twitch.js). The sign-in stays on the desktop side.
+  twitch: {
+    start: () => ipcRenderer.invoke('twitch', 'start'),
+    wait: () => ipcRenderer.invoke('twitch', 'wait'),
+    cancel: () => ipcRenderer.invoke('twitch', 'cancel'),
+    check: () => ipcRenderer.invoke('twitch', 'check'),
+    clips: o => ipcRenderer.invoke('twitch', 'clips', o),
+    logout: () => ipcRenderer.invoke('twitch', 'logout'),
+    download: (clip, onProgress) => {
+      const h = (_e, p) => onProgress && onProgress(p); ipcRenderer.on('twitch-progress', h);
+      return ipcRenderer.invoke('twitch', 'download', { id: clip.id, title: clip.title }).finally(() => ipcRenderer.removeListener('twitch-progress', h));
+    },
+    stopDownload: () => ipcRenderer.invoke('twitch', 'stopDownload')
+  },
   onMenu: cb => ipcRenderer.on('menu', (_e, m) => cb(m)),
   // Opens a social network's upload page in the browser; shows the exported video in its folder.
   openSocial: key => ipcRenderer.invoke('open-social', key),

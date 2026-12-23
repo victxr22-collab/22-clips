@@ -1,5 +1,5 @@
 // 22-clips desktop app — wraps the editor (app/index.html) in its own window.
-const { app, BrowserWindow, dialog, shell, Menu, Notification, ipcMain, protocol, clipboard } = require('electron');
+const { app, BrowserWindow, dialog, shell, Menu, Notification, ipcMain, protocol, clipboard, net, safeStorage } = require('electron');
 const crypto = require('crypto');
 const { Readable } = require('stream');
 const path = require('path');
@@ -442,6 +442,54 @@ ipcMain.handle('locate-media', async (_e, name) => {
   const r = await dialog.showOpenDialog(win, { title: 'Find ' + String(name), properties: ['openFile'] });
   return r.canceled || !r.filePaths[0] ? null : fileInfo(r.filePaths[0]);
 });
+// ---------- your own Twitch clips ----------
+// The sign-in is kept encrypted in the app's own folder. If this computer can't encrypt, it lasts until you close the app.
+const Twitch = require('./app/twitch.js');
+const TW_AUTH = () => path.join(app.getPath('userData'), 'twitch.bin');
+const TW_DIR = () => path.join(app.getPath('videos'), '22-clips Twitch clips');   // kept, because projects point at these files
+let tw = null, twCode = null, twStop = null;
+const twitch = () => tw || (tw = Twitch.create({
+  fetch: (u, o) => net.fetch(u, { ...o, credentials: 'omit' }),
+  store: {
+    get: () => { try { return JSON.parse(safeStorage.decryptString(fs.readFileSync(TW_AUTH()))); } catch { return null; } },
+    set: a => { try { if (!a) fs.rmSync(TW_AUTH(), { force: true }); else if (safeStorage.isEncryptionAvailable()) fs.writeFileSync(TW_AUTH(), safeStorage.encryptString(JSON.stringify(a))); } catch (e) { console.warn('twitch sign-in not saved', e.message); } }
+  }
+}));
+async function twitchDownload(clip, onProgress) {
+  const c = { id: String(clip && clip.id), title: String((clip && clip.title) || '') }, name = Twitch.fileName(c), out = path.join(TW_DIR(), Twitch.fileName(c, true));
+  if (fs.existsSync(out)) return { name, ...fileInfo(out) };   // downloaded before
+  const stop = twStop = new AbortController(), part = out + '.part';
+  const url = await twitch().videoUrl(c.id);
+  let fd = null;
+  try {
+    const r = await net.fetch(url, { signal: stop.signal, credentials: 'omit' });
+    if (!r.ok) throw new Error(`Twitch couldn't send this clip (error ${r.status}).`);
+    fs.mkdirSync(TW_DIR(), { recursive: true }); fd = fs.openSync(part, 'w');
+    await Twitch.readAll(r, onProgress, b => { fs.writeSync(fd, b); });
+    fs.closeSync(fd); fd = null; fs.renameSync(part, out);
+  } catch (e) {
+    if (fd !== null) fs.closeSync(fd);
+    fs.rmSync(part, { force: true });
+    if (stop.signal.aborted) throw Object.assign(new Error('Cancelled'), { code: 'cancelled' });
+    throw /^net::/.test(e.message) ? new Error("Couldn't download the clip. Check your internet and try again.") : e;
+  }
+  return { name, ...fileInfo(out) };
+}
+const TW_DO = {
+  start: async () => { twCode = await twitch().start(); return { url: twCode.url, userCode: twCode.userCode }; },
+  wait: () => { if (!twCode) throw new Error('Start the login first'); return twitch().wait(twCode); },
+  cancel: () => twitch().cancel(),
+  check: () => twitch().check(),
+  clips: (_e, o) => twitch().clips({ days: Math.max(0, +(o && o.days) || 0), after: String((o && o.after) || '') }),
+  logout: () => twitch().logout(),
+  download: (e, clip) => twitchDownload(clip, p => e.sender.send('twitch-progress', p)),
+  stopDownload: () => { if (twStop) twStop.abort(); }
+};
+ipcMain.handle('twitch', async (e, what, arg) => {
+  try { if (!Object.hasOwn(TW_DO, what)) throw new Error('Unknown request'); return { value: await TW_DO[what](e, arg) }; }
+  catch (er) { return { error: er.message, code: er.code || '' }; }
+});
+
 // Series templates: a saved starting edit (intro, outro, music, logo…) the Home screen offers in one click.
 // Kept in the app's own folder; the editor only ever names them by a short id.
 const TPL_DIR = () => path.join(app.getPath('userData'), 'templates');

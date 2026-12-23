@@ -471,6 +471,10 @@ header label.muted{font-weight:700;font-size:13px}
 #btn-home{margin-right:2px}
 #brand{cursor:pointer}
 .wl-tpls{margin-top:26px}
+.tw-open svg{color:#a970ff;flex:none}
+#bin .tw-open{width:100%;justify-content:center;margin-bottom:10px}
+.wl-tw{display:flex;align-items:center;gap:12px;width:100%;justify-content:flex-start;margin-top:14px;padding:14px 20px;border-radius:16px;background:var(--panel);border-color:var(--line2);font-size:15px;white-space:normal;text-align:left}
+.wl-tw span{color:var(--mute);font-weight:500;font-size:14px}
 .wl-th{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}
 .wl-th h3{margin:0}
 .wl-th .muted{font-size:13.5px;font-weight:600}
@@ -540,6 +544,7 @@ header label.muted{font-weight:700;font-size:13px}
       <div class="ptabs" id="ptabs"><button data-ptab="media" title="Your imported files (1)"><svg class="i"><use href="#i-film"/></svg>Media</button><button data-ptab="brand" title="Logo, frames, intro, outro (2)"><svg class="i"><use href="#i-brand"/></svg>Brand kit</button><button data-ptab="sounds" title="Sound effects and your music (3)"><svg class="i"><use href="#i-music"/></svg>Sounds</button></div>
       <div class="ptab" data-pt="media">
       <div class="drop" id="dropzone">Drop videos, photos &amp; music here<br><small>or click to browse</small></div>
+      <button class="tw-open" title="Pick one of your own Twitch clips to edit"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M4.3 2 3 5.4v13.9h4.7V22h2.7l2.7-2.7h3.9L22 14.3V2zm16 11.4-3 3h-4.7L9.9 19v-2.6H6V3.7h14.3zM17.3 7v5.2h-1.8V7zm-4.7 0v5.2h-1.8V7z"/></svg>My Twitch clips</button>
       <div id="binlist"></div>
       </div>
       <div class="ptab" data-pt="brand">
@@ -581,6 +586,7 @@ header label.muted{font-weight:700;font-size:13px}
         <button class="wl-card ac" id="wl-ac"><span class="big"><svg class="i"><use href="#i-spark"/></svg></span><b>Auto Clips</b><span>Give it a long video or Twitch VOD and it finds the best moments as Shorts.</span></button>
         <button class="wl-card" id="wl-open"><span class="big"><svg class="i"><use href="#i-folder"/></svg></span><b>Open project</b><span>Pick up a saved edit (.22clips) where you left it.</span><kbd>Ctrl+O</kbd></button>
       </div>
+      <button class="tw-open wl-tw"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M4.3 2 3 5.4v13.9h4.7V22h2.7l2.7-2.7h3.9L22 14.3V2zm16 11.4-3 3h-4.7L9.9 19v-2.6H6V3.7h14.3zM17.3 7v5.2h-1.8V7zm-4.7 0v5.2h-1.8V7z"/></svg><b>My Twitch clips</b><span>Pick a clip from your own channel and start editing it.</span></button>
       <div class="wl-tpls" id="wl-tpls"></div>
       <div class="wl-recent" id="wl-recent"></div>
       <div class="wl-foot"><span>Tip: Space plays, S splits, Delete removes. Hover any button to see its shortcut.</span><button id="wl-skip">Go to an empty editor →</button></div>
@@ -861,6 +867,8 @@ header label.muted{font-weight:700;font-size:13px}
 </div>
 
 <script src="match.js"></script>
+<script src="twitch.js"></script>
+<script src="twitch-ui.js"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -2591,6 +2599,7 @@ let toastT;
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 
 $('#btn-import').onclick = $('#dropzone').onclick = () => $('#file').click();
+document.querySelectorAll('.tw-open').forEach(b => { b.onclick = () => TwitchUI.open(f => importFiles([f])); });
 $('#file').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
 $('#binlist').addEventListener('click', e => {
   if (e.target.dataset.add) addMedia(mediaById(e.target.dataset.add));
