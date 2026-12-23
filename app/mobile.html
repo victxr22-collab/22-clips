@@ -126,6 +126,7 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
   <h1>22-clips <span>mobile</span></h1>
   <p class="muted" style="margin:0;max-width:330px">Make vertical Shorts from clips you already have: trim, captions and portrait layout. Everything stays on your phone.</p>
   <button class="primary big" id="open">📂 Open a clip</button>
+  <button class="big" id="twitch" style="display:flex;align-items:center;justify-content:center;gap:10px"><span style="color:#a970ff;display:flex"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M4.3 2 3 5.4v13.9h4.7V22h2.7l2.7-2.7h3.9L22 14.3V2zm16 11.4-3 3h-4.7L9.9 19v-2.6H6V3.7h14.3zM17.3 7v5.2h-1.8V7zm-4.7 0v5.2h-1.8V7z"/></svg></span>My Twitch clips</button>
   <button class="big" id="resume" hidden></button>
   <div class="tip" id="installtip" hidden>📲 <b>Put it on your home screen:</b> tap the <b>Share</b> button in Safari, then <b>Add to Home Screen</b>. It opens like an app, full screen.</div>
   <div class="tip">✨ <b>Auto Clips</b> (finding the best moments in long videos) stays on the PC app, because it needs a computer's power. Export your clips there, AirDrop or save them to your phone, then finish them here.</div>
@@ -250,6 +251,8 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
 <video id="v" class="hid" playsinline webkit-playsinline preload="auto"></video>
 <video id="tv" class="hid" muted playsinline webkit-playsinline preload="auto"></video>
 
+<script src="twitch.js"></script>
+<script src="twitch-ui.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -434,10 +437,13 @@ function render(g, W, H) {
 /* ---------------- opening a clip ---------------- */
 $('#open').onclick = () => { ensureAudio(); $('#file').click(); };
 $('#file').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const f = e.target.files[0]; e.target.value = ''; if (f) openNew(f);
+};
+async function openNew(f) {
   await openFile(f, null);
   idbPut('file', { blob: f, name: f.name, type: f.type }).catch(() => {});
-};
+}
+$('#twitch').onclick = () => { ensureAudio(); TwitchUI.open(openNew); };
 let vUrl = null;
 async function openFile(f, st) {
   if (vUrl) URL.revokeObjectURL(vUrl);
