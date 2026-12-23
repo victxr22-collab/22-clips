@@ -595,28 +595,55 @@ function layTrim() {
 }
 function followStrip() {
   const want = S.t * pps;
-  if (Math.abs(strip.scrollLeft - want) > 0.5 && !touchingStrip) strip.scrollLeft = want;
+  if (Math.abs(strip.scrollLeft - want) > 0.5 && !touchingStrip && !dragging && !gliding) strip.scrollLeft = want;
 }
-let touchingStrip = false;
-strip.addEventListener('touchstart', () => { touchingStrip = true; if (S.playing) pause(); }, { passive: true });
+let touchingStrip = false, gliding = 0;
+strip.addEventListener('touchstart', () => { touchingStrip = true; stopGlide(); if (S.playing) pause(); }, { passive: true });
 strip.addEventListener('touchend', () => { setTimeout(() => { touchingStrip = false; }, 600); }, { passive: true });
 strip.addEventListener('scroll', () => {
   const t = strip.scrollLeft / pps;
-  if (Math.abs(t - S.t) * pps < 1 || S.playing || dragging) return;
+  if (Math.abs(t - S.t) * pps < 1 || S.playing || dragging || gliding) return;
   seek(t);
 }, { passive: true });
 let dragging = null;
+// Moves the strip smoothly until the playhead line is back on S.t.
+function stopGlide() { cancelAnimationFrame(gliding); gliding = 0; }
+function glideStrip() {
+  stopGlide(); const from = strip.scrollLeft, t0 = performance.now();
+  const step = now => {
+    const k = clamp((now - t0) / 200, 0, 1);
+    strip.scrollLeft = from + (S.t * pps - from) * (1 - (1 - k) ** 3);
+    gliding = k < 1 && !S.playing ? requestAnimationFrame(step) : 0;
+  };
+  gliding = requestAnimationFrame(step);
+}
+// Trimming: only the handle under the finger moves. The strip stays still, and scrolls only when the finger is near the
+// side of the screen. The picture shows the frame at the cut; on release the playhead goes back, or to the cut if it was trimmed off.
 for (const h of [$('#hL'), $('#hR')]) {
   h.addEventListener('pointerdown', e => {
-    e.preventDefault(); e.stopPropagation(); h.setPointerCapture(e.pointerId); dragging = h.id; if (S.playing) pause();
-    const x0 = e.clientX, v0 = h.id === 'hL' ? S.in : S.out;
-    h.onpointermove = ev2 => {
-      const t = v0 + (ev2.clientX - x0) / pps;
-      if (h.id === 'hL') S.in = clamp(t, 0, S.out - 0.3); else S.out = clamp(t, S.in + 0.3, S.dur);
-      const show = h.id === 'hL' ? S.in : S.out - 0.04;
-      layTrim(); S.t = show; seek(show);
+    if (dragging) return;
+    e.preventDefault(); e.stopPropagation(); h.setPointerCapture(e.pointerId); if (S.playing) pause();
+    stopGlide(); dragging = h.id;
+    const left = h.id === 'hL', x0 = e.clientX, v0 = left ? S.in : S.out, t0 = S.t, sl0 = strip.scrollLeft;
+    let x = x0, raf = 0, moved = false;
+    const apply = () => {
+      const t = v0 + (x - x0 + strip.scrollLeft - sl0) / pps;
+      if (left) S.in = clamp(t, 0, S.out - 0.3); else S.out = clamp(t, S.in + 0.3, S.dur);
+      layTrim(); seek(left ? S.in : S.out - 0.04);
     };
-    h.onpointerup = h.onpointercancel = () => { h.onpointermove = h.onpointerup = h.onpointercancel = null; dragging = null; strip.scrollLeft = S.t * pps; saveState(); };
+    const edge = () => {
+      const r = strip.getBoundingClientRect(), Z = 36, d = x < r.left + Z ? x - r.left - Z : x > r.right - Z ? x - r.right + Z : 0;
+      const v = left ? S.in : S.out, stuck = d < 0 ? v <= (left ? 0 : S.in + 0.3) : v >= (left ? S.out - 0.3 : S.dur);
+      if (moved && d && !stuck) { strip.scrollLeft += clamp(d, -Z, Z) / 4; apply(); }
+      raf = requestAnimationFrame(edge);
+    };
+    raf = requestAnimationFrame(edge);
+    h.onpointermove = ev => { x = ev.clientX; if (Math.abs(x - x0) > 2) moved = true; if (moved) apply(); };
+    h.onpointerup = h.onpointercancel = () => {
+      h.onpointermove = h.onpointerup = h.onpointercancel = null; cancelAnimationFrame(raf); dragging = null;
+      if (!moved) return;
+      seek(clamp(t0, S.in, S.out - 0.04)); glideStrip(); saveState();
+    };
   });
 }
 $('#setin').onclick = () => { if (S.t >= S.out - 0.3) return toast('Move before the end first'); S.in = S.t; layTrim(); saveState(); };

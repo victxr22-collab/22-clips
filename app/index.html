@@ -1556,8 +1556,22 @@ function trackRows() {
   for (let i = 0; i < S.tracks.audio; i++) r.push({ kind: 'audio', track: i, label: i === 0 ? 'Music' : 'Sound ' + i });
   return r;
 }
+// While the left edge of a Video clip is dragged, the timeline shows that edge under the mouse and keeps everything else
+// still. The space closes up when the mouse is released. Only the drawing is held; the edit itself is already up to date.
+let trimHold = null;   // { o, start, T }
+function heldShift(c) {
+  return trimHold && trimHold.start != null && S.clips.indexOf(c) >= S.clips.indexOf(trimHold.o) ? trimHold.start - trimHold.o.start : 0;
+}
+// Slides Video clips from where they were drawn to where they are now, so a gap closing is easy to follow.
+const clipLefts = () => new Map([...document.querySelectorAll('#rows .clip[data-kind="clip"]')].map(d => [d.dataset.id, parseFloat(d.style.left)]));
+function glideClips(from) {
+  for (const d of document.querySelectorAll('#rows .clip[data-kind="clip"]')) {
+    const dx = from.get(d.dataset.id) - parseFloat(d.style.left);
+    if (Math.abs(dx) > 1) d.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
+  }
+}
 function renderTimeline() {
-  const T = total(), sc = $('#scroll');
+  const T = Math.max(total(), trimHold ? trimHold.T : 0), sc = $('#scroll');   // the timeline doesn't get shorter mid-trim, which would scroll it
   const laneW = Math.max((T + 15) * S.pps, sc.clientWidth - LABW);
   $('#inner').style.width = (laneW + LABW) + 'px';
   const step = tickStep(), maxT = laneW / S.pps;
@@ -1574,7 +1588,7 @@ function renderTimeline() {
     const lane = row.lastChild;
     if (r.kind === 'clip') for (const c of S.clips) {
       const m = mediaById(c.mediaId), mark = c.hl === true ? ' hl' : c.hl === false ? ' dull' : '';   // auto clips: gold highlights, grey leftovers
-      lane.appendChild(volMark(c, clipDiv('clip', c, c.start * S.pps, (c.out - c.in) * S.pps, c.hl === true ? '★ ' + (c.hlName || 'Highlight') : c.hl === false ? 'Leftover' : m ? m.name : '?', (m ? m.type : 'video') + mark, m && m.thumb)));
+      lane.appendChild(volMark(c, clipDiv('clip', c, (c.start + heldShift(c)) * S.pps, (c.out - c.in) * S.pps, c.hl === true ? '★ ' + (c.hlName || 'Highlight') : c.hl === false ? 'Leftover' : m ? m.name : '?', (m ? m.type : 'video') + mark, m && m.thumb)));
     }
     if (r.kind === 'text') for (const x of S.texts) if ((x.track || 0) === r.track) lane.appendChild(clipDiv('text', x, x.start * S.pps, x.dur * S.pps, 'T  ' + x.text.replace(/\n/g, ' '), 'text'));
     if (r.kind === 'audio') for (const a of S.audios) if ((a.track || 0) === r.track) {
@@ -1658,7 +1672,7 @@ function paintLanes() {
   for (const el of document.querySelectorAll('#rows .clip')) {
     const kind = el.dataset.kind; if (kind === 'text') continue;
     const o = find(kind, el.dataset.id), m = o && mediaById(o.mediaId); if (!m) continue;
-    const left = o.start * S.pps, W = (o.out - o.in) * S.pps;
+    const left = parseFloat(el.style.left), W = (o.out - o.in) * S.pps;
     const a = Math.max(0, Math.floor(vx0 - left)), b = Math.min(W, Math.ceil(vx1 - left));
     el.querySelector('.film')?.remove(); el.querySelector('.wave')?.remove();
     if (b <= a) continue;
@@ -1667,8 +1681,8 @@ function paintLanes() {
       const fh = H - waveH, tw = Math.round(fh * 16 / 9), f = document.createElement('div');
       f.className = 'film'; f.style.height = fh + 'px';
       f.style.setProperty('--f', `url(${m.film.url})`); f.style.setProperty('--fs', `${m.film.n * tw}px ${fh}px`);
-      let h = '';
-      for (let x = Math.floor(a / tw) * tw; x < b && x < W; x += tw) {
+      let h = ''; const off = o.in * S.pps % tw;   // frames stay put when the left edge is trimmed; the edge covers or uncovers them
+      for (let x = Math.floor((a + off) / tw) * tw - off; x < b && x < W; x += tw) {
         const t = o.in + Math.min(W, x + tw / 2) / S.pps, k = clamp(Math.floor(t / m.duration * m.film.n), 0, m.film.n - 1);
         h += `<i style="left:${x}px;width:${Math.min(tw, W - x)}px;background-position:${-k * tw}px 0"></i>`;
       }
@@ -1980,11 +1994,11 @@ inner.addEventListener('pointerdown', e => {
   const kind = cd.dataset.kind, id = cd.dataset.id, o = find(kind, id);
   const mode = e.target.classList.contains('l') ? 'l' : e.target.classList.contains('r') ? 'r' : 'move';
   layout();
-  const orig = { ...o }, sx = e.clientX; cd._sy = e.clientY;
+  const orig = { ...o }, sx = e.clientX, T0 = total(); cd._sy = e.clientY;
   let moved = false;
   S.sel = { kind, id }; markSel(); renderInspector();
   onDrag(ev => {
-    if (!moved) { if (Math.abs(ev.clientX - sx) < 3 && Math.abs(ev.clientY - cd._sy) < 6) return; moved = true; pushHist(); }
+    if (!moved) { if (Math.abs(ev.clientX - sx) < 3 && Math.abs(ev.clientY - cd._sy) < 6) return; moved = true; pushHist(); if (mode !== 'move') trimHold = { o, start: null, T: T0 }; }
     applyDrag(kind, o, orig, mode, (ev.clientX - sx) / S.pps, cd, ev);
   }, ev => {
     dragHi = null; document.querySelectorAll('.trow.drop').forEach(r => r.classList.remove('drop'));
@@ -1995,7 +2009,9 @@ inner.addEventListener('pointerdown', e => {
       else if (kind === 'overlay' && row && row.dataset.kind === 'clip') overlayToClip(o, T);
       else if (kind === 'clip') { removeMain(o, !S.magnet); placeMain(o, T); }
     }
+    const from = trimHold && kind === 'clip' ? clipLefts() : null; trimHold = null;
     if (moved) renderAll();
+    if (from) glideClips(from);
   });
 });
 // Snapping: an item being moved clicks onto the playhead and the edges of other items when it gets close.
@@ -2062,6 +2078,7 @@ function applyDrag(kind, o, orig, mode, dt, el, ev) {
     else if (mode === 'r') o.out = clamp(orig.out + dt, o.in + MIN, maxOut);
     else { const d = clamp(dt, Math.max(-orig.in, -orig.start), orig.out - MIN - orig.in); o.in = orig.in + d; o.start = orig.start + d; }
   }
+  if (kind === 'clip' && mode === 'l' && trimHold) trimHold.start = orig.start + (orig.out - orig.in) - (o.out - o.in);
   renderTimeline(); renderInspector();
 }
 /* ---------------- zoom ---------------- */
