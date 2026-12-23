@@ -49,7 +49,7 @@ h3{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute
 #viewer{display:flex;flex-direction:column;min-height:0;min-width:0}
 #stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:14px;background:#0a0b0d}
 #vbar{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px 10px 2px;background:#0a0b0d}
-#vbar[hidden]{display:none}
+#vbar[hidden],#vbar button[hidden]{display:none}
 #vbar .vb-l{font-size:12px;color:var(--mute);font-weight:600;margin-right:4px}
 #vbar button{padding:5px 10px;font-size:12px}
 #vbar button.on{border-color:var(--accent);background:#2a2340;color:#fff;box-shadow:0 0 0 1px var(--accent)}
@@ -532,6 +532,10 @@ header label.muted{font-weight:700;font-size:13px}
       <option value="16:9">16:9 · YouTube (1920×1080)</option>
       <option value="9:16">9:16 · Shorts (1080×1920)</option>
       <option value="1:1">1:1 · Square (1080×1080)</option>
+      <option value="4:5">4:5 · Instagram post (1080×1350)</option>
+      <option value="3:4">3:4 · Tall post (1080×1440)</option>
+      <option value="4:3">4:3 · Classic (1440×1080)</option>
+      <option value="21:9">21:9 · Cinematic (1920×824)</option>
       <option value="both">16:9 + 9:16 · Both (same edit)</option>
     </select>
     <span id="lenchip" hidden></span>
@@ -562,8 +566,8 @@ header label.muted{font-weight:700;font-size:13px}
     <section id="viewer">
       <div id="tplbar" hidden><svg class="i"><use href="#i-layers"/></svg><span id="tplbar-t"></span><button id="tplbar-add" class="primary"><svg class="i"><use href="#i-upload"/></svg>Add footage</button><button id="tplbar-x" title="Hide">✕</button></div>
       <div id="stage"><canvas id="preview" width="1920" height="1080"></canvas><canvas id="preview2" width="1080" height="1920" hidden></canvas></div>
-      <div id="vbar" hidden><span class="vb-l">Portrait layout</span>
-        <button data-vl="cover" title="Gameplay zoomed in to fill the whole vertical screen">⛶ Zoomed in</button>
+      <div id="vbar" hidden><span class="vb-l" id="vbar-l">Layout</span>
+        <button data-vl="cover" title="Gameplay zoomed in to fill the whole screen">⛶ Zoomed in</button>
         <button data-vl="contain" title="The whole picture, with space above and below">▭ Full frame</button>
         <button data-vl="stack" title="Your facecam on top, gameplay below">▤ Facecam on top</button>
         <button data-vl="cam" title="Just your camera, full screen">◉ Camera only</button>
@@ -708,7 +712,7 @@ header label.muted{font-weight:700;font-size:13px}
 <div id="cambox" hidden>
   <div class="win">
     <div>
-      <b style="font-size:15px">📐 Vertical layout</b>
+      <b style="font-size:15px">📐 Layout</b>
       <div class="tpl" id="cb-tpl">
         <button data-tpl="whole"><i class="ic ic-whole"></i>Facecam + whole gameplay</button>
         <button data-tpl="fill"><i class="ic ic-fill"></i>Facecam + gameplay filling</button>
@@ -824,6 +828,9 @@ header label.muted{font-weight:700;font-size:13px}
             <label class="f"><span>Format</span><select id="ac-fmt">
               <option value="9:16">Vertical 9:16 (Shorts / TikTok / Reels)</option>
               <option value="16:9">Landscape 16:9 (YouTube)</option>
+              <option value="1:1">Square 1:1</option>
+              <option value="4:5">Instagram post 4:5</option>
+              <option value="3:4">Tall post 3:4</option>
               <option value="both">Both: vertical + landscape</option></select></label>
             <label class="f" id="ac-vfit-row"><span>Vertical framing</span><select id="ac-vfit">
               <option value="cover">Zoomed in (fills the screen)</option>
@@ -831,7 +838,7 @@ header label.muted{font-weight:700;font-size:13px}
               <option value="stack">Facecam on top + gameplay</option>
               <option value="cam">Camera only</option>
               <option value="face">Follow faces (talking, vlogs)</option></select></label>
-            <button id="ac-layout" style="margin:-2px 0 6px">📐 Vertical layout…</button>
+            <button id="ac-layout" style="margin:-2px 0 6px">📐 Facecam layout…</button>
             <label class="chk"><input type="checkbox" id="ac-cap" checked> Word-by-word captions</label>
             <label class="chk"><input type="checkbox" id="ac-brand" checked> Add my brand kit (logo, frame, intro, outro)</label>
             </div>
@@ -885,7 +892,7 @@ const once = (el, ev) => new Promise((res, rej) => {
 
 /* ---------------- state ---------------- */
 const S = {
-  fmt: '16:9', // '16:9' | '9:16' | '1:1' | 'both' (landscape + vertical from one edit)
+  fmt: '16:9', // a key of FORMATS, or 'both' (landscape + vertical from one edit)
   media: [],   // {id,name,type,url,duration,el,thumb}
   clips: [],   // main video track, played back-to-back: {id,mediaId,in,out,volume,fadeIn,fadeOut,fit}
   texts: [],   // {id,text,start,dur,size,color,font,pos,bold,outline,bg}
@@ -1205,13 +1212,19 @@ function duplicateSelected() {
 let cv = $('#preview'), ctx = cv.getContext('2d');
 const cv1 = cv, cv2 = $('#preview2'), ctx2 = cv2.getContext('2d');
 cv1.fk = 'l'; cv2.fk = 'v';
+// Every video shape, in pixels. Square and taller ones ('v') get the vertical layouts (facecam on top, camera only...).
+const FORMATS = { '16:9': [1920, 1080], '9:16': [1080, 1920], '1:1': [1080, 1080], '4:5': [1080, 1350], '3:4': [1080, 1440], '4:3': [1440, 1080], '21:9': [1920, 824] };
+const sizeOf = f => FORMATS[f] || FORMATS['16:9'];
+const isTall = f => { const [w, h] = sizeOf(f); return h >= w; };
+const hasVert = f => f === 'both' || isTall(f);
 function withCanvas(c, x, fn) { const a = cv, b = ctx; cv = c; ctx = x; try { return fn(); } finally { cv = a; ctx = b; } }
-// Framing of a clip in a landscape/square frame (fit) or in a vertical one (vfit).
+// Framing of a clip in a landscape frame (fit) or in a square/vertical one (vfit).
 const fitFor = (c, fk) => fk === 'v' ? (c.vfit || c.fit || 'cover') : (c.fit || 'contain');
 const isBoth = () => S.fmt === 'both';
 function setAspect(a) {
-  const [w, h] = a === '9:16' ? [1080, 1920] : a === '1:1' ? [1080, 1080] : [1920, 1080];
-  cv1.width = w; cv1.height = h; cv1.fk = a === '9:16' ? 'v' : 'l';
+  if (a !== 'both' && !FORMATS[a]) a = '16:9';
+  const [w, h] = sizeOf(a);
+  cv1.width = w; cv1.height = h; cv1.fk = isTall(a) ? 'v' : 'l';
   S.fmt = a; $('#aspect').value = a;
   cv2.hidden = a !== 'both'; $('#stage').classList.toggle('both', a === 'both');
   if (typeof renderInspector === 'function' && S.sel && S.sel.kind === 'clip') renderInspector();
@@ -1743,10 +1756,10 @@ function renderInspector() {
              : `<p class="muted">Using ${fmt(o.in)} → ${fmt(o.out)} of the original (${fmt(o.out - o.in)} long). Drag the clip's edges to trim.</p>` +
                range('Volume', 'volume', o.volume, 0, 2, 0.01, pct) + keysUI(o)) +
       `<div class="row">${num('Fade in (s)', 'fadeIn', o.fadeIn)}${num('Fade out (s)', 'fadeOut', o.fadeOut)}</div>` +
-      (S.fmt !== '9:16' ? selectF(isBoth() ? 'Landscape framing' : 'Framing', 'fit', o.fit, [['contain', 'Fit (show whole picture)'], ['cover', 'Fill (crop to frame)']].concat(isImg ? [] : [['face', 'Follow face (auto-reframe)']])) : '') +
-      (S.fmt === '9:16' || isBoth() ? selectF(isBoth() ? 'Vertical framing' : 'Framing', 'vfit', fitFor(o, 'v'), [['cover', 'Zoomed in (fills the screen)'], ['contain', 'Full frame (whole picture)']]
+      (!isTall(S.fmt) ? selectF(isBoth() ? 'Landscape framing' : 'Framing', 'fit', o.fit, [['contain', 'Fit (show whole picture)'], ['cover', 'Fill (crop to frame)']].concat(isImg ? [] : [['face', 'Follow face (auto-reframe)']])) : '') +
+      (hasVert(S.fmt) ? selectF(isBoth() ? 'Vertical framing' : 'Framing', 'vfit', fitFor(o, 'v'), [['cover', 'Zoomed in (fills the screen)'], ['contain', 'Full frame (whole picture)']]
         .concat(isImg ? [] : [['stack', 'Facecam on top + gameplay'], ['cam', 'Camera only'], ['face', 'Follow face (auto-reframe)']])) +
-        (!isImg ? `<button data-cam="${m.id}" style="margin:-2px 0 10px">📐 Vertical layout…</button>` : '') : '') +
+        (!isImg ? `<button data-cam="${m.id}" style="margin:-2px 0 10px">📐 Facecam layout…</button>` : '') : '') +
       actions();
   } else if (s.kind === 'text') {
     el.innerHTML = `<h3>Text</h3>` +
@@ -1818,13 +1831,18 @@ function markSel() {
   document.querySelectorAll('.clip').forEach(d => d.classList.toggle('sel', !!S.sel && d.dataset.id === S.sel.id));
 }
 function renderAll() { wake(); $('#btn-rmleft').hidden = !S.clips.some(c => c.hl === false); renderTimeline(); renderInspector(); prepDuck(); updVbar(); }
-// Portrait layout bar under the preview: one click switches how the game footage fills the vertical video.
+// Layout bar under the preview: one click switches how the game footage fills the frame.
+// Square and vertical shapes offer the facecam layouts; 4:3 and 21:9 just zoomed in or full frame.
 const vbClips = () => S.clips.filter(c => { const m = mediaById(c.mediaId); return m && m.type === 'video' && !m.brandId; });
 function updVbar() {
-  const cs = vbClips(), show = (S.fmt === '9:16' || isBoth()) && cs.length > 0;
+  const cs = vbClips(), vert = hasVert(S.fmt), show = S.fmt !== '16:9' && cs.length > 0;
   $('#vbar').hidden = !show; if (!show) return;
-  const sel = S.sel && S.sel.kind === 'clip' && cs.find(c => c.id === S.sel.id), cur = fitFor(sel || cs[0], 'v');
-  for (const b of $('#vbar').querySelectorAll('[data-vl]')) b.classList.toggle('on', b.dataset.vl === cur);
+  const sel = S.sel && S.sel.kind === 'clip' && cs.find(c => c.id === S.sel.id), cur = fitFor(sel || cs[0], vert ? 'v' : 'l');
+  $('#vbar-l').textContent = (isBoth() ? '9:16' : S.fmt) + ' layout';
+  for (const b of $('#vbar').querySelectorAll('[data-vl]')) {
+    b.classList.toggle('on', b.dataset.vl === cur);
+    b.hidden = !vert && b.dataset.vl !== 'cover' && b.dataset.vl !== 'contain';
+  }
 }
 $('#vbar').addEventListener('click', async e => {
   const b = e.target.closest('[data-vl]'); if (!b) return;
@@ -1836,7 +1854,7 @@ $('#vbar').addEventListener('click', async e => {
     if (!r) return; v = r;
   }
   pushHist();
-  for (const c of cs) c.vfit = v;   // every clip of your footage, so the whole Short matches
+  for (const c of cs) c[hasVert(S.fmt) ? 'vfit' : 'fit'] = v;   // every clip of your footage, so the whole Short matches
   renderInspector(); updVbar(); wake();
 });
 
@@ -1857,6 +1875,7 @@ $('#inspector').addEventListener('input', e => {
   renderTimeline();
   if (k === 'size') renderInspector();
   if ((k === 'fit' || k === 'vfit') && v === 'face') ensureFaces(mediaById(o.mediaId), o.in, o.out).catch(err => toast(err.message));
+  if (k === 'fit' || k === 'vfit') updVbar();
   if (k === 'vfit') { renderInspector(); const m = mediaById(o.mediaId); if (isLayout(v) && m && !m.cam) editLayout(o); }
 });
 $('#inspector').addEventListener('focusout', () => { inspDirty = false; });
@@ -2085,7 +2104,7 @@ async function startExport(name = 'my-video', title = 'Exporting…') {
   // One edit, two files: the same cuts and length, framed for landscape and for vertical.
   const done = [];
   for (const [fmt, sfx, label] of [['16:9', 'landscape', 'landscape'], ['9:16', 'vertical', 'vertical']]) {
-    const tgt = fmt === '16:9' ? { W: 1920, H: 1080, fk: 'l' } : { W: 1080, H: 1920, fk: 'v' };
+    const [W, H] = sizeOf(fmt), tgt = { W, H, fk: isTall(fmt) ? 'v' : 'l' };
     const r = await exportOne(`${name}-${sfx}`, `${title.replace(/…$/, '')} · ${label} (${done.length + 1} of 2)…`, tgt, fmt);
     if (!r) return false;
     done.push(typeof r === 'string' ? r : `${name}-${sfx}`);
@@ -2250,11 +2269,13 @@ $('#sl-ok').onclick = () => { $('#silence').hidden = true; applySilence(); };
 // Templates: facecam + whole gameplay, facecam + gameplay filling, full screen gameplay, full screen camera.
 // The box and settings are kept per video (m.cam) and remembered for the next videos; the layout itself is per clip.
 const CB = { m: null, box: null, mode: 'stack', v: null, drag: null, resolve: null };
-async function openCamBox(m, t = 0, mode = 'stack') {
+// fmt: the video shape the result picture is shown in.
+async function openCamBox(m, t = 0, mode = 'stack', fmt = S.fmt) {
   if (!m || m.type !== 'video') return false;
   const saved = JSON.parse(localStorage.getItem('22clips-cam') || 'null');
   CB.m = m; CB.box = { ...CAM_DEFAULT, ...(saved || {}), ...(m.cam || {}) };
   CB.mode = isLayout(mode) || mode === 'cover' ? mode : 'stack';
+  const [ow, oh] = sizeOf(isTall(fmt) ? fmt : '9:16'); $('#cb-out').width = 360; $('#cb-out').height = Math.round(360 * oh / ow);
   if (!CB.v) { CB.v = document.createElement('video'); CB.v.muted = true; CB.v.preload = 'auto'; $('#pool').appendChild(CB.v); CB.v.addEventListener('seeked', drawCamBox); CB.v.addEventListener('loadeddata', drawCamBox); }
   const el = pv(m); if (el.crossOrigin) CB.v.crossOrigin = 'anonymous'; else CB.v.removeAttribute('crossorigin');
   if (CB.v.src !== el.src) CB.v.src = el.src;
@@ -2270,8 +2291,8 @@ function syncCamUI() {
   document.querySelectorAll('#cb-tpl button').forEach(x => x.classList.toggle('on', x.dataset.tpl === tplOf()));
   $('#cb-stack').hidden = CB.mode !== 'stack';
   $('#cb-cv').style.opacity = CB.mode === 'cover' ? 0.5 : 1;
-  $('#cb-help').textContent = CB.mode === 'cover' ? 'The gameplay fills the whole vertical frame (the middle of the picture). No boxes.'
-    : CB.mode === 'cam' ? 'Drag a box around your camera. It fills the whole vertical frame — great for talking to camera.'
+  $('#cb-help').textContent = CB.mode === 'cover' ? 'The gameplay fills the whole frame (the middle of the picture). No boxes.'
+    : CB.mode === 'cam' ? 'Drag a box around your camera. It fills the whole frame — great for talking to camera.'
     : 'Drag a box around your webcam. It goes in its own section, with the gameplay in the other.';
   drawCamBox();
 }
@@ -3959,7 +3980,8 @@ document.addEventListener('click', e => {
 
 /* ---------- My styles (saved Shorts looks) ---------- */
 const STKEY = '22clips-styles';
-const stLoad = () => { try { return JSON.parse(localStorage.getItem(STKEY) || '[]'); } catch (e) { return []; } };
+// Square styles saved before 1.1.1 kept their framing in fit; square now uses vfit like the vertical shapes.
+const stLoad = () => { try { return JSON.parse(localStorage.getItem(STKEY) || '[]').map(st => st.fmt === '1:1' && !st.v ? { ...st, v: 2, vfit: st.fit || 'contain' } : st); } catch (e) { return []; } };
 const stSave = L => localStorage.setItem(STKEY, JSON.stringify(L));
 const VFIT_NAMES = { cover: 'Zoomed in', contain: 'Full frame', stack: 'Facecam on top', cam: 'Camera only', face: 'Follow face' };
 // Reads the look of the current edit.
@@ -3970,13 +3992,13 @@ function captureStyle(name) {
   for (const o of S.overlays) { const m = mediaById(o.mediaId); if (m && m.brandId) brand.push({ bk: m.brandId, role: 'overlay', set: { size: o.size, corner: o.corner, scale: o.scale, opacity: o.opacity ?? 1, fit: o.fit, volume: o.volume }, whole: o.start < 0.05 && o.start + o.out - o.in >= total() - 0.1 }); }
   for (const a of S.audios) { const m = mediaById(a.mediaId), bi = m && m.brandId && BK.items.find(x => x.id === m.brandId); if (m && m.brandId && !(bi && bi.role === 'slot')) brand.push({ bk: m.brandId, role: 'audio', set: { volume: a.volume, duck: !!a.duck, duckTo: a.duckTo ?? 0.3, fadeIn: a.fadeIn, fadeOut: a.fadeOut } }); }
   const { on, ...cap } = S.cap;
-  return { id: uid(), name: name || 'My style', fmt: S.fmt, fit: main ? main.fit : 'contain', vfit: main ? fitFor(main, 'v') : 'cover',
+  return { id: uid(), v: 2, name: name || 'My style', fmt: S.fmt, fit: main ? main.fit : 'contain', vfit: main ? fitFor(main, 'v') : 'cover',
     cam: mm && mm.cam ? { ...mm.cam } : null, cap: { ...cap, on: !!on }, mix: { ...S.mix }, brand };
 }
 function styleSummary(st) {
-  const fmtN = { '16:9': 'Landscape', '9:16': 'Vertical', '1:1': 'Square', both: 'Landscape + vertical' }[st.fmt] || st.fmt;
+  const fmtN = { '16:9': 'Landscape', '9:16': 'Vertical', '1:1': 'Square', '4:5': 'Instagram post 4:5', '3:4': 'Tall post 3:4', '4:3': 'Classic 4:3', '21:9': 'Cinematic 21:9', both: 'Landscape + vertical' }[st.fmt] || st.fmt;
   const bits = [fmtN];
-  if (st.fmt !== '16:9' && st.fmt !== '1:1') bits.push(VFIT_NAMES[st.vfit] || st.vfit);
+  if (hasVert(st.fmt)) bits.push(VFIT_NAMES[st.vfit] || st.vfit);
   bits.push(st.cap.on ? `${(CAP_STYLES[st.cap.style] || CAP_STYLES.pop).name} captions` : 'no captions');
   const names = st.brand.map(b => { const it = BK.items.find(x => x.id === b.bk); return it ? it.name : null; }).filter(Boolean);
   if (names.length) bits.push(names.join(', '));
@@ -4693,7 +4715,7 @@ const clipName = (i, c) => `clip-${i + 1}-` + (c.title.toLowerCase().replace(/[^
 async function loadClipIntoEditor(m, c) {
   const st = stLoad().find(x => x.id === $('#ac-style').value);
   if (st) {
-    if (isLayout(st.vfit) && !st.cam && !m.cam && st.fmt !== '16:9') { const r = await openCamBox(m, c.s, st.vfit); if (!r) throw new Error('Cancelled'); }
+    if (isLayout(st.vfit) && !st.cam && !m.cam && hasVert(st.fmt)) { const r = await openCamBox(m, c.s, st.vfit, st.fmt); if (!r) throw new Error('Cancelled'); }
     pushHist();
     S.clips = [{ id: uid(), mediaId: m.id, in: c.s, out: c.e, volume: 1, fadeIn: 0, fadeOut: 0, fit: 'contain', vfit: st.vfit }];
     S.texts = []; S.audios = []; S.overlays = []; S.sel = null; S.time = 0;
@@ -4704,7 +4726,7 @@ async function loadClipIntoEditor(m, c) {
   const fmt = $('#ac-fmt').value, vert = fmt !== '16:9'; let vfit = $('#ac-vfit').value;
   if (vert && vfit === 'face') await ensureFaces(m, c.s, c.e);
   if (vert && isLayout(vfit) && !m.cam) {
-    const r = await openCamBox(m, c.s, vfit); if (!r) throw new Error('Cancelled');
+    const r = await openCamBox(m, c.s, vfit, fmt); if (!r) throw new Error('Cancelled');
     vfit = r; $('#ac-vfit').value = r; localStorage.setItem('22clips-ac-vfit', r);
   }
   pushHist();
@@ -4747,7 +4769,7 @@ if (localStorage.getItem('22clips-ac-vfit') == null) $('#ac-vfit').value = local
 const updVfitRow = () => { $('#ac-vfit-row').hidden = $('#ac-layout').hidden = $('#ac-fmt').value === '16:9'; };
 $('#ac-layout').onclick = async () => {
   const m = acMedia(); if (!m) return toast('Import a video first');
-  const c = AC_.clips[AC_.cur] || AC_.clips[0], r = await openCamBox(m, c ? c.s : 0, $('#ac-vfit').value);
+  const c = AC_.clips[AC_.cur] || AC_.clips[0], r = await openCamBox(m, c ? c.s : 0, $('#ac-vfit').value, $('#ac-fmt').value);
   if (r) { $('#ac-vfit').value = r; localStorage.setItem('22clips-ac-vfit', r); }
 };
 $('#ac-fmt').addEventListener('change', updVfitRow); updVfitRow();
@@ -4869,7 +4891,7 @@ const PLATFORMS = [
 const mmss = t => { t = Math.round(t); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
 const SHORTN = { youtube: 'Shorts', instagram: 'Reels', tiktok: 'TikTok', facebook: 'Facebook', x: 'X' };
 function lengthCheck(T = total()) {
-  const vert = S.fmt === '9:16' || S.fmt === 'both' || S.fmt === '1:1';
+  const vert = hasVert(S.fmt);
   const L = PLATFORMS.filter(p => vert || !p.vert), over = L.filter(p => T > p.max + 0.05);
   return { T, L, over, ok: L.filter(p => T <= p.max + 0.05) };
 }
@@ -4878,16 +4900,16 @@ function updLenChip() {
   if (!S.clips.length || T < 0.5) { el.hidden = true; return; }
   const { over, L } = lengthCheck(T), hard = over.filter(p => !p.soft);
   el.hidden = false; el.className = hard.length ? 'warn' : 'ok';
-  el.textContent = mmss(T) + ' · ' + (!over.length ? `✓ fits ${S.fmt === '16:9' ? 'YouTube & X' : 'Shorts, TikTok & Reels'}`
+  el.textContent = mmss(T) + ' · ' + (!over.length ? `✓ fits ${!hasVert(S.fmt) ? 'YouTube & X' : 'Shorts, TikTok & Reels'}`
     : hard.length ? `⚠ too long for ${hard.map(p => SHORTN[p.k]).join(', ')}` : `✓ fits · ${over.map(p => p.name).join(', ')} works best shorter`);
-  el.title = L.map(p => `${T <= p.max + 0.05 ? '✓' : p.soft ? '•' : '⚠'} ${p.name}: up to ${mmss(p.max)}${T > p.max + 0.05 ? ` (${p.why})` : ''}`).join('\n') + (S.fmt === '16:9' ? '\nYouTube (normal videos): no practical limit' : '');
+  el.title = L.map(p => `${T <= p.max + 0.05 ? '✓' : p.soft ? '•' : '⚠'} ${p.name}: up to ${mmss(p.max)}${T > p.max + 0.05 ? ` (${p.why})` : ''}`).join('\n') + (!hasVert(S.fmt) ? '\nYouTube (normal videos): no practical limit' : '');
 }
 setInterval(updLenChip, 1000);
 function projectData() {
   const pathOfMedia = m => (m.brandId || m.sfx ? '' : window.native.pathFor(m.file)) || '';
   const acClips = AC_.clips.map(c => Object.fromEntries(Object.entries(c).filter(([k]) => k !== 'thumb' && k[0] !== '_')));
   return JSON.stringify({
-    app: '22-clips', v: 1, saved: new Date().toISOString(), aspect: $('#aspect').value,
+    app: '22-clips', v: 1, sq: 1, saved: new Date().toISOString(), aspect: $('#aspect').value,
     media: S.media.map(m => ({ id: m.id, name: m.name, type: m.type, path: pathOfMedia(m), brandId: m.brandId || null, sfx: m.sfx || null, duration: m.duration,
       words: m.transcript ? m.transcript.words : null, faces: m.faces || null, faceRanges: m.faceRanges || null, cam: m.cam || null })),
     clips: S.clips, texts: S.texts, audios: S.audios, overlays: S.overlays, tracks: S.tracks, cap: S.cap,
@@ -4961,7 +4983,9 @@ async function loadProject(res, recovered = false) {
     }
   } finally { busyEnd(); }
   const relink = list => (list || []).filter(o => idMap[o.mediaId]).map(o => ({ ...o, mediaId: idMap[o.mediaId] }));
-  S.clips = relink(P.clips).map(c => c.vfit ? c : { ...c, vfit: P.aspect === '9:16' ? c.fit : 'cover', fit: P.aspect === '9:16' ? 'contain' : c.fit }); S.audios = relink(P.audios); S.overlays = relink(P.overlays); S.texts = P.texts || [];
+  S.clips = relink(P.clips).map(c => c.vfit ? c : { ...c, vfit: P.aspect === '9:16' ? c.fit : 'cover', fit: P.aspect === '9:16' ? 'contain' : c.fit });
+  if (P.aspect === '1:1' && !P.sq) for (const c of S.clips) c.vfit = c.fit || 'contain';   // square projects from before 1.1.1 kept their framing in fit
+  S.audios = relink(P.audios); S.overlays = relink(P.overlays); S.texts = P.texts || [];
   S.tracks = { text: 1, audio: 1, overlay: 1, ...(P.tracks || {}) }; Object.assign(S.cap, P.cap || {});
   for (const o of S.overlays) ovEl(mediaById(o.mediaId));
   setAspect(P.aspect || '16:9');

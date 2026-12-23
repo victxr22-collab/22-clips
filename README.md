@@ -41,12 +41,12 @@
 - **💾 Projects:** File › Save project (Ctrl+S) keeps your whole edit, captions and found clips in a small `.22clips` file that points to your videos. Reopen it any time from File › Open recent. If a video was moved, it asks you to find it. If 22-clips closes without saving, it offers your work back next time.
 - **⚡ Fast export:** your edit is rendered straight to an MP4 by FFmpeg instead of being played back in real time, using your graphics card (NVIDIA, Intel or AMD) when it can. You can keep using other apps while it works, and Cancel stops it cleanly.
 - **📲 Post to your socials:** after exporting, one click opens the TikTok, YouTube, Instagram, X or Facebook upload page in your browser, and "Show the video file" lets you drag the video right in. You post it yourself; 22-clips never posts for you or asks for your passwords.
-- **Any format:** YouTube 16:9, Shorts/TikTok/Reels 9:16, or square 1:1, exported at 1080p.
+- **Any shape:** 16:9 (YouTube), 9:16 (Shorts/TikTok/Reels), 1:1, 4:5, 3:4, 4:3 or 21:9. The preview, layouts, captions and export all follow the shape you pick. Square and tall shapes get the facecam layouts.
 
 ![Auto Clips finds the best moments in a long video](docs/auto-clips.png)
 
 ## 📱 Phone version (iPhone)
-Finish your clips on your phone: trim, captions and portrait layout (Zoomed in, Full frame, Facecam on top, Camera only), with a full-screen 9:16 preview and a timeline you swipe with your thumb.
+Finish your clips on your phone: trim, captions, video shape (9:16, 4:5, 3:4, 1:1, 16:9, 4:3, 21:9) and layout (Zoomed in, Full frame, Facecam on top, Camera only), with a full-screen preview and a timeline you swipe with your thumb.
 1. On your iPhone, open **https://victxr22-collab.github.io/22-clips/mobile.html** in Safari.
 2. Tap **Share**, then **Add to Home Screen**. 22-clips now opens like an app, full screen.
 3. Tap **Open a clip** and pick a video from Photos or Files. When you're done, tap **Export**, then **Save video** to put it in Photos or post it straight to TikTok, YouTube or Instagram.
