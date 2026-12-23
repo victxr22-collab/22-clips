@@ -48,7 +48,7 @@ header .nm{flex:1;min-width:0;text-align:center}
 #lenchip.ok{color:#7ee2a8;border-color:#2f5c43}#lenchip.warn{color:#ffcf6b;border-color:#6b5520;background:#2b2412}
 header button{padding:8px 12px}
 #stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;padding:4px 10px;touch-action:none}
-#pv{height:100%;max-width:100%;aspect-ratio:9/16;object-fit:contain;background:#000;border-radius:10px;box-shadow:0 0 0 1px var(--line)}
+#pv{display:block;max-width:100%;max-height:100%;background:#000;border-radius:10px;box-shadow:0 0 0 1px var(--line)}
 #bigplay{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-size:30px;pointer-events:none;transition:opacity .2s}
 #hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-size:12px;background:rgba(0,0,0,.6);padding:5px 10px;border-radius:999px;pointer-events:none;white-space:nowrap}
 #fsbtn{position:absolute;right:16px;top:10px;min-height:0;width:40px;height:40px;padding:0;border-radius:50%;background:rgba(0,0,0,.5);border:0;font-size:18px}
@@ -73,8 +73,9 @@ header button{padding:8px 12px}
 #panel{height:clamp(140px,24vh,220px);overflow:auto;padding:12px 14px;-webkit-overflow-scrolling:touch}
 .row{display:flex;gap:8px;margin-bottom:10px}.row>*{flex:1}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
-.lay{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;font-size:13px;line-height:1.15}
-.ic{width:22px;height:38px;border:1.5px solid currentColor;border-radius:3px;display:block;opacity:.85}
+#lays{grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}
+.lay{display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 2px;font-size:12px;line-height:1.15}
+.ic{width:var(--iw,16px);height:var(--ih,28px);border:1.5px solid currentColor;border-radius:3px;display:block;opacity:.85}
 .ic-cover{background:rgba(255,255,255,.35)}
 .ic-contain{background:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.35)) 0 50%/100% 34% no-repeat}
 .ic-stack{background:linear-gradient(currentColor,currentColor) 0 0/100% 38% no-repeat,linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.35)) 0 100%/100% 62% no-repeat}
@@ -91,6 +92,13 @@ header button{padding:8px 12px}
 #tabs button{border:0;border-radius:0;background:none;padding:8px 0 10px;min-height:56px;font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px}
 #tabs button b{font-size:20px;line-height:1.1;font-weight:400}
 #tabs button.on{color:#fff;box-shadow:inset 0 3px 0 var(--accent)}
+
+#ratios{display:flex;gap:8px;overflow-x:auto;margin:0 -14px 10px;padding:1px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#ratios::-webkit-scrollbar{display:none}
+#ratios button{flex:none;min-width:62px;padding:6px 6px 5px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;font-weight:700;line-height:1.1}
+#ratios span{height:20px;display:flex;align-items:center}
+#ratios i{display:block;border:2px solid currentColor;border-radius:3px}
+#ratios small{font-size:11px;font-weight:500;color:var(--mute)}
 
 /* full-screen preview */
 body.full #ed{grid-template-rows:0 minmax(0,1fr) 0 0 0 0;padding:0}
@@ -112,7 +120,7 @@ body.full #fsbtn{top:calc(10px + var(--st))}
 #cam-box i{position:absolute;width:26px;height:26px;background:var(--yel);border-radius:50%;border:3px solid #000}
 #cam-box i[data-c=tl]{left:-14px;top:-14px}#cam-box i[data-c=tr]{right:-14px;top:-14px}#cam-box i[data-c=bl]{left:-14px;bottom:-14px}#cam-box i[data-c=br]{right:-14px;bottom:-14px}
 .cam-cols{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start}
-#cam-out{width:96px;aspect-ratio:9/16;border-radius:8px;background:#000;display:block}
+#cam-out{width:96px;border-radius:8px;background:#000;display:block}
 #busy .win,#exp .win{text-align:center}
 .bar{height:8px;background:var(--panel3);border-radius:4px;overflow:hidden;margin:14px 0}
 .bar i{display:block;height:100%;width:0;background:var(--grad);transition:width .2s}
@@ -126,7 +134,7 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
 <section id="home">
   <img src="icon.png" alt="">
   <h1>22-clips <span>mobile</span></h1>
-  <p class="muted" style="margin:0;max-width:330px">Make vertical Shorts from clips you already have: trim, captions and portrait layout. Everything stays on your phone.</p>
+  <p class="muted" style="margin:0;max-width:330px">Make vertical Shorts from clips you already have: trim, captions and layout, in any shape. Everything stays on your phone.</p>
   <button class="primary big" id="open">📂 Open a clip</button>
   <button class="big" id="twitch" style="display:flex;align-items:center;justify-content:center;gap:10px"><span style="color:#a970ff;display:flex"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M4.3 2 3 5.4v13.9h4.7V22h2.7l2.7-2.7h3.9L22 14.3V2zm16 11.4-3 3h-4.7L9.9 19v-2.6H6V3.7h14.3zM17.3 7v5.2h-1.8V7zm-4.7 0v5.2h-1.8V7z"/></svg></span>My Twitch clips</button>
   <button class="big" id="resume" hidden></button>
@@ -170,6 +178,7 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
       <div class="row"><button id="resettrim">↺ Use the whole clip</button></div>
     </div>
     <div id="p-layout" hidden>
+      <div id="ratios" role="group" aria-label="Video shape"></div>
       <div class="grid2" id="lays">
         <button class="lay" data-mode="cover"><span class="ic ic-cover"></span>Zoomed in</button>
         <button class="lay" data-mode="contain"><span class="ic ic-contain"></span>Full frame</button>
@@ -177,7 +186,7 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
         <button class="lay" data-mode="cam"><span class="ic ic-cam"></span>Camera only</button>
       </div>
       <div class="row"><button id="editcam">📐 Adjust facecam…</button></div>
-      <p class="muted" id="layhint" style="margin:0">Zoomed in: drag the picture left or right to choose what stays in the frame.</p>
+      <p class="muted" id="layhint" style="margin:0">Zoomed in: drag the picture to choose what stays in the frame.</p>
     </div>
     <div id="p-cap" hidden>
       <div id="cap-make">
@@ -258,8 +267,8 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
 <script>
 'use strict';
 /* =====================================================================
-   22-clips mobile: a phone-sized editor for vertical Shorts.
-   Trim, portrait layout and captions for one clip, exported as a 1080×1920 MP4.
+   22-clips mobile: a phone-sized editor for Shorts and posts.
+   Trim, video shape, layout and captions for one clip, exported as an MP4.
    Runs fully on the phone. The layout and caption drawing match the desktop editor.
    ===================================================================== */
 const $ = s => document.querySelector(s);
@@ -289,22 +298,29 @@ const EMOJI = [[/^(home ?runs?|homers?|dingers?|bombs?|gone|moonshot|grand ?slam
   [/^(fast|speed|quick|quickly)$/, '⚡'], [/^(games?|gaming|gamer|controller)$/, '🎮'], [/^(music|song|beat)$/, '🎵'], [/^(wow|amazing|incredible|unreal)$/, '😮'],
   [/^(100|perfect|facts)$/, '💯'], [/^(dead|died|killed|rip)$/, '💀'], [/^(party|celebrate|celebration|congrats)$/, '🎉'], [/^(cold|ice|frozen)$/, '🥶'],
   [/^(think|idea|smart|genius|brain)$/, '🧠'], [/^(eyes|look|watch|see)$/, '👀'], [/^(strong|power|powerful|muscle)$/, '💪'], [/^(boom|explode|exploded|blew)$/, '💥']];
-const PLATFORMS = [{ k: 'Shorts', max: 180 }, { k: 'Reels', max: 180 }, { k: 'TikTok', max: 600 }];
+const PLATFORMS = [{ k: 'Shorts', max: 180 }, { k: 'Reels', max: 180 }, { k: 'TikTok', max: 600 }], WIDE_PLATFORMS = [{ k: 'X', max: 140 }];
+// Every video shape, in pixels (the same sizes as the desktop editor).
+const FORMATS = { '9:16': [1080, 1920, 'Shorts'], '4:5': [1080, 1350, 'Insta post'], '3:4': [1080, 1440, 'Tall post'], '1:1': [1080, 1080, 'Square'], '16:9': [1920, 1080, 'YouTube'], '4:3': [1440, 1080, 'Classic'], '21:9': [1920, 824, 'Cinematic'] };
+const isTall = f => FORMATS[f][1] >= FORMATS[f][0];
 const CAM_DEFAULT = { x: 0.02, y: 0.03, w: 0.28, h: 0.3, split: 0.4, gx: 0.5, zoom: 0, pos: 'top' };
 
 /* ---------------- state ---------------- */
 const S = {
   file: null, name: '', dur: 0, in: 0, out: 0, t: 0, playing: false, exporting: false,
-  mode: 'cover', pan: 0.5, cam: null,
+  fmt: '9:16', mode: 'cover', pan: 0.5, panY: 0.5, cam: null,
   cap: { on: true, style: 'pop', ...CAP_STYLES.pop.set, pos: 0.72, emoji: false },
   words: null,   // [{w, s, e}] in seconds of the source video
 };
-try { const sv = JSON.parse(localStorage.getItem('22clips-m-look') || 'null'); if (sv) { if (sv.cap) Object.assign(S.cap, sv.cap); if (sv.mode) S.mode = sv.mode; if (sv.cam) S.cam = sv.cam; } } catch (e) {}
-function saveLook() { try { localStorage.setItem('22clips-m-look', JSON.stringify({ cap: S.cap, mode: S.mode, cam: S.cam })); } catch (e) {} saveState(); }
+try { const sv = JSON.parse(localStorage.getItem('22clips-m-look') || 'null'); if (sv) { if (sv.cap) Object.assign(S.cap, sv.cap); if (sv.mode) S.mode = sv.mode; if (sv.cam) S.cam = sv.cam; if (FORMATS[sv.fmt]) S.fmt = sv.fmt; } } catch (e) {}
+function saveLook() { try { localStorage.setItem('22clips-m-look', JSON.stringify({ cap: S.cap, mode: S.mode, cam: S.cam, fmt: S.fmt })); } catch (e) {} saveState(); }
 
 const V = $('#v'), TV = $('#tv'), cv = $('#pv'), ctx = cv.getContext('2d');
 let dirty = true;
 const mark = () => { dirty = true; };
+// The preview is drawn at two thirds of the export size, to stay smooth on a phone.
+function sizeCanvas(full) { const [w, h] = FORMATS[S.fmt], k = full ? 1 : 2 / 3; cv.width = Math.round(w * k); cv.height = Math.round(h * k); mark(); }
+// Facecam on top needs a square or tall frame; wide shapes show the zoomed picture instead, and the choice comes back with a tall one.
+const layMode = () => S.mode === 'stack' && !isTall(S.fmt) ? 'cover' : S.mode;
 
 /* ---------------- audio (speaker + export recorder) ---------------- */
 let AC = null, outGain = null, recDest = null;
@@ -358,7 +374,8 @@ function drawVideo(g, el, W, H, mode) {
   }
   const k = mode === 'contain' ? Math.min(W / sw, H / sh) : Math.max(W / sw, H / sh), dw = sw * k, dh = sh * k;
   const dx = mode === 'contain' ? (W - dw) / 2 : clamp(W / 2 - S.pan * dw, W - dw, 0);
-  g.drawImage(el, dx, (H - dh) / 2, dw, dh);
+  const dy = mode === 'contain' ? (H - dh) / 2 : clamp(H / 2 - S.panY * dh, H - dh, 0);
+  g.drawImage(el, dx, dy, dw, dh);
 }
 function emojiFor(words) {
   const ws = words.map(w => w.toLowerCase().replace(/[^a-z0-9 ]/g, ''));
@@ -432,14 +449,14 @@ function drawCaptions(g, W, H, t) {
 }
 function render(g, W, H) {
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-  if (V.readyState >= 2) drawVideo(g, V, W, H, S.mode);
+  if (V.readyState >= 2) drawVideo(g, V, W, H, layMode());
   drawCaptions(g, W, H, S.t);
 }
 
 /* ---------------- video name (top of the screen) ---------------- */
 // S.expName is what the user typed; until then the export is called after the clip.
 const cleanName = t => String(t || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').replace(/\.(mp4|webm|mov)\s*$/i, '').replace(/^[. ]+|[. ]+$/g, '').slice(0, 80).trim();
-const autoName = () => (S.name || 'my-short') + '-vertical';
+const autoName = () => (S.name || 'my-short') + (S.fmt === '9:16' ? '-vertical' : '-' + S.fmt.replace(':', 'x'));
 const exportName = () => S.expName || autoName();
 const showExportName = () => { $('#exp-name').value = exportName(); };
 $('#exp-name').onfocus = e => { const el = e.target; setTimeout(() => el.setSelectionRange(0, el.value.length), 0); };   // iOS ignores select() while the tap is still going
@@ -461,14 +478,14 @@ let vUrl = null;
 async function openFile(f, st) {
   if (vUrl) URL.revokeObjectURL(vUrl);
   vUrl = URL.createObjectURL(f);
-  S.file = f; S.name = (f.name || 'clip').replace(/\.[^.]+$/, ''); S.words = null; S.pan = 0.5; S.expName = '';
+  S.file = f; S.name = (f.name || 'clip').replace(/\.[^.]+$/, ''); S.words = null; S.pan = S.panY = 0.5; S.expName = '';
   V.src = vUrl; TV.src = vUrl;
   try {
     await new Promise((res, rej) => { V.onloadedmetadata = res; V.onerror = () => rej(new Error('bad')); setTimeout(() => rej(new Error('slow')), 20000); });
   } catch (e) { toast("This phone can't play that video. Try an MP4 or a video from Photos.", 6000); return; }
   S.dur = V.duration; S.in = 0; S.out = S.dur; S.t = 0;
   if (st && st.name === S.name && Math.abs((st.dur || 0) - S.dur) < 0.5) {
-    S.in = clamp(st.in, 0, S.dur); S.out = clamp(st.out, S.in + 0.3, S.dur); S.t = S.in; S.pan = st.pan ?? 0.5; S.expName = cleanName(st.expName);
+    S.in = clamp(st.in, 0, S.dur); S.out = clamp(st.out, S.in + 0.3, S.dur); S.t = S.in; S.pan = st.pan ?? 0.5; S.panY = st.panY ?? 0.5; S.expName = cleanName(st.expName);
     if (st.words) { S.words = st.words; S.words.ver = 1; }
   }
   $('#home').hidden = true; $('#ed').hidden = false; showExportName();
@@ -487,7 +504,7 @@ async function idbGet(k) { const d = await idb(); return new Promise((res, rej) 
 let saveT = 0;
 function saveState() {
   if (!S.file) return; clearTimeout(saveT);
-  saveT = setTimeout(() => idbPut('state', { name: S.name, expName: S.expName || '', dur: S.dur, in: S.in, out: S.out, pan: S.pan, words: S.words ? S.words.map(w => ({ w: w.w, s: w.s, e: w.e })) : null }).catch(() => {}), 400);
+  saveT = setTimeout(() => idbPut('state', { name: S.name, expName: S.expName || '', dur: S.dur, in: S.in, out: S.out, pan: S.pan, panY: S.panY, words: S.words ? S.words.map(w => ({ w: w.w, s: w.s, e: w.e })) : null }).catch(() => {}), 400);
 }
 async function showResume() {
   try {
@@ -539,13 +556,14 @@ requestAnimationFrame(loop);
 /* ---------------- preview: tap to play, drag to pan ---------------- */
 $('#stage').addEventListener('pointerdown', e => {
   if (e.target.closest('button')) return;
-  const x0 = e.clientX, pan0 = S.pan, rect = cv.getBoundingClientRect(); let moved = false;
+  const x0 = e.clientX, y0 = e.clientY, pan0 = S.pan, panY0 = S.panY, rect = cv.getBoundingClientRect(); let moved = false;
   const mv = ev2 => {
-    const dx = ev2.clientX - x0; if (Math.abs(dx) > 8) moved = true;
-    if (moved && S.mode === 'cover' && V.videoWidth) {
-      // how wide the zoomed picture is compared to the frame, so the picture follows your finger
-      const sc = (V.videoWidth / V.videoHeight) / (9 / 16);
-      if (sc > 1.01) { S.pan = clamp(pan0 - dx / rect.width / sc, 0, 1); mark(); }
+    const dx = ev2.clientX - x0, dy = ev2.clientY - y0; if (Math.abs(dx) > 8 || Math.abs(dy) > 8) moved = true;
+    if (moved && layMode() === 'cover' && V.videoWidth) {
+      // how wide (or tall) the zoomed picture is compared to the frame, so the picture follows your finger
+      const sc = (V.videoWidth / V.videoHeight) / (cv.width / cv.height), half = 0.5 / Math.max(sc, 1 / sc);
+      if (sc > 1.01) { S.pan = clamp(clamp(pan0, half, 1 - half) - dx / rect.width / sc, half, 1 - half); mark(); }
+      else if (sc < 0.99) { S.panY = clamp(clamp(panY0, half, 1 - half) - dy / rect.height * sc, half, 1 - half); mark(); }
     }
   };
   const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (!moved) togglePlay(); else saveState(); };
@@ -603,9 +621,9 @@ $('#setin').onclick = () => { if (S.t >= S.out - 0.3) return toast('Move before 
 $('#setout').onclick = () => { if (S.t <= S.in + 0.3) return toast('Move after the start first'); S.out = S.t; layTrim(); saveState(); };
 $('#resettrim').onclick = () => { S.in = 0; S.out = S.dur; layTrim(); saveState(); };
 function updLen() {
-  const T = S.out - S.in, over = PLATFORMS.filter(p => T > p.max + 0.05), el = $('#lenchip');
+  const T = S.out - S.in, wide = !isTall(S.fmt), over = (wide ? WIDE_PLATFORMS : PLATFORMS).filter(p => T > p.max + 0.05), el = $('#lenchip');
   el.className = over.length ? 'warn' : 'ok';
-  el.textContent = mmss(T) + ' · ' + (over.length ? '⚠ too long for ' + over.map(p => p.k).join(', ') : '✓ fits Shorts & Reels');
+  el.textContent = mmss(T) + ' · ' + (over.length ? '⚠ too long for ' + over.map(p => p.k).join(', ') : wide ? '✓ fits YouTube & X' : '✓ fits Shorts & Reels');
 }
 // Film strip: small pictures of the video along the timeline, made in the background.
 let filmGen = 0;
@@ -637,11 +655,22 @@ function showTab(t) {
 }
 $('#tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
 
-/* ---------------- portrait layout ---------------- */
+/* ---------------- video shape and layout ---------------- */
+$('#ratios').innerHTML = Object.entries(FORMATS).map(([k, [w, h, n]]) => { const z = 20 / Math.max(w, h); return `<button data-fmt="${k}"><span><i style="width:${Math.round(w * z)}px;height:${Math.round(h * z)}px"></i></span>${k}<small>${n}</small></button>`; }).join('');
+$('#ratios').onclick = e => { const b = e.target.closest('[data-fmt]'); if (b) { setFmt(b.dataset.fmt); saveLook(); } };
+function setFmt(f) {
+  S.fmt = f; sizeCanvas();
+  const [w, h] = FORMATS[f], z = 28 / Math.max(w, h), st = $('#lays').style;
+  st.setProperty('--iw', Math.round(w * z) + 'px'); st.setProperty('--ih', Math.round(h * z) + 'px');
+  for (const b of document.querySelectorAll('#ratios [data-fmt]')) b.classList.toggle('on', b.dataset.fmt === f);
+  $('#lays [data-mode=stack]').hidden = !isTall(f);
+  updLayUI(); updLen(); showExportName();   // the default name says the shape
+}
 function updLayUI() {
-  for (const b of document.querySelectorAll('#lays [data-mode]')) b.classList.toggle('on', b.dataset.mode === S.mode);
-  $('#layhint').textContent = { cover: 'Zoomed in: drag the picture left or right to choose what stays in the frame.', contain: 'Full frame: the whole picture, with space above and below.',
-    stack: 'Facecam on top: your webcam on top, gameplay below. Tap Adjust facecam to box your webcam.', cam: 'Camera only: just your webcam, full screen.' }[S.mode];
+  for (const b of document.querySelectorAll('#lays [data-mode]')) b.classList.toggle('on', b.dataset.mode === layMode());
+  $('#editcam').parentNode.hidden = !isTall(S.fmt) && S.mode !== 'cam';
+  $('#layhint').textContent = { cover: 'Zoomed in: drag the picture to choose what stays in the frame.', contain: 'Full frame: the whole picture, with black space where it doesn\'t fill the shape.',
+    stack: 'Facecam on top: your webcam on top, gameplay below. Tap Adjust facecam to box your webcam.', cam: 'Camera only: just your webcam, full screen.' }[layMode()];
 }
 $('#lays').onclick = async e => {
   const b = e.target.closest('[data-mode]'); if (!b) return;
@@ -649,7 +678,7 @@ $('#lays').onclick = async e => {
   if ((m === 'stack' || m === 'cam') && !S.cam) { const ok = await openCam(m); if (!ok) return; }
   S.mode = m; updLayUI(); mark(); saveLook();
 };
-$('#editcam').onclick = () => openCam(S.mode === 'stack' || S.mode === 'cam' ? S.mode : 'stack');
+$('#editcam').onclick = () => openCam(layMode() === 'cam' || !isTall(S.fmt) ? 'cam' : 'stack');
 let camResolve = null, camWas = null, camMode = 'stack';
 async function openCam(mode) {
   if (S.playing) pause();
@@ -658,6 +687,7 @@ async function openCam(mode) {
   S.cam = { ...CAM_DEFAULT, ...(S.cam || {}) };
   const src = $('#cam-src'); src.width = 640; src.height = Math.round(640 * V.videoHeight / V.videoWidth);
   src.getContext('2d').drawImage(V, 0, 0, src.width, src.height);
+  const o = $('#cam-out'), [fw, fh] = FORMATS[S.fmt]; o.width = 270; o.height = Math.round(270 * fh / fw);
   $('#camsheet').hidden = false; updCamUI();
   return new Promise(r => { camResolve = r; });
 }
@@ -875,7 +905,7 @@ async function makeCaptions() {
 $('#cap-go').onclick = makeCaptions;
 $('#cap-redo').onclick = makeCaptions;
 
-/* ---------------- export: plays the edit once and records it as a 1080×1920 video ---------------- */
+/* ---------------- export: plays the edit once and records it as a video in the chosen shape ---------------- */
 let rec = null, expBlob = null, expName = '', wakeLock = null;
 function pickMime() {
   const c = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
@@ -889,9 +919,9 @@ $('#export').onclick = async () => {
   ensureAudio(); if (AC) await AC.resume().catch(() => {});
   pause(); document.body.classList.remove('full');
   $('#exp').hidden = false; $('#x-title').textContent = 'Exporting…'; $('#x-save').hidden = true; $('#x-cancel').textContent = 'Cancel'; $('#x-bar').style.width = '0';
-  $('#x-msg').textContent = `It plays your Short once while recording (about ${mmss(S.out - S.in)}). Keep 22-clips open and the screen on.`;
+  $('#x-msg').textContent = `It plays your video once while recording (about ${mmss(S.out - S.in)}). Keep 22-clips open and the screen on.`;
   try { wakeLock = navigator.wakeLock ? await navigator.wakeLock.request('screen') : null; } catch (e) { wakeLock = null; }
-  cv.width = 1080; cv.height = 1920; mark();
+  sizeCanvas(true);
   S.exporting = true; S.t = S.in; V.currentTime = S.in;
   await new Promise(r => { const d = () => { V.removeEventListener('seeked', d); r(); }; V.addEventListener('seeked', d); setTimeout(d, 3000); });
   render(ctx, cv.width, cv.height); await sleep(250);
@@ -917,7 +947,7 @@ $('#export').onclick = async () => {
 function endExport() {
   S.exporting = false; S.playing = false; V.pause(); updPlay();
   if (outGain) outGain.gain.value = 1;
-  cv.width = 720; cv.height = 1280; mark();
+  sizeCanvas();
   if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
 }
 function finishExport() { if (rec && rec.state !== 'inactive') rec.stop(); endExport(); }
@@ -931,6 +961,8 @@ $('#x-save').onclick = async () => {
   }
   const a = $('#x-dl'); a.href = URL.createObjectURL(expBlob); a.download = expName; a.click();
 };
+
+setFmt(S.fmt);
 
 /* ---------------- installable app ---------------- */
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
