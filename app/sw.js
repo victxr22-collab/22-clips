@@ -1,6 +1,6 @@
 // 22-clips mobile: keeps the app working with no internet once it has been opened.
 // Always tries the network first so updates show up, and falls back to the saved copy offline.
-const CACHE = '22clips-mobile-v2';
+const CACHE = '22clips-mobile-v3';
 const SHELL = ['mobile.html', 'twitch.js', 'twitch-ui.js', 'manifest.webmanifest', 'icon.png', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

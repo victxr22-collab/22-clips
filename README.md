@@ -47,7 +47,7 @@
 ![Auto Clips finds the best moments in a long video](docs/auto-clips.png)
 
 ## 📱 Phone version (iPhone)
-Finish your clips on your phone: trim, captions, video shape (9:16, 4:5, 3:4, 1:1, 16:9, 4:3, 21:9) and layout (Zoomed in, Full frame, Facecam on top, Camera only), with a full-screen preview and a timeline you swipe with your thumb.
+Finish your clips on your phone: trim, add a music track, save landscape, vertical or both at once, plus captions, video shape (9:16, 4:5, 3:4, 1:1, 16:9, 4:3, 21:9) and layout (Zoomed in, Full frame, Facecam on top, Camera only), with a full-screen preview and a timeline you swipe with your thumb.
 1. On your iPhone, open **https://victxr22-collab.github.io/22-clips/mobile.html** in Safari.
 2. Tap **Share**, then **Add to Home Screen**. 22-clips now opens like an app, full screen.
 3. Tap **Open a clip** and pick a video from Photos or Files. When you're done, tap the name at the top to rename it if you like, then tap **Export**, then **Save video** to put it in Photos or post it straight to TikTok, YouTube or Instagram.
