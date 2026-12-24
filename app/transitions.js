@@ -95,7 +95,7 @@
     { k: 'whipr', name: 'Whip right', icon: '⏩', mix: 'slideright', d: 0.35, sfx: 'woosh', fx: p => ({ hblur: 45 * peak(p) }) },
     { k: 'whipu', name: 'Whip up', icon: '⏫', mix: 'slideup', d: 0.35, sfx: 'woosh', fx: p => ({ vblur: 45 * peak(p) }) },
     { k: 'spin', name: 'Spin', icon: '🌀', mix: 'cut', d: 0.5, sfx: 'woosh', fx: p => { const e = peak(p); return { rot: (p < 0.5 ? 1 : -1) * e * Math.PI / 2, z: 1 + 0.6 * e, blur: 10 * e }; } },
-    { k: 'glitch', name: 'Glitch', icon: '📺', mix: 'cut', d: 0.45, sfx: 'glitch', ov: glitchBars,
+    { k: 'glitch', name: 'Glitch', icon: '📺', mix: 'cut', d: 0.45, sfx: 'glitch', ov: glitchBars, seeded: true,
       fx: (p, j, s) => { const e = peak(p); return rnd(s, j + 300) < 0.3 + 0.7 * e ? { z: 1.1, rgb: 6 + (15 + 45 * rnd(s, j + 50)) * e, dx: (rnd(s, j + 99) - 0.5) * 0.08 * e } : { z: 1.1 }; } },
     { k: 'rgb', name: 'RGB split', icon: '🌈', mix: 'fade', d: 0.4, sfx: 'hit', fx: p => { const e = peak(p); return { rgb: 60 * e, z: 1 + 0.12 * e }; } },
     { k: 'shake', name: 'Impact shake', icon: '💥', mix: 'cut', d: 0.6, sfx: 'boom', ov: impact,
@@ -218,5 +218,6 @@
   // The graphic layer alone (transparent around it), for the export. False when the transition has none.
   function overlay(g, T, p, j, s, W, H) { g.clearRect(0, 0, W, H); if (!T.ov) return false; g.save(); T.ov(g, p, W, H, s, j); g.restore(); return true; }
 
-  root.Trans = { LIST, BY, draw, filters, overlay, peak };
+  const free = () => { for (const k of Object.keys(pool)) delete pool[k]; };   // lets go of the working canvases
+  root.Trans = { LIST, BY, draw, filters, overlay, peak, free };
 })(typeof window !== 'undefined' ? window : globalThis);

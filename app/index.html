@@ -1252,7 +1252,7 @@ function duplicateSelected() {
   const list = listOf(S.sel.kind), o = find(S.sel.kind, S.sel.id); if (!o) return;
   pushHist();
   const b = { ...o, id: uid() };
-  if (S.sel.kind !== 'clip') b.start = o.start + dur(o); else b.pre = 0;
+  if (S.sel.kind !== 'clip') { b.start = o.start + dur(o); delete b.trFor; } else { b.pre = 0; delete b.tr; }
   list.splice(list.indexOf(o) + 1, 0, b); S.sel = { kind: S.sel.kind, id: b.id };
   renderAll();
 }
@@ -1274,6 +1274,7 @@ const isBoth = () => S.fmt === 'both';
 function setAspect(a) {
   if (a !== 'both' && !FORMATS[a]) a = '16:9';
   const [w, h] = sizeOf(a);
+  if (cv1.width !== w || cv1.height !== h) { Trans.free(); for (const k of Object.keys(trCanvas)) delete trCanvas[k]; }   // working pictures of the old shape
   cv1.width = w; cv1.height = h; cv1.fk = isTall(a) ? 'v' : 'l';
   S.fmt = a; $('#aspect').value = a;
   cv2.hidden = a !== 'both'; $('#stage').classList.toggle('both', a === 'both');
@@ -1446,12 +1447,14 @@ function drawTrans(tw, t, W, H) {
 }
 // Stills of a clip's first and last picture, for the side of a transition that isn't playing. They are taken in the
 // background by a second, hidden copy of the video, so the one that plays is never disturbed.
-const STILLS = new Map(), stillQ = []; let stillBusy = false;
+const STILLS = new Map(), stillQ = [], STILL_MAX = 40; let stillBusy = false;
 function stillFor(m, time) {
   if (m.type === 'image') return m.el;
   const k = m.id + '@' + Math.max(0, time).toFixed(3), st = STILLS.get(k);
-  if (st) return st.cv || null;
-  STILLS.set(k, {}); stillQ.push({ k, m, time: Math.max(0, time) }); runStills(); return null;
+  if (st) { STILLS.delete(k); STILLS.set(k, st); return st.cv || null; }   // used last = thrown away last
+  STILLS.set(k, {}); stillQ.push({ k, m, time: Math.max(0, time) });
+  while (stillQ.length > STILL_MAX) STILLS.delete(stillQ.shift().k);   // e.g. dragging the edge of a clip: only the newest matter
+  runStills(); return null;
 }
 const inTime = (p, ms) => Promise.race([p, sleep(ms).then(() => { throw new Error('timed out'); })]);
 async function runStills() {
@@ -1472,7 +1475,7 @@ async function runStills() {
         c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
         c.videoWidth = c.width; c.videoHeight = c.height;
         STILLS.set(k, { cv: c }); wake();
-        while (STILLS.size > 160) STILLS.delete(STILLS.keys().next().value);
+        for (const [old, st] of STILLS) { if (STILLS.size <= STILL_MAX) break; if (st.cv || st.failed) STILLS.delete(old); }
       } catch (e) { console.warn('transition still', e); STILLS.set(k, { failed: true }); }
     }
   } finally { stillBusy = false; }
@@ -1591,6 +1594,19 @@ async function trSounds(cs) {
     S.tracks.audio = Math.max(S.tracks.audio, a.track + 1); S.audios.push(a);
   }
 }
+// Keeps each transition's sound on its cut when clips before it are trimmed, moved or deleted, and removes it when the
+// transition is gone. A sound you moved yourself keeps its new distance from the cut. trAt, trSt: where both were last time.
+function followCuts() {
+  if (!S.audios.some(a => a.trFor)) return;
+  layout();
+  S.audios = S.audios.filter(a => !a.trFor || trOf(S.clips.findIndex(c => c.id === a.trFor)));
+  for (const a of S.audios) {
+    if (!a.trFor) continue;
+    const cut = S.clips.find(c => c.id === a.trFor).start;
+    if (a.trSt === a.start && a.trAt !== cut) a.start = Math.max(0, a.start + cut - a.trAt);
+    a.trAt = cut; a.trSt = a.start;
+  }
+}
 // Like freeTrack, but starting at a given row (sounds stay off the music row).
 function freeTrackFrom(kind, start, len, from) {
   for (let i = from; i < S.tracks[kind]; i++)
@@ -1616,9 +1632,13 @@ $('#inspector').addEventListener('input', e => {
   if (!inspDirty) { pushHist(); inspDirty = true; }
   c.tr.d = clamp(v, 0.1, 3); renderTimeline(); prefetchStills(); trTargetUI(true);
 });
-// Takes the stills every transition needs ahead of time, so the preview shows it the first time it plays.
+// Takes the stills of the transitions around the playhead ahead of time, so the preview shows them the first time they play.
+// Only a few at once: an edit can have hundreds of cuts, and every still takes memory.
+let stillsAt = -1;
 function prefetchStills() {
-  for (let i = 1; i < S.clips.length; i++) {
+  stillsAt = S.time; layout();
+  const L = S.clips.map((c, i) => i).filter(i => S.clips[i].tr && S.clips[i].start > S.time - 2).slice(0, 8);
+  for (const i of L) {
     const x = trOf(i); if (!x) continue;
     const ma = mediaById(x.a.mediaId), mc = mediaById(x.c.mediaId);
     if (ma) stillFor(ma, x.a.out - 1 / FPS); if (mc) stillFor(mc, x.c.in);
@@ -1768,6 +1788,7 @@ function loop() {
     else if (S.stopAt != null && S.time >= S.stopAt && !S.exporting) pause();
   }
   // Paused and nobody touching anything: redraw 4 times a second instead of 60 (saves CPU and battery).
+  if (Math.abs(S.time - stillsAt) > 1) prefetchStills();
   if (S.playing || S.exporting || now < activeUntil || now - lastDraw > 250) { syncMedia(); draw(); updPlayhead(); lastDraw = now; }
   requestAnimationFrame(loop);
 }
@@ -1822,8 +1843,8 @@ function trackRows() {
 // While the left edge of a Video clip is dragged, the timeline shows that edge under the mouse and keeps everything else
 // still. The space closes up when the mouse is released. Only the drawing is held; the edit itself is already up to date.
 let trimHold = null;   // { o, start, T }
-function heldShift(c) {
-  return trimHold && trimHold.start != null && S.clips.indexOf(c) >= S.clips.indexOf(trimHold.o) ? trimHold.start - trimHold.o.start : 0;
+function heldShift(c) {   // clips are in time order, so the ones after the trimmed clip start later
+  return trimHold && trimHold.start != null && c.start >= trimHold.o.start ? trimHold.start - trimHold.o.start : 0;
 }
 // Slides Video clips from where they were drawn to where they are now, so a gap closing is easy to follow.
 const clipLefts = () => new Map([...document.querySelectorAll('#rows .clip[data-kind="clip"]')].map(d => [d.dataset.id, parseFloat(d.style.left)]));
@@ -1851,7 +1872,7 @@ function renderTimeline() {
     const lane = row.lastChild;
     if (r.kind === 'clip') for (const c of S.clips) {
       const m = mediaById(c.mediaId), mark = c.hl === true ? ' hl' : c.hl === false ? ' dull' : '';   // auto clips: gold highlights, grey leftovers
-      lane.appendChild(volMark(c, clipDiv('clip', c, (c.start + heldShift(c)) * S.pps, (c.out - c.in) * S.pps, c.hl === true ? '★ ' + (c.hlName || 'Highlight') : c.hl === false ? 'Leftover' : m ? m.name : '?', (m ? m.type : 'video') + mark, m && m.thumb)));
+      lane.appendChild(volMark(c, clipDiv('clip', c, (c.start + heldShift(c)) * S.pps, (c.out - c.in) * S.pps, c.hl === true ? '★ ' + (c.hlName || 'Highlight') : c.hl === false ? 'Leftover' : m ? m.name : '?', (m ? m.type : 'video') + mark, m && !m.film && m.thumb)));
     }
     if (r.kind === 'clip') for (let i = 1; i < S.clips.length; i++) {   // the cuts: ◆ = a transition, + = add one
       const c = S.clips[i], x = trOf(i), b = document.createElement('div'), at = c.start + heldShift(c);
@@ -1866,7 +1887,7 @@ function renderTimeline() {
       const m = mediaById(a.mediaId); lane.appendChild(volMark(a, clipDiv('audio', a, a.start * S.pps, (a.out - a.in) * S.pps, '♪ ' + (m ? m.name : '?'), 'audio')));
     }
     if (r.kind === 'overlay') for (const o of S.overlays) if ((o.track || 0) === r.track) {
-      const m = mediaById(o.mediaId); lane.appendChild(volMark(o, clipDiv('overlay', o, o.start * S.pps, (o.out - o.in) * S.pps, (o.size === 'pip' ? '▣ ' : o.size === 'logo' ? '◈ ' : '') + (m ? m.name : '?'), 'overlay', m && m.thumb)));
+      const m = mediaById(o.mediaId); lane.appendChild(volMark(o, clipDiv('overlay', o, o.start * S.pps, (o.out - o.in) * S.pps, (o.size === 'pip' ? '▣ ' : o.size === 'logo' ? '◈ ' : '') + (m ? m.name : '?'), 'overlay', m && !m.film && m.thumb)));
     }
     rowsEl.appendChild(row);
   }
@@ -1940,14 +1961,20 @@ const paintLanesSoon = () => { if (!lanesRAF) lanesRAF = requestAnimationFrame((
 function paintLanes() {
   const sc = $('#scroll'); if (!sc) return;
   const vx0 = sc.scrollLeft - LABW - 300, vx1 = sc.scrollLeft + sc.clientWidth - LABW + 300;
+  // Look first, draw after: measuring in between would make the browser redo the page layout for every clip.
+  const byId = new Map([...S.clips, ...S.audios, ...S.overlays].map(o => [o.id, o])), todo = [], rowH = {};
   for (const el of document.querySelectorAll('#rows .clip')) {
     const kind = el.dataset.kind; if (kind === 'text') continue;
-    const o = find(kind, el.dataset.id), m = o && mediaById(o.mediaId); if (!m) continue;
+    const o = byId.get(el.dataset.id), m = o && mediaById(o.mediaId); if (!m) continue;
     const left = parseFloat(el.style.left), W = (o.out - o.in) * S.pps;
     const a = Math.max(0, Math.floor(vx0 - left)), b = Math.min(W, Math.ceil(vx1 - left));
+    if (b > a) rowH[kind] ??= el.clientHeight;
+    todo.push({ el, kind, o, m, W, a, b });
+  }
+  for (const { el, kind, o, m, W, a, b } of todo) {
     el.querySelector('.film')?.remove(); el.querySelector('.wave')?.remove();
     if (b <= a) continue;
-    const H = el.clientHeight, waveH = kind === 'audio' ? H - 2 : Math.round(H * 0.34);
+    const H = rowH[kind], waveH = kind === 'audio' ? H - 2 : Math.round(H * 0.34);
     if (m.film && kind !== 'audio') {
       const fh = H - waveH, tw = Math.round(fh * 16 / 9), f = document.createElement('div');
       f.className = 'film'; f.style.height = fh + 'px';
@@ -2123,7 +2150,7 @@ $('#inspector').addEventListener('input', e => {
 function markSel() {
   document.querySelectorAll('.clip').forEach(d => d.classList.toggle('sel', !!S.sel && d.dataset.id === S.sel.id));
 }
-function renderAll() { wake(); $('#btn-rmleft').hidden = !S.clips.some(c => c.hl === false); renderTimeline(); renderInspector(); prepDuck(); updVbar(); prefetchStills(); renderTrans(); }
+function renderAll() { wake(); followCuts(); $('#btn-rmleft').hidden = !S.clips.some(c => c.hl === false); renderTimeline(); renderInspector(); prepDuck(); updVbar(); prefetchStills(); renderTrans(); }
 // Layout bar under the preview: one click switches how the game footage fills the frame.
 // Square and vertical shapes offer the facecam layouts; 4:3 and 21:9 just zoomed in or full frame.
 const vbClips = () => S.clips.filter(c => { const m = mediaById(c.mediaId); return m && m.type === 'video' && !m.brandId; });
@@ -2761,8 +2788,12 @@ async function buildGfx(job, T, L, layer, onP, W, H) {
   list += q(files.get(segs[segs.length - 1].k)) + '\n';
   return window.native.exportFile(job, `gfx${layer}.txt`, list);
 }
+const trOvl = new Map();
 // The graphics of one transition (stinger, light leak…), one transparent picture per frame, as a list for FFmpeg.
+// Only the glitch looks different on every cut, so the others are drawn once and used again.
 async function trOverlayList(job, x, i, W, H) {
+  const key = x.T.seeded ? '' : `${job} ${x.T.k} ${x.N} ${W}x${H}`;
+  if (key && trOvl.has(key)) return trOvl.get(key);
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const gx = c.getContext('2d'), q = p => `file '${p.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`;
   let list = 'ffconcat version 1.0\n', last;
@@ -2773,7 +2804,9 @@ async function trOverlayList(job, x, i, W, H) {
     last = await window.native.exportFile(job, `tr${i}-${j}.png`, await blob.arrayBuffer());
     list += `${q(last)}\nduration ${(1 / FPS).toFixed(6)}\n`;
   }
-  return window.native.exportFile(job, `tr${i}.txt`, list + q(last) + '\n');
+  const f = await window.native.exportFile(job, `tr${i}.txt`, list + q(last) + '\n');
+  if (key) trOvl.set(key, f);
+  return f;
 }
 async function fastExport(name, title, tgt = { W: cv1.width, H: cv1.height, fk: cv1.fk }) {
   pause(); S.sel = null; renderAll();
@@ -2798,7 +2831,7 @@ async function fastExport(name, title, tgt = { W: cv1.width, H: cv1.height, fk: 
         !(last.fadeOut > 0) && !(c.fadeIn > 0) && !c.tr && c.in >= last.out - 1e-6 && c.in - last.out < 30) G.push(c);
     else groups.push([c]);
   }
-  const job = await window.native.exportJob();
+  const job = await window.native.exportJob(); trOvl.clear();
   // the transition into each piece, if any (a transition is always the start of a new piece)
   const trIn = groups.map((G, gi) => { const x = gi ? trOf(S.clips.indexOf(G[0])) : null; return x && groups[gi - 1][groups[gi - 1].length - 1] === x.a ? x : null; });
   const segs = [], dOf = [];
