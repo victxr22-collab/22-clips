@@ -88,7 +88,7 @@ header button{padding:8px 12px}
 .capstyles canvas{width:100%;aspect-ratio:16/9;border-radius:8px;display:block}
 .phr{display:flex;gap:8px;align-items:center;margin-bottom:6px}
 .phr small{color:var(--mute);font-variant-numeric:tabular-nums;width:44px;flex:none}
-#tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--panel);padding-bottom:var(--sb)}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--panel);padding-bottom:var(--sb)}
 #tabs button{border:0;border-radius:0;background:none;padding:8px 0 10px;min-height:56px;font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px}
 #tabs button b{font-size:20px;line-height:1.1;font-weight:400}
 #tabs button.on{color:#fff;box-shadow:inset 0 3px 0 var(--accent)}
@@ -100,6 +100,15 @@ header button{padding:8px 12px}
 #ratios i{display:block;border:2px solid currentColor;border-radius:3px}
 #ratios small{font-size:11px;font-weight:500;color:var(--mute)}
 
+.seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px}
+.seg button{padding:8px 4px;font-size:13.5px;font-weight:700;line-height:1.15;display:flex;flex-direction:column;align-items:center;gap:2px}
+.seg small{font-size:11px;font-weight:500;color:var(--mute)}
+.xpick{display:grid;gap:8px;margin:12px 0}
+.xpick button{display:flex;align-items:center;gap:12px;text-align:left;font-weight:700;padding:12px 14px}
+.xpick button small{display:block;font-weight:500;color:var(--mute);font-size:12.5px}
+.xpick i{flex:none;display:block;border:2px solid currentColor;border-radius:3px}
+#mu-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+#mu-del{min-height:36px;padding:6px 10px;flex:none}
 /* full-screen preview */
 body.full #ed{grid-template-rows:0 minmax(0,1fr) 0 0 0 0;padding:0}
 body.full header,body.full #tbar,body.full #tl,body.full #panel,body.full #tabs{overflow:hidden;visibility:hidden}
@@ -134,7 +143,7 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
 <section id="home">
   <img src="icon.png" alt="">
   <h1>22-clips <span>mobile</span></h1>
-  <p class="muted" style="margin:0;max-width:330px">Make vertical Shorts from clips you already have: trim, captions and layout, in any shape. Everything stays on your phone.</p>
+  <p class="muted" style="margin:0;max-width:330px">Trim your clips, add music and captions, and save them landscape, vertical or both. Everything stays on your phone.</p>
   <button class="primary big" id="open">📂 Open a clip</button>
   <button class="big" id="twitch" style="display:flex;align-items:center;justify-content:center;gap:10px"><span style="color:#a970ff;display:flex"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M4.3 2 3 5.4v13.9h4.7V22h2.7l2.7-2.7h3.9L22 14.3V2zm16 11.4-3 3h-4.7L9.9 19v-2.6H6V3.7h14.3zM17.3 7v5.2h-1.8V7zm-4.7 0v5.2h-1.8V7z"/></svg></span>My Twitch clips</button>
   <button class="big" id="resume" hidden></button>
@@ -173,6 +182,11 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
   </div>
   <div id="panel">
     <div id="p-trim">
+      <div class="seg" id="quickfmt">
+        <button data-q="16:9">▭ Landscape<small>16:9 · YouTube</small></button>
+        <button data-q="9:16">▯ Vertical<small>9:16 · Shorts</small></button>
+        <button data-q="more">⋯ Other<small id="q-other">shapes</small></button>
+      </div>
       <p class="muted" style="margin:0 0 10px">Swipe the strip to move through the clip. Drag the yellow handles, or use the buttons, to cut the start and end.</p>
       <div class="row"><button id="setin">⇤ Start here</button><button id="setout">End here ⇥</button></div>
       <div class="row"><button id="resettrim">↺ Use the whole clip</button></div>
@@ -187,6 +201,24 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
       </div>
       <div class="row"><button id="editcam">📐 Adjust facecam…</button></div>
       <p class="muted" id="layhint" style="margin:0">Zoomed in: drag the picture to choose what stays in the frame.</p>
+    </div>
+    <div id="p-music" hidden>
+      <div id="mu-none">
+        <div class="row"><button class="primary" id="mu-add">🎵 Add music</button></div>
+        <p class="muted" style="margin:0 0 6px">Pick a song or beat from Files (MP3, M4A, WAV…). Songs from Apple Music can't be used, because they're copy-protected.</p>
+      </div>
+      <div id="mu-on" hidden>
+        <div class="sw" style="padding-top:0"><span id="mu-name"></span><button id="mu-del">✕ Remove</button></div>
+        <div class="lbl"><span>Music volume</span><span id="mu-vol-o"></span></div>
+        <input type="range" id="mu-vol" min="0" max="1.5" step="0.05">
+        <div class="lbl"><span>Song starts at</span><span id="mu-start-o"></span></div>
+        <input type="range" id="mu-start" min="0" max="1" step="0.1">
+        <div class="sw"><span>Fade in and out</span><input type="checkbox" id="mu-fade"></div>
+        <div class="row" style="margin-top:8px"><button id="mu-change">Change song</button></div>
+      </div>
+      <div class="lbl"><span>Clip's own sound</span><span id="cl-vol-o"></span></div>
+      <input type="range" id="cl-vol" min="0" max="1.5" step="0.05">
+      <input type="file" id="mu-file" accept="audio/*,.mp3,.m4a,.wav,.aac,.aif,.aiff" hidden>
     </div>
     <div id="p-cap" hidden>
       <div id="cap-make">
@@ -220,6 +252,7 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
   </div>
   <nav id="tabs">
     <button data-tab="trim" class="on"><b>✂︎</b>Trim</button>
+    <button data-tab="music"><b>🎵</b>Music</button>
     <button data-tab="layout"><b>▤</b>Layout</button>
     <button data-tab="cap"><b>💬</b>Captions</button>
   </nav>
@@ -252,15 +285,16 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
 <div class="sheet" id="exp" hidden><div class="win">
   <h2 id="x-title">Exporting…</h2>
   <p class="muted" id="x-msg"></p>
-  <div class="bar"><i id="x-bar"></i></div>
+  <div class="xpick" id="x-pick"></div>
+  <div class="bar" id="x-barw"><i id="x-bar"></i></div>
   <div class="row"><button class="primary" id="x-save" hidden>⬇ Save video</button></div>
-  <a id="x-dl" hidden></a>
   <div class="row"><button id="x-cancel">Cancel</button></div>
 </div></div>
 
 <div id="toast"></div>
 <video id="v" class="hid" playsinline webkit-playsinline preload="auto"></video>
 <video id="tv" class="hid" muted playsinline webkit-playsinline preload="auto"></video>
+<audio id="mu" class="hid" playsinline webkit-playsinline preload="auto" loop></audio>
 
 <script src="twitch.js"></script>
 <script src="twitch-ui.js"></script>
@@ -310,6 +344,8 @@ const S = {
   fmt: '9:16', mode: 'cover', pan: 0.5, panY: 0.5, cam: null,
   cap: { on: true, style: 'pop', ...CAP_STYLES.pop.set, pos: 0.72, emoji: false },
   words: null,   // [{w, s, e}] in seconds of the source video
+  music: null,   // { name, dur } of the song under the clip
+  mStart: 0, mVol: 0.8, mFade: true, cVol: 1,   // where in the song it starts, its volume, fades, and the clip's own volume
 };
 try { const sv = JSON.parse(localStorage.getItem('22clips-m-look') || 'null'); if (sv) { if (sv.cap) Object.assign(S.cap, sv.cap); if (sv.mode) S.mode = sv.mode; if (sv.cam) S.cam = sv.cam; if (FORMATS[sv.fmt]) S.fmt = sv.fmt; } } catch (e) {}
 function saveLook() { try { localStorage.setItem('22clips-m-look', JSON.stringify({ cap: S.cap, mode: S.mode, cam: S.cam, fmt: S.fmt })); } catch (e) {} saveState(); }
@@ -323,16 +359,41 @@ function sizeCanvas(full) { const [w, h] = FORMATS[S.fmt], k = full ? 1 : 2 / 3;
 const layMode = () => S.mode === 'stack' && !isTall(S.fmt) ? 'cover' : S.mode;
 
 /* ---------------- audio (speaker + export recorder) ---------------- */
-let AC = null, outGain = null, recDest = null;
+// clip sound -> clipGain -\
+//                          mix -> outGain -> speaker
+// music      -> musicGain -/   \-> recDest (what the export records)
+const MU = $('#mu');
+let AC = null, outGain = null, recDest = null, clipGain = null, musicGain = null;
 function ensureAudio() {
   if (AC) return;
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
   try {
     AC = new A();
-    const src = AC.createMediaElementSource(V);
-    outGain = AC.createGain(); src.connect(outGain); outGain.connect(AC.destination);
-    if (AC.createMediaStreamDestination) { recDest = AC.createMediaStreamDestination(); src.connect(recDest); }
+    const mix = AC.createGain();
+    clipGain = AC.createGain(); AC.createMediaElementSource(V).connect(clipGain); clipGain.connect(mix);
+    musicGain = AC.createGain(); musicGain.gain.value = 0; AC.createMediaElementSource(MU).connect(musicGain); musicGain.connect(mix);
+    outGain = AC.createGain(); mix.connect(outGain); outGain.connect(AC.destination);
+    if (AC.createMediaStreamDestination) { recDest = AC.createMediaStreamDestination(); mix.connect(recDest); }
   } catch (e) { console.warn(e); }
+}
+// Where the song is at clip time t (it loops if it's shorter than the clip), and how loud.
+function musicAt(t) { const d = S.music && S.music.dur; if (!d) return 0; return ((S.mStart + Math.max(0, t - S.in)) % d + d) % d; }
+function musicVolAt(t) {
+  if (!S.music) return 0;
+  const f = S.mFade ? Math.min(1, Math.max(0, t - S.in) / 0.6, Math.max(0, S.out - t) / 1.5) : 1;
+  return S.mVol * f;
+}
+// Keeps the song playing in step with the clip.
+function syncMusic() {
+  if (!S.music) { if (!MU.paused) MU.pause(); return; }
+  const v = musicVolAt(S.t);
+  if (musicGain) musicGain.gain.value = v; else MU.volume = clamp(v, 0, 1);
+  if (clipGain) clipGain.gain.value = S.cVol;
+  if (S.playing && !V.paused) {
+    const want = musicAt(S.t);
+    if (MU.paused) { MU.currentTime = want; MU.play().catch(() => {}); }
+    else if (Math.abs(MU.currentTime - want) > 0.25 && Math.abs(MU.currentTime - want) < S.music.dur - 0.25 && !MU.seeking) MU.currentTime = want;
+  } else if (!MU.paused) MU.pause();
 }
 
 /* ---------------- drawing (same look as the desktop editor) ---------------- */
@@ -458,7 +519,8 @@ function render(g, W, H) {
 /* ---------------- video name (top of the screen) ---------------- */
 // S.expName is what the user typed; until then the export is called after the clip.
 const cleanName = t => String(t || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').replace(/\.(mp4|webm|mov)\s*$/i, '').replace(/^[. ]+|[. ]+$/g, '').slice(0, 80).trim();
-const autoName = () => (S.name || 'my-short') + (S.fmt === '9:16' ? '-vertical' : '-' + S.fmt.replace(':', 'x'));
+const shapeSuffix = f => f === '9:16' ? '-vertical' : f === '16:9' ? '-landscape' : '-' + f.replace(':', 'x');
+const autoName = () => (S.name || 'my-short') + shapeSuffix(S.fmt);
 const exportName = () => S.expName || autoName();
 const showExportName = () => { $('#exp-name').value = exportName(); };
 $('#exp-name').onfocus = e => { const el = e.target; setTimeout(() => el.setSelectionRange(0, el.value.length), 0); };   // iOS ignores select() while the tap is still going
@@ -486,10 +548,16 @@ async function openFile(f, st) {
     await new Promise((res, rej) => { V.onloadedmetadata = res; V.onerror = () => rej(new Error('bad')); setTimeout(() => rej(new Error('slow')), 20000); });
   } catch (e) { toast("This phone can't play that video. Try an MP4 or a video from Photos.", 6000); return; }
   S.dur = V.duration; S.in = 0; S.out = S.dur; S.t = 0;
-  if (st && st.name === S.name && Math.abs((st.dur || 0) - S.dur) < 0.5) {
+  const same = st && st.name === S.name && Math.abs((st.dur || 0) - S.dur) < 0.5;
+  if (same) {
     S.in = clamp(st.in, 0, S.dur); S.out = clamp(st.out, S.in + 0.3, S.dur); S.t = S.in; S.pan = st.pan ?? 0.5; S.panY = st.panY ?? 0.5; S.expName = cleanName(st.expName);
     if (st.words) { S.words = st.words; S.words.ver = 1; }
+    if (st.music) Object.assign(S, { mStart: st.music.mStart || 0, mVol: st.music.mVol ?? 0.8, mFade: st.music.mFade ?? true, cVol: st.music.cVol ?? 1 });
   }
+  // A new clip starts in its own shape: a landscape clip stays landscape, a vertical one vertical.
+  if (same && FORMATS[st.fmt]) setFmt(st.fmt);
+  else if (!same && V.videoWidth) setFmt(V.videoWidth / V.videoHeight > 1.15 ? '16:9' : V.videoWidth / V.videoHeight < 0.87 ? '9:16' : '1:1');
+  if (!S.music) await loadSavedMusic();
   $('#home').hidden = true; $('#ed').hidden = false; showExportName();
   V.currentTime = S.t;
   showTab(curTab); updCapUI(); updLayUI(); fitZoom(); buildFilm(); mark();
@@ -506,7 +574,8 @@ async function idbGet(k) { const d = await idb(); return new Promise((res, rej) 
 let saveT = 0;
 function saveState() {
   if (!S.file) return; clearTimeout(saveT);
-  saveT = setTimeout(() => idbPut('state', { name: S.name, expName: S.expName || '', dur: S.dur, in: S.in, out: S.out, pan: S.pan, panY: S.panY, words: S.words ? S.words.map(w => ({ w: w.w, s: w.s, e: w.e })) : null }).catch(() => {}), 400);
+  saveT = setTimeout(() => idbPut('state', { name: S.name, expName: S.expName || '', dur: S.dur, in: S.in, out: S.out, pan: S.pan, panY: S.panY, fmt: S.fmt,
+    music: { mStart: S.mStart, mVol: S.mVol, mFade: S.mFade, cVol: S.cVol }, words: S.words ? S.words.map(w => ({ w: w.w, s: w.s, e: w.e })) : null }).catch(() => {}), 400);
 }
 async function showResume() {
   try {
@@ -526,7 +595,7 @@ function play() {
   if (S.t >= S.out - 0.05 || S.t < S.in) { S.t = S.in; V.currentTime = S.in; }
   S.playing = true; V.play().catch(() => { S.playing = false; updPlay(); }); updPlay();
 }
-function pause() { S.playing = false; V.pause(); updPlay(); mark(); }
+function pause() { S.playing = false; V.pause(); MU.pause(); updPlay(); mark(); }
 const togglePlay = () => S.playing ? pause() : play();
 function updPlay() { $('#play').textContent = S.playing ? '❚❚' : '▶'; $('#bigplay').style.opacity = S.playing || S.exporting ? 0 : 1; }
 $('#play').onclick = togglePlay;
@@ -546,6 +615,7 @@ function loop() {
     if (S.t >= S.out) { S.t = S.out; if (S.exporting) finishExport(); else pause(); }
     dirty = true;
   }
+  syncMusic();
   if (dirty) {
     dirty = false; render(ctx, cv.width, cv.height);
     $('#tc').textContent = fmt(S.t - S.in) + ' / ' + fmt(S.out - S.in);
@@ -681,12 +751,18 @@ let curTab = 'trim';
 function showTab(t) {
   curTab = t;
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === t);
-  $('#p-trim').hidden = t !== 'trim'; $('#p-layout').hidden = t !== 'layout'; $('#p-cap').hidden = t !== 'cap';
+  for (const k of ['trim', 'music', 'layout', 'cap']) $('#p-' + k).hidden = t !== k;
+  if (t === 'music') updMusicUI();
   if (t === 'cap') paintCapTiles();
 }
 $('#tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
 
 /* ---------------- video shape and layout ---------------- */
+$('#quickfmt').onclick = e => {
+  const b = e.target.closest('[data-q]'); if (!b) return;
+  if (b.dataset.q === 'more') return showTab('layout');
+  setFmt(b.dataset.q); saveLook();
+};
 $('#ratios').innerHTML = Object.entries(FORMATS).map(([k, [w, h, n]]) => { const z = 20 / Math.max(w, h); return `<button data-fmt="${k}"><span><i style="width:${Math.round(w * z)}px;height:${Math.round(h * z)}px"></i></span>${k}<small>${n}</small></button>`; }).join('');
 $('#ratios').onclick = e => { const b = e.target.closest('[data-fmt]'); if (b) { setFmt(b.dataset.fmt); saveLook(); } };
 function setFmt(f) {
@@ -695,6 +771,8 @@ function setFmt(f) {
   st.setProperty('--iw', Math.round(w * z) + 'px'); st.setProperty('--ih', Math.round(h * z) + 'px');
   for (const b of document.querySelectorAll('#ratios [data-fmt]')) b.classList.toggle('on', b.dataset.fmt === f);
   $('#lays [data-mode=stack]').hidden = !isTall(f);
+  for (const b of document.querySelectorAll('#quickfmt [data-q]')) b.classList.toggle('on', b.dataset.q === f || (b.dataset.q === 'more' && f !== '16:9' && f !== '9:16'));
+  $('#q-other').textContent = f !== '16:9' && f !== '9:16' ? f + ' · ' + FORMATS[f][2] : 'square, 4:5…';
   updLayUI(); updLen(); showExportName();   // the default name says the shape
 }
 function updLayUI() {
@@ -936,61 +1014,140 @@ async function makeCaptions() {
 $('#cap-go').onclick = makeCaptions;
 $('#cap-redo').onclick = makeCaptions;
 
+/* ---------------- music track ---------------- */
+let muUrl = null;
+async function setMusic(blob, name) {
+  if (muUrl) URL.revokeObjectURL(muUrl);
+  muUrl = URL.createObjectURL(blob); MU.src = muUrl;
+  try {
+    await new Promise((res, rej) => { MU.onloadedmetadata = res; MU.onerror = () => rej(new Error('bad')); setTimeout(() => rej(new Error('slow')), 15000); });
+  } catch (e) { S.music = null; MU.removeAttribute('src'); toast("This phone can't play that song. Try an MP3 or M4A file.", 6000); return false; }
+  S.music = { name: String(name || 'Song').replace(/\.[^.]+$/, ''), dur: MU.duration || 1 };
+  if (S.mStart >= S.music.dur) S.mStart = 0;
+  updMusicUI(); mark(); return true;
+}
+async function loadSavedMusic() {
+  try { const m = await idbGet('music'); if (m && m.blob) await setMusic(m.blob, m.name); } catch (e) {}
+}
+function updMusicUI() {
+  const on = !!S.music;
+  $('#mu-none').hidden = on; $('#mu-on').hidden = !on;
+  $('#tabs [data-tab=music] b').textContent = on ? '🎶' : '🎵';
+  $('#cl-vol').value = S.cVol; $('#cl-vol-o').textContent = Math.round(S.cVol * 100) + '%';
+  if (!on) return;
+  $('#mu-name').textContent = '🎵 ' + S.music.name;
+  $('#mu-vol').value = S.mVol; $('#mu-vol-o').textContent = Math.round(S.mVol * 100) + '%';
+  $('#mu-start').max = Math.max(0.1, S.music.dur - 1); $('#mu-start').value = S.mStart; $('#mu-start-o').textContent = fmt(S.mStart).replace(/\.\d$/, '') + ' of ' + fmt(S.music.dur).replace(/\.\d$/, '');
+  $('#mu-fade').checked = S.mFade;
+}
+$('#mu-add').onclick = $('#mu-change').onclick = () => { ensureAudio(); $('#mu-file').click(); };
+$('#mu-file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  S.mStart = 0;
+  if (await setMusic(f, f.name)) {
+    idbPut('music', { blob: f, name: f.name, type: f.type }).catch(() => {}); saveState();
+    if (!S.playing) { seek(S.in); play(); }   // hear it straight away
+  }
+};
+$('#mu-del').onclick = () => {
+  if (S.playing) pause();
+  S.music = null; MU.removeAttribute('src'); MU.load();
+  if (muUrl) { URL.revokeObjectURL(muUrl); muUrl = null; }
+  idbPut('music', null).catch(() => {}); updMusicUI(); saveState();
+};
+for (const [id, k] of [['mu-vol', 'mVol'], ['mu-start', 'mStart'], ['cl-vol', 'cVol'], ['mu-fade', 'mFade']]) {
+  $('#' + id).addEventListener('input', e => {
+    S[k] = e.target.type === 'checkbox' ? e.target.checked : +e.target.value;
+    if (k === 'mStart' && S.playing) MU.currentTime = musicAt(S.t);
+    updMusicUI(); saveState();
+  });
+}
+// Moving "Song starts at" plays the clip from its start, so you hear where the song comes in.
+$('#mu-start').addEventListener('change', () => { if (!S.playing) { seek(S.in); play(); } });
+
 /* ---------------- export: plays the edit once and records it as a video in the chosen shape ---------------- */
-let rec = null, expBlob = null, expName = '', wakeLock = null;
+let rec = null, expFiles = [], wakeLock = null, expKeep = null;
 function pickMime() {
   const c = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
   return window.MediaRecorder ? c.find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) : null;
 }
-$('#export').onclick = async () => {
+const shapeIcon = (f, z = 26) => { const [w, h] = FORMATS[f], k = z / Math.max(w, h); return `<i style="width:${Math.round(w * k)}px;height:${Math.round(h * k)}px"></i>`; };
+const iconBox = html => `<span style="flex:none;width:34px;display:flex;gap:4px;align-items:center;justify-content:center">${html}</span>`;
+// Export first asks which shape(s) to save: landscape, vertical, both, or the shape you're editing in.
+$('#export').onclick = () => {
   if (!S.file || S.exporting) return;
-  $('#exp-name').blur();
+  $('#exp-name').blur(); pause(); document.body.classList.remove('full');
+  const T = mmss(S.out - S.in), opts = [['16:9', 'Landscape', '16:9 · YouTube, X'], ['9:16', 'Vertical', '9:16 · Shorts, TikTok, Reels']];
+  if (S.fmt !== '16:9' && S.fmt !== '9:16') opts.unshift([S.fmt, FORMATS[S.fmt][2], S.fmt + ' · the shape you are editing']);
+  $('#x-pick').innerHTML = opts.map(([f, n, d]) => `<button data-x="${f}" class="${f === S.fmt ? 'on' : ''}">${iconBox(shapeIcon(f))}<span>${n}<small>${d}</small></span></button>`).join('') +
+    `<button data-x="both">${iconBox(shapeIcon('16:9', 16) + shapeIcon('9:16', 16))}<span>Both<small>Landscape and vertical, one after the other</small></span></button>`;
+  $('#exp').hidden = false; $('#x-pick').hidden = false; $('#x-barw').hidden = true; $('#x-save').hidden = true;
+  $('#x-title').textContent = 'Save as…'; $('#x-cancel').textContent = 'Cancel';
+  $('#x-msg').textContent = `Your clip is ${T} long. Saving plays it once per shape while it records, so keep 22-clips open and the screen on.`;
+};
+$('#x-pick').onclick = e => { const b = e.target.closest('[data-x]'); if (b) runExport(b.dataset.x === 'both' ? ['16:9', '9:16'] : [b.dataset.x]); };
+async function runExport(fmts) {
   const mime = pickMime();
   if (!mime || !cv.captureStream) return toast('This phone can\'t export videos yet. Please update iOS.', 6000);
   ensureAudio(); if (AC) await AC.resume().catch(() => {});
-  pause(); document.body.classList.remove('full');
-  $('#exp').hidden = false; $('#x-title').textContent = 'Exporting…'; $('#x-save').hidden = true; $('#x-cancel').textContent = 'Cancel'; $('#x-bar').style.width = '0';
-  $('#x-msg').textContent = `It plays your video once while recording (about ${mmss(S.out - S.in)}). Keep 22-clips open and the screen on.`;
+  $('#x-pick').hidden = true; $('#x-barw').hidden = false; $('#x-bar').style.width = '0';
   try { wakeLock = navigator.wakeLock ? await navigator.wakeLock.request('screen') : null; } catch (e) { wakeLock = null; }
-  sizeCanvas(true);
-  S.exporting = true; S.t = S.in; V.currentTime = S.in;
+  expKeep = S.fmt; expFiles = []; S.exporting = true;
+  const both = fmts.length > 1;
+  for (let i = 0; i < fmts.length && S.exporting; i++) {
+    const f = fmts[i];
+    $('#x-title').textContent = both ? `Exporting ${f === '16:9' ? 'landscape' : 'vertical'} (${i + 1} of 2)…` : 'Exporting…';
+    $('#x-msg').textContent = `It plays your video once while recording (about ${mmss(S.out - S.in)}). Keep 22-clips open and the screen on.`;
+    const blob = await recordOnce(f, mime);
+    if (!blob) break;
+    const ext = blob.type === 'video/mp4' ? 'mp4' : 'webm', base = S.expName ? S.expName + (both ? shapeSuffix(f) : '') : (S.name || 'my-video') + shapeSuffix(f);
+    expFiles.push(new File([blob], base + '.' + ext, { type: blob.type }));
+  }
+  const done = S.exporting && expFiles.length === fmts.length;
+  endExport();
+  if (!done) { $('#exp').hidden = true; return; }
+  $('#x-title').textContent = 'Done! 🎉'; $('#x-bar').style.width = '100%';
+  $('#x-msg').textContent = expFiles.map(f => f.name).join(' and ') + (both ? ' are ready. Tap Save both videos, then "Save 2 Videos" to put them in Photos.' : ' is ready. Tap Save video, then "Save Video" to put it in Photos, or pick TikTok, YouTube or Instagram to post it.');
+  $('#x-save').textContent = both ? '⬇ Save both videos' : '⬇ Save video';
+  $('#x-save').hidden = false; $('#x-cancel').textContent = 'Close';
+}
+// Records the trimmed clip once in shape f. Resolves with the video, or null if it was cancelled.
+async function recordOnce(f, mime) {
+  S.fmt = f; sizeCanvas(true);
+  S.t = S.in; V.currentTime = S.in;
   await new Promise(r => { const d = () => { V.removeEventListener('seeked', d); r(); }; V.addEventListener('seeked', d); setTimeout(d, 3000); });
   render(ctx, cv.width, cv.height); await sleep(250);
-  if (!S.exporting) return;
+  if (!S.exporting) return null;
   const stream = cv.captureStream(30);
   if (recDest) recDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
   if (outGain) outGain.gain.value = 0;   // quiet while it records
   const chunks = [];
   rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10e6, audioBitsPerSecond: 160000 });
   rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-  rec.onstop = () => {
-    stream.getVideoTracks().forEach(t => t.stop());
-    if (!rec._ok) return;
-    const type = (rec.mimeType || mime).split(';')[0], ext = type === 'video/mp4' ? 'mp4' : 'webm';
-    expBlob = new Blob(chunks, { type }); expName = exportName() + '.' + ext;
-    $('#x-title').textContent = 'Done! 🎉'; $('#x-bar').style.width = '100%';
-    $('#x-msg').textContent = expName + ' is ready. Tap Save video, then "Save Video" to put it in Photos, or pick TikTok, YouTube or Instagram to post it.';
-    $('#x-save').hidden = false; $('#x-cancel').textContent = 'Close';
-  };
-  rec._ok = true; rec.start(1000);
-  S.playing = true; V.play().catch(() => { toast('Tap Export again to start'); cancelExport(); }); updPlay();
-};
+  return new Promise(res => {
+    const r = rec;
+    r.onstop = () => { stream.getVideoTracks().forEach(t => t.stop()); res(r._ok ? new Blob(chunks, { type: (r.mimeType || mime).split(';')[0] }) : null); };
+    r._ok = true; r.start(1000);
+    S.playing = true; updPlay();
+    V.play().catch(() => { toast('Tap Export again to start'); cancelExport(); });
+  });
+}
 function endExport() {
-  S.exporting = false; S.playing = false; V.pause(); updPlay();
+  S.exporting = false; S.playing = false; V.pause(); MU.pause(); updPlay();
   if (outGain) outGain.gain.value = 1;
-  sizeCanvas();
+  if (expKeep) { setFmt(expKeep); expKeep = null; } else sizeCanvas();
   if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
 }
-function finishExport() { if (rec && rec.state !== 'inactive') rec.stop(); endExport(); }
-function cancelExport() { if (rec) { rec._ok = false; if (rec.state !== 'inactive') rec.stop(); } endExport(); $('#exp').hidden = true; }
+// The end of one recording (the next shape, if any, starts from runExport).
+function finishExport() { S.playing = false; V.pause(); MU.pause(); if (rec && rec.state !== 'inactive') rec.stop(); }
+function cancelExport() { S.exporting = false; if (rec) { rec._ok = false; if (rec.state !== 'inactive') rec.stop(); } }   // runExport tidies up
 $('#x-cancel').onclick = () => { if (S.exporting) cancelExport(); else $('#exp').hidden = true; };
 $('#x-save').onclick = async () => {
-  if (!expBlob) return;
-  const file = new File([expBlob], expName, { type: expBlob.type });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  if (!expFiles.length) return;
+  if (navigator.canShare && navigator.canShare({ files: expFiles })) {
+    try { await navigator.share({ files: expFiles }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
-  const a = $('#x-dl'); a.href = URL.createObjectURL(expBlob); a.download = expName; a.click();
+  for (const f of expFiles) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); await sleep(400); }
 };
 
 setFmt(S.fmt);
