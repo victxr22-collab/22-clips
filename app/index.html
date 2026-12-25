@@ -360,6 +360,7 @@ header label.muted{font-weight:700;font-size:13px}
 .bk button{font-size:12.5px}
 .seg button{font-size:12.5px;font-weight:700;padding:5px 10px}
 .seg button.on{background:var(--grad)}
+.spd{width:100%}.spd button{flex:1;padding-left:2px;padding-right:2px}
 .sx{font-size:12px;font-weight:600;border-radius:10px;background:var(--panel2)}
 .sx.play{background:#22204a}
 .sx:hover button{background:var(--accent)}
@@ -1218,23 +1219,24 @@ function addText() {
 }
 
 /* ---------------- editing ops ---------------- */
+const copyOf = o => JSON.parse(JSON.stringify(o));   // both halves need their own volume points
 function splitAtPlayhead() {
   const t = S.time; layout();
   const s = S.sel && find(S.sel.kind, S.sel.id);
   const inside = (o, start) => t > start + 0.05 && t < start + dur(o) - 0.05;
   if (s && S.sel.kind === 'text' && inside(s, s.start)) {
     pushHist(); const lt = t - s.start;
-    const b = { ...s, id: uid(), start: t, dur: s.dur - lt }; s.dur = lt;
+    const b = { ...copyOf(s), id: uid(), start: t, dur: s.dur - lt }; s.dur = lt;
     S.texts.splice(S.texts.indexOf(s) + 1, 0, b); S.sel = { kind: 'text', id: b.id };
   } else if (s && (S.sel.kind === 'audio' || S.sel.kind === 'overlay') && inside(s, s.start)) {
     pushHist(); const lt = t - s.start, list = listOf(S.sel.kind);
-    const b = { ...s, id: uid(), start: t, in: s.in + lt, fadeIn: 0 }; s.out = s.in + lt; s.fadeOut = 0;
+    const b = { ...copyOf(s), id: uid(), start: t, in: s.in + lt, fadeIn: 0 }; s.out = s.in + lt; s.fadeOut = 0;
     list.splice(list.indexOf(s) + 1, 0, b); S.sel = { kind: S.sel.kind, id: b.id };
   } else {
     const c = clipAt(t);
     if (!c || !inside(c, c.start)) return toast('Move the playhead over a clip to split it');
     pushHist(); const lt = t - c.start;
-    const b = { ...c, id: uid(), in: c.in + lt, fadeIn: 0, pre: 0 }; c.out = c.in + lt; c.fadeOut = 0; delete b.tr;
+    const b = { ...copyOf(c), id: uid(), in: c.in + lt, fadeIn: 0, pre: 0 }; c.out = c.in + lt; c.fadeOut = 0; delete b.tr;
     S.clips.splice(S.clips.indexOf(c) + 1, 0, b); S.sel = { kind: 'clip', id: b.id };
   }
   renderAll();
@@ -1251,11 +1253,70 @@ function duplicateSelected() {
   if (!S.sel) return;
   const list = listOf(S.sel.kind), o = find(S.sel.kind, S.sel.id); if (!o) return;
   pushHist();
-  const b = { ...o, id: uid() };
+  const b = { ...copyOf(o), id: uid() };
   if (S.sel.kind !== 'clip') { b.start = o.start + dur(o); delete b.trFor; } else { b.pre = 0; delete b.tr; }
   list.splice(list.indexOf(o) + 1, 0, b); S.sel = { kind: S.sel.kind, id: b.id };
   renderAll();
 }
+
+/* ---------------- clip speed (slow motion, speed-up, instant replay) ---------------- */
+// The desktop app makes a slowed-down or sped-up copy of just the part the clip uses, and the clip plays that copy, so
+// everything else (trimming, captions, transitions, export) works as with any clip. c.sp remembers the original:
+// { k: speed, m: its media id, in: where the copy starts in it }, so changing the speed again never loses quality.
+const SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2, 4];
+const canSpeed = () => !!(window.native && window.native.speedCopy);
+function speedUI(o) {
+  if (!canSpeed()) return '';
+  const cur = o.sp ? o.sp.k : 1;
+  return field('Speed', `<div class="seg spd">${SPEEDS.map(k => `<button data-speed="${k}"${k === cur ? ' class="on"' : ''} title="${k < 1 ? 'Slow motion' : k > 1 ? 'Faster' : 'Normal speed'}">${k === 0.25 ? '¼' : k === 0.5 ? '½' : k === 0.75 ? '¾' : k}×</button>`).join('')}</div>`) +
+    `<button data-replay style="margin:-2px 0 10px;width:100%" title="Adds this clip again right after itself, in half speed, with the Instant replay transition">🔁 Add slow-mo replay</button>`;
+}
+// The part of the original a clip shows: { m, in, out } (the clip itself when it plays at normal speed).
+function speedSource(c) {
+  const om = c.sp && mediaById(c.sp.m);
+  return om ? { m: om, in: c.sp.in + c.in * c.sp.k, out: Math.min(om.duration, c.sp.in + c.out * c.sp.k), k: c.sp.k } : { m: mediaById(c.mediaId), in: c.in, out: c.out, k: 1 };
+}
+// What a clip becomes at speed k (its new mediaId, in, out, keys, sp), or null if it was cancelled.
+async function atSpeed(c, k) {
+  const o = speedSource(c), keys = (c.keys || []).map(p => ({ t: o.in + (p.t - c.in) * o.k, v: p.v }));   // volume points, in the original's time
+  if (k === 1) return { mediaId: o.m.id, in: o.in, out: o.out, keys, sp: undefined };
+  const len = (o.out - o.in) / k;
+  busy(k < 1 ? 'Making slow motion' : 'Speeding it up', 'A moment…', 0); busyCancel = () => window.native.cancelConvert();
+  let f;
+  try { f = await window.native.speedCopy(await mediaPath(o.m), o.in, o.out, k, sec => busy(null, `${Math.round(clamp(sec / len, 0, 1) * 100)}%`, sec / len)); }
+  catch (e) { const why = String(e.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); if (why !== 'Cancelled') toast("Couldn't change the speed: " + why, 7000); return null; }
+  finally { busyEnd(); }
+  let m = S.media.find(x => x.file && x.file.localPath === f.path);
+  if (!m) [m] = await importFiles([{ name: `${k}× ${o.m.name}`, localPath: f.path, localUrl: 'clips://local/' + f.token, size: f.size, type: '' }], { noAuto: true });
+  if (!m) return null;
+  if (o.m.cam) m.cam = { ...o.m.cam };
+  if (o.m.transcript && !m.transcript) {   // the captions keep up with the new speed
+    m.transcript = { ...o.m.transcript, words: o.m.transcript.words.filter(w => w.e > o.in && w.s < o.out).map(w => ({ ...w, s: Math.max(0, (w.s - o.in) / k), e: (w.e - o.in) / k })) }; m._g = {}; m._sents = null;
+  }
+  return { mediaId: m.id, in: 0, out: m.duration, keys: keys.map(p => ({ t: +((p.t - o.in) / k).toFixed(3), v: p.v })), sp: { k, m: o.m.id, in: o.in } };
+}
+// Everything that comes after a point on the timeline moves along when what's before it gets longer or shorter.
+function shiftAfter(t, d) { for (const x of [...S.texts, ...S.audios, ...S.overlays]) if (!x.trFor && x.start >= t - 0.01) x.start = Math.max(0, x.start + d); }   // transition sounds follow their cuts by themselves
+function useSpeed(c, r) { Object.assign(c, r); if (!r.sp) delete c.sp; if (!r.keys.length) delete c.keys; }
+async function setSpeed(c, k) {
+  if ((c.sp ? c.sp.k : 1) === k) return;
+  pause(); const r = await atSpeed(c, k); if (!r || !S.clips.includes(c)) return;
+  pushHist(); layout(); const was = c.out - c.in, end = c.start + was;
+  useSpeed(c, r); shiftAfter(end, c.out - c.in - was); S.time = c.start; renderAll();
+}
+async function addReplay(c) {
+  pause(); const r = await atSpeed(c, 0.5); if (!r || !S.clips.includes(c)) return;
+  pushHist(); layout(); const b = { ...copyOf(c), id: uid(), pre: 0, fadeIn: 0, fadeOut: 0, tr: { k: 'replay', d: Trans.BY.replay.d } }, end = c.start + c.out - c.in;
+  useSpeed(b, r); shiftAfter(end, b.out - b.in);
+  S.clips.splice(S.clips.indexOf(c) + 1, 0, b); layout(); await trSounds([b]);
+  S.sel = { kind: 'clip', id: b.id }; S.time = Math.max(0, b.start - 1); renderAll();
+  toast('Replay added. Press Space to watch it.');
+}
+$('#inspector').addEventListener('click', e => {
+  const c = S.sel && S.sel.kind === 'clip' && find('clip', S.sel.id); if (!c) return;
+  if (e.target.dataset.speed) setSpeed(c, +e.target.dataset.speed);
+  else if (e.target.dataset.replay != null) addReplay(c);
+});
 
 /* ---------------- canvas / aspect ---------------- */
 // cv/ctx are swapped briefly (always synchronously) to draw the second preview and the fast-export text layers.
@@ -1789,7 +1850,8 @@ function loop() {
   }
   // Paused and nobody touching anything: redraw 4 times a second instead of 60 (saves CPU and battery).
   if (Math.abs(S.time - stillsAt) > 1) prefetchStills();
-  if (S.playing || S.exporting || now < activeUntil || now - lastDraw > 250) { syncMedia(); draw(); updPlayhead(); lastDraw = now; }
+  // Not during a fast export, which needs the computer more than the covered-up preview does.
+  if (!FX.on && (S.playing || S.exporting || now < activeUntil || now - lastDraw > 250)) { syncMedia(); draw(); updPlayhead(); lastDraw = now; }
   requestAnimationFrame(loop);
 }
 function updPlayhead() {
@@ -1944,6 +2006,7 @@ async function makeFilm(m) {
   const c = document.createElement('canvas'); c.width = n * FILM_TW; c.height = FILM_TH;
   const x = c.getContext('2d'), k = Math.max(FILM_TW / w, FILM_TH / h);
   for (let i = 0; i < n; i++) {
+    while (FX.on || S.exporting) await sleep(500);   // an export needs the computer more
     if (!S.media.includes(m)) return;
     v.currentTime = Math.min(d - 0.05, (i + 0.5) * d / n);
     await Promise.race([new Promise(r => { v.onseeked = r; }), sleep(4000)]);
@@ -2047,7 +2110,10 @@ function renderInspector() {
       <button data-cact="srt">⬇ Download subtitles (.srt)</button>
       <h3 style="margin-top:18px">Sound</h3>
       <label class="chk"><input type="checkbox" data-mix="norm"${S.mix.norm ? ' checked' : ''}> 🔊 Even out loudness on export (−14 LUFS, what YouTube, TikTok and Instagram play at)</label>
-      <p class="muted">Select a music clip to lower it automatically while you talk, or to add volume changes.</p>
+      <h3 style="margin-top:18px">Export</h3>
+      <div class="row">${field('Frames per second', `<select data-mix="fps"><option value="30">30</option><option value="60"${S.mix.fps === 60 ? ' selected' : ''}>60 (smooth)</option></select>`)}
+        ${field('Quality', `<select data-mix="q">${[['small', 'Smaller file'], ['std', 'Normal'], ['high', 'Best']].map(([v, l]) => `<option value="${v}"${v === (S.mix.q || 'std') ? ' selected' : ''}>${l}</option>`).join('')}</select>`)}</div>
+      <p class="muted">60 looks smoother when your recording is 60 fps too, but takes about twice as long. Select a music clip to lower it automatically while you talk, or to add volume changes.</p>
       <h3 style="margin-top:18px">Posting</h3>
       <button id="ideas-btn">💡 Title &amp; hashtag ideas</button>
       <div id="home-ideas" class="ideas"></div>
@@ -2074,7 +2140,7 @@ function renderInspector() {
     el.innerHTML = `<h3>${isImg ? 'Photo' : 'Video'} clip</h3><div class="nm">${esc(m.name)}</div>` +
       (isImg ? num('Duration (seconds)', 'dur', o.out - o.in)
              : `<p class="muted">Using ${fmt(o.in)} → ${fmt(o.out)} of the original (${fmt(o.out - o.in)} long). Drag the clip's edges to trim.</p>` +
-               range('Volume', 'volume', o.volume, 0, 2, 0.01, pct) + keysUI(o)) +
+               range('Volume', 'volume', o.volume, 0, 2, 0.01, pct) + speedUI(o) + keysUI(o)) +
       `<div class="row">${num('Fade in (s)', 'fadeIn', o.fadeIn)}${num('Fade out (s)', 'fadeOut', o.fadeOut)}</div>` +
       (!isTall(S.fmt) ? selectF(isBoth() ? 'Landscape framing' : 'Framing', 'fit', o.fit, [['contain', 'Fit (show whole picture)'], ['cover', 'Fill (crop to frame)']].concat(isImg ? [] : [['face', 'Follow face (auto-reframe)']])) : '') +
       (hasVert(S.fmt) ? selectF(isBoth() ? 'Vertical framing' : 'Framing', 'vfit', fitFor(o, 'v'), [['cover', 'Zoomed in (fills the screen)'], ['contain', 'Full frame (whole picture)']]
@@ -2214,7 +2280,7 @@ $('#inspector').addEventListener('input', e => {
 });
 $('#inspector').addEventListener('input', e => {
   const k = e.target.dataset.mix; if (!k) return;
-  S.mix[k] = e.target.checked; try { localStorage.setItem('22clips-mix', JSON.stringify(S.mix)); } catch (er) {}
+  S.mix[k] = e.target.type === 'checkbox' ? e.target.checked : k === 'fps' ? +e.target.value : e.target.value; try { localStorage.setItem('22clips-mix', JSON.stringify(S.mix)); } catch (er) {}
 });
 try { Object.assign(S.mix, JSON.parse(localStorage.getItem('22clips-mix') || '{}')); } catch (e) {}
 // Remembers the caption look (not on/off) for the next edit.
@@ -2447,7 +2513,7 @@ async function startExport(name = 'my-video', title = 'Exporting…') {
   return true;
 }
 async function exportOne(name, title, tgt, fmt) {
-  if (window.native && window.native.exportRun && !fastBlocked()) {
+  if (window.native && window.native.exportRun) {
     try { return await fastExport(name, title, tgt); }
     catch (e) {
       FX.on = false;
@@ -2681,7 +2747,6 @@ function drawCamBox() {
 /* ---------------- fast export (FFmpeg) ---------------- */
 const FPS = 30, FX = { on: false, cancel: false };
 const r3 = v => (+v).toFixed(3), ev = v => Math.max(2, Math.round(v / 2) * 2);
-const fastBlocked = () => false;
 // Overlays in drawing order, each with its layer: pictures between video overlay k-1 and k are in layer k
 // (FFmpeg places the video overlays; the editor draws each picture layer). Captions and text are in the top layer.
 function ovLayers() {
@@ -2744,8 +2809,9 @@ function gfxKey(t, L, layer, top) {
   for (const x of S.texts) if (t >= x.start && t < x.start + x.dur) parts.push('t' + x.id);
   return parts.join('|');
 }
-function drawGfx(g, t, L, layer, top) {
-  const real = ctx, realCv = cv; ctx = g.getContext('2d'); cv = g;
+// g is the full-size frame { width, height }, x the canvas it's drawn on (which may hold just a part of that frame).
+function drawGfx(g, x, t, L, layer, top) {
+  const real = ctx, realCv = cv; ctx = x; cv = g;
   try {
     ctx.clearRect(0, 0, g.width, g.height);
     for (const { o, m, layer: l } of L) {
@@ -2765,48 +2831,247 @@ function drawGfx(g, t, L, layer, top) {
     }
   } finally { ctx = real; cv = realCv; }
 }
-// Draws each different look of the text/picture layer once and lists how long each one shows.
-async function buildGfx(job, T, L, layer, onP, W, H) {
-  const segs = [], top = layer === L[L.length - 1].layer; let prev = null;
-  for (let i = 0, N = Math.ceil(T * FPS); i < N; i++) { const t = i / FPS, k = gfxKey(t, L, layer, top); if (k !== prev) { segs.push({ k, t }); prev = k; } }
-  if (!segs.some(s => s.k)) return null;
-  const g = document.createElement('canvas'); g.width = W; g.height = H;
-  const files = new Map(); let lastUi = 0;
-  for (let i = 0; i < segs.length; i++) {
-    if (FX.cancel) throw new Error('Cancelled');
-    const s = segs[i];
-    if (!files.has(s.k)) {
-      drawGfx(g, s.t, L, layer, top);
-      const blob = await new Promise(r => g.toBlob(r, 'image/png'));
-      files.set(s.k, await window.native.exportFile(job, `g${layer}-${files.size}.png`, await blob.arrayBuffer()));
-    }
-    if (performance.now() - lastUi > 150) { lastUi = performance.now(); onP(i / segs.length); }
+// Lists of pictures: FFmpeg times pictures in 25ths of a second, so each frame counts as one of those in the list and
+// is put back at its real time here. Pictures also get the colours HD video uses.
+const showFor = frames => (frames / 25).toFixed(2), PNG_YUV = F => `settb=1/90000,setpts=PTS*25/${F},scale=out_color_matrix=bt709:out_range=tv,format=yuva420p`;
+const pngOf = c => new Promise(r => c.toBlob(r, 'image/png')).then(b => b.arrayBuffer());
+const listPath = p => `file '${p.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`;
+// Draws each different look of a text/picture layer once. Only the part of the frame that is ever used is kept (captions
+// are a band, not a full screen), which makes drawing, saving and rendering them much quicker.
+// Returns { segs: [{ k, f }] (which look shows from which frame), files, box }, or null when the layer is always empty.
+async function buildGfx(job, NT, F, L, layer, onP, W, H) {
+  const segs = [], top = layer === L[L.length - 1].layer, full = { width: W, height: H }; let prev = null;
+  for (let f = 0; f < NT; f++) { const k = gfxKey(f / F, L, layer, top); if (k !== prev) { segs.push({ k, f }); prev = k; } }
+  const looks = new Map(); for (const s of segs) if (s.k && !looks.has(s.k)) looks.set(s.k, s.f / F);
+  if (!looks.size) return null;
+  // find the used part on a small copy first
+  const Q = 4, sw = Math.ceil(W / Q), sh = Math.ceil(H / Q), sc = document.createElement('canvas'); sc.width = sw; sc.height = sh;
+  const sx = sc.getContext('2d', { willReadFrequently: true }); let x0 = sw, y0 = sh, x1 = -1, y1 = -1;
+  for (const t of looks.values()) {
+    sx.setTransform(1 / Q, 0, 0, 1 / Q, 0, 0); drawGfx(full, sx, t, L, layer, top);
+    const px = new Uint32Array(sx.getImageData(0, 0, sw, sh).data.buffer);
+    for (let y = 0, i = 0; y < sh; y++) for (let x = 0; x < sw; x++, i++) if (px[i]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   }
-  const q = p => `file '${p.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`;
-  let list = 'ffconcat version 1.0\n';
-  segs.forEach((s, i) => { list += `${q(files.get(s.k))}\nduration ${r3((i + 1 < segs.length ? segs[i + 1].t : T) - s.t)}\n`; });
-  list += q(files.get(segs[segs.length - 1].k)) + '\n';
-  return window.native.exportFile(job, `gfx${layer}.txt`, list);
+  if (x1 < 0) return null;
+  const lo = v => Math.max(0, (v - 2) * Q), bx = lo(x0), by = lo(y0), box = { x: bx, y: by, w: Math.min(W, (x1 + 3) * Q) - bx, h: Math.min(H, (y1 + 3) * Q) - by };
+  box.w -= box.w % 2; box.h -= box.h % 2;
+  const g = document.createElement('canvas'); g.width = box.w; g.height = box.h;
+  const gx = g.getContext('2d', { willReadFrequently: true }), files = new Map(); let lastUi = 0, i = 0;
+  files.set('', await window.native.exportFile(job, `g${layer}-none.png`, await pngOf(g)));
+  gx.translate(-box.x, -box.y);
+  for (const [k, t] of looks) {
+    if (FX.cancel) throw new Error('Cancelled');
+    drawGfx(full, gx, t, L, layer, top);
+    files.set(k, await window.native.exportFile(job, `g${layer}-${files.size}.png`, await pngOf(g)));
+    if (performance.now() - lastUi > 150) { lastUi = performance.now(); onP(i / looks.size); } i++;
+  }
+  return { segs, files, box };
+}
+// The part of a picture layer between frames A and B, as a list FFmpeg reads. null when nothing shows there.
+async function gfxList(job, G, name, A, B) {
+  const L = G.segs.map((s, i) => ({ k: s.k, a: Math.max(A, s.f), b: Math.min(B, i + 1 < G.segs.length ? G.segs[i + 1].f : Infinity) })).filter(s => s.b > s.a);
+  if (!L.some(s => s.k)) return null;
+  const out = L.map(s => `${listPath(G.files.get(s.k))}\nduration ${showFor(s.b - s.a)}\n`).join('');
+  return window.native.exportFile(job, name + '.txt', 'ffconcat version 1.0\n' + out + listPath(G.files.get(L[L.length - 1].k)) + '\n');
 }
 const trOvl = new Map();
 // The graphics of one transition (stinger, light leak…), one transparent picture per frame, as a list for FFmpeg.
 // Only the glitch looks different on every cut, so the others are drawn once and used again.
-async function trOverlayList(job, x, i, W, H) {
-  const key = x.T.seeded ? '' : `${job} ${x.T.k} ${x.N} ${W}x${H}`;
+async function trOverlayList(job, x, N, F, i, W, H) {
+  const key = x.T.seeded ? '' : `${job} ${x.T.k} ${N} ${F} ${W}x${H}`;
   if (key && trOvl.has(key)) return trOvl.get(key);
   const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const gx = c.getContext('2d'), q = p => `file '${p.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`;
+  const gx = c.getContext('2d');
   let list = 'ffconcat version 1.0\n', last;
-  for (let j = 0; j < x.N; j++) {
+  for (let j = 0; j < N; j++) {
     if (FX.cancel) throw new Error('Cancelled');
-    Trans.overlay(gx, x.T, j / x.N, j, x.s, W, H);
-    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-    last = await window.native.exportFile(job, `tr${i}-${j}.png`, await blob.arrayBuffer());
-    list += `${q(last)}\nduration ${(1 / FPS).toFixed(6)}\n`;
+    Trans.overlay(gx, x.T, j / N, Math.floor(j * 30 / F), x.s, W, H);
+    last = await window.native.exportFile(job, `tr${i}-${j}.png`, await pngOf(c));
+    list += `${listPath(last)}\nduration ${showFor(1)}\n`;
   }
-  const f = await window.native.exportFile(job, `tr${i}.txt`, list + q(last) + '\n');
+  const f = await window.native.exportFile(job, `tr${i}.txt`, list + listPath(last) + '\n');
   if (key) trOvl.set(key, f);
   return f;
+}
+/* The picture is rendered in parts of the timeline that run side by side (each one alone would mostly keep a single
+   processor core busy), the sound separately, and then everything is joined without encoding again. All positions are
+   whole frames counted from the start of the timeline, so the parts always fit together and stay in step with the sound. */
+// Clips on the main track with their first and last frame, and empty space (c = null) between and after them.
+function mainFrames(NT, F) {
+  layout(); const out = []; let at = 0;
+  for (const c of S.clips) {
+    if (!mediaById(c.mediaId) || c.out - c.in <= 0) continue;
+    const a = Math.round(c.start * F), b = Math.min(NT, Math.round((c.start + c.out - c.in) * F)); if (b <= a) continue;
+    if (a > at) out.push({ c: null, a: at, b: a });
+    out.push({ c, a, b }); at = b;
+  }
+  if (at < NT) out.push({ c: null, a: at, b: NT });
+  return out;
+}
+const sameRun = (p, c, fk) => {   // can c be read in the same pass as p, the clip before it (jump cuts, removed silences)?
+  const m = mediaById(c.mediaId), fit = fitFor(c, fk);
+  return p.mediaId === c.mediaId && m.type === 'video' && fit !== 'face' && fitFor(p, fk) === fit && !(p.fadeOut > 0) && !(c.fadeIn > 0) && !c.tr &&
+    c.in >= p.out - 1e-6 && c.in - p.out < 5;   // skipping further than this is quicker by opening the video again there
+};
+// Where to split the timeline: never inside a transition or a fade, and with a limited number of files open per part.
+function exportParts(M, NT, F, workers) {
+  const busyAt = [];   // [from, to] frames that must stay in one part
+  S.clips.forEach((c, i) => { const x = c.tr && trOf(i); if (x) busyAt.push([(c.start - x.h) * F - 1, (c.start + x.h) * F + 1]); });
+  const fades = (o, s) => { const e = s + o.out - o.in; if (o.fadeIn > 0) busyAt.push([s * F, (s + o.fadeIn) * F + 1]); if (o.fadeOut > 0) busyAt.push([(e - o.fadeOut) * F - 1, e * F]); };
+  for (const { c } of M) if (c) fades(c, c.start);
+  for (const o of S.overlays) { const m = mediaById(o.mediaId); if (m && m.type === 'video') fades(o, o.start); }
+  const okCut = f => !busyAt.some(([a, b]) => f > a && f < b);
+  const n = workers < 2 ? 1 : clamp(Math.floor(NT / F / 6), 1, NT / F > 90 ? workers * 2 : workers), size = NT / n, cuts = [0];
+  for (let i = 1; i < n; i++) {
+    const want = Math.round(size * i); let best = -1;
+    for (let k = 0; k < size / 3 && best < 0; k++) best = okCut(want + k) ? want + k : okCut(want - k) ? want - k : -1;
+    if (best > cuts[cuts.length - 1] + F) cuts.push(best);
+  }
+  cuts.push(NT);
+  // too many separate pieces of video in one part (a condensed stream): split it further, on a cut
+  const LIMIT = 10, out = [0];
+  for (let i = 1; i < cuts.length; i++) {
+    let n = 0;
+    for (const x of M) if (x.c && x.b > cuts[i - 1] && x.a < cuts[i] && ++n > LIMIT && x.a > out[out.length - 1] && okCut(x.a)) { out.push(x.a); n = 1; }
+    out.push(cuts[i]);
+  }
+  return out.slice(1).map((b, i) => [out[i], b]);
+}
+const readAt = (p, ss, t) => ({ path: p, ss, t });
+// FFmpeg inputs and filters for the picture between frames A and B.
+async function videoPart(job, pi, A, B, M, F, W, H, fk, gfx, L) {
+  const inputs = [], g = [], add = inp => inputs.push(inp) - 1, sec = f => (f / F).toFixed(6);
+  const END = n => `tpad=stop_mode=clone:stop=-1,trim=end_frame=${n},setpts=PTS-STARTPTS`;   // exactly n frames, whatever the file holds
+  const black = (n, l) => g.push(`color=c=black:s=${W}x${H}:r=${F},format=yuv420p,setsar=1,trim=end_frame=${n}[${l}]`);
+  // the pieces of the main track that touch this part, cut to it; runs of jump cuts become one piece
+  const runs = [];
+  for (const x of M) {
+    const a = Math.max(A, x.a), b = Math.min(B, x.b); if (b <= a) continue;
+    if (!x.c) { runs.push({ n: b - a }); continue; }
+    const c = { ...x.c, in: x.c.in + (a - x.a) / F, out: b < x.b ? x.c.in + (b - x.a) / F : x.c.out, fadeIn: a > x.a ? 0 : x.c.fadeIn, fadeOut: b < x.b ? 0 : x.c.fadeOut, n: b - a };
+    const R = runs[runs.length - 1], p = R && R.cs && R.cs[R.cs.length - 1], tr = a === x.a && x.c.tr ? trOf(S.clips.indexOf(x.c)) : null;
+    if (p && sameRun(p, x.c, fk)) { R.cs.push(c); R.n += c.n; } else runs.push({ cs: [c], n: c.n, tr: p ? tr : null });
+  }
+  for (const [i, R] of runs.entries()) {
+    if (!R.cs) { black(R.n, 'v' + i); continue; }
+    const c = R.cs[0], cl = R.cs[R.cs.length - 1], m = mediaById(c.mediaId), img = m.type === 'image', fit = fitFor(c, fk), p = await mediaPath(m);
+    const k = add(img ? { path: p, image: true, t: R.n / F + 0.2, fps: F } : readAt(p, c.in, cl.out - c.in + 2 / F));
+    let pre = `fps=${F}:start_time=0`;
+    if (R.cs.length > 1) {   // keep only the frames of each clip
+      let next = 0;
+      const keep = R.cs.map(x => { const f = Math.max(next, Math.round((x.in - c.in) * F)); next = f + x.n; return `between(n,${f},${next - 1})`; });
+      pre += `,select='${keep.join('+')}',setpts=N/${F}/TB`;
+    }
+    let src = `[${k}:v]${pre},`;
+    if (isLayout(fit) && !img) {   // facecam + gameplay stacked, or the camera full screen
+      const parts = layoutParts(m, W, H, fit), cr = b => `crop=w=iw*${b.w.toFixed(5)}:h=ih*${b.h.toFixed(5)}:x=iw*${b.x.toFixed(5)}:y=ih*${b.y.toFixed(5)}`;
+      if (parts.length === 1) src += `${cr(parts[0].src)},scale=${W}:${H},`;
+      else {
+        const cam = parts[parts.length - 1], game = parts[parts.length - 2], bg = parts.length > 2 ? parts[0] : null, tag = 'ly' + i, gameH = H - cam.dst.h, gy = game.dst.y - (cam.dst.y ? 0 : cam.dst.h);
+        g.push(`[${k}:v]${pre},split=${parts.length}[${tag}c0][${tag}g0]` + (bg ? `[${tag}b0]` : ''), `[${tag}c0]${cr(cam.src)},scale=${W}:${cam.dst.h},setsar=1,format=yuv420p[${tag}c]`);
+        if (bg) {   // blurred at a quarter of the size: it looks the same and takes a fraction of the time
+          const D = v => `(val-128)*0.6+128`;
+          g.push(`[${tag}b0]${cr(bg.src)},scale=${ev(W / 4)}:${ev(gameH / 4)}:flags=area,format=yuv420p,gblur=sigma=${(W / 160).toFixed(2)},lutyuv=y=(val-16)*0.6+16:u=${D()}:v=${D()},scale=${W}:${gameH}:flags=bilinear,setsar=1[${tag}b]`,
+            `[${tag}g0]${cr(game.src)},scale=${ev(game.dst.w)}:${ev(game.dst.h)},setsar=1,format=yuv420p[${tag}g1]`, `[${tag}b][${tag}g1]overlay=x=${game.dst.x}:y=${gy}[${tag}g]`);
+        } else g.push(`[${tag}g0]${cr(game.src)},scale=${W}:${gameH},setsar=1,format=yuv420p[${tag}g]`);
+        src = (cam.dst.y ? `[${tag}g][${tag}c]` : `[${tag}c][${tag}g]`) + 'vstack,';
+      }
+    } else src += fitFilter(isLayout(fit) ? 'cover' : fit, W, H, fit === 'face' && !img ? faceExpr(m, c, W) : null) + ',';
+    let vf = `setsar=1,format=yuv420p,${END(R.n)}`;
+    if (c.fadeIn > 0) vf += `,fade=t=in:st=0:d=${r3(c.fadeIn)}`;
+    if (cl.fadeOut > 0) vf += `,fade=t=out:st=${r3(Math.max(0, R.n / F - cl.fadeOut))}:d=${r3(cl.fadeOut)}`;
+    g.push(`${src}${vf}[v${i}]`);
+  }
+  // transitions: each piece is split into its start, middle and end, and the ends meet in the transition
+  const pieces = [], half = i => runs[i] && runs[i].tr ? Math.round(runs[i].tr.h * F) : 0;
+  for (let i = 0; i < runs.length; i++) {
+    const hin = half(i), hout = half(i + 1), n = runs[i].n;
+    if (!hin && !hout) { pieces.push(`[v${i}]`); continue; }
+    const body = n - hin - hout > 0;
+    let j = 0; g.push(`[v${i}]split=${!!hin + !!hout + body}` + Array.from({ length: !!hin + !!hout + body }, (_, z) => `[sp${i}_${z}]`).join(''));
+    if (hin) g.push(`[sp${i}_${j++}]trim=end_frame=${hin},setpts=PTS-STARTPTS[hd${i}]`);
+    if (body) g.push(`[sp${i}_${j++}]trim=start_frame=${hin}:end_frame=${n - hout},setpts=PTS-STARTPTS[bd${i}]`);
+    if (hout) g.push(`[sp${i}_${j++}]trim=start_frame=${n - hout},setpts=PTS-STARTPTS[tl${i}]`);
+    if (hin) {
+      const x = runs[i].tr, N = 2 * hin, tag = `tr${i}`, tb = `settb=1/${F}`;
+      if (x.T.mix === 'cut') g.push(`[tl${i - 1}][hd${i}]concat=n=2:v=1:a=0,${tb}[${tag}m]`);
+      else g.push(`[tl${i - 1}]tpad=stop_mode=clone:stop=${hin},${tb}[${tag}x]`, `[hd${i}]tpad=start_mode=clone:start=${hin},${tb}[${tag}y]`,
+        `[${tag}x][${tag}y]xfade=transition=${x.T.mix}:duration=${sec(N)}:offset=0[${tag}m]`);
+      let cur = tag + 'm';
+      const fl = Trans.filters(x.T, N, x.s, W, H, tag, F);
+      if (fl) { g.push(`[${cur}]${fl}[${tag}f]`); cur = tag + 'f'; }
+      if (x.T.ov) { const k = add({ path: await trOverlayList(job, x, N, F, `${pi}_${i}`, W, H), concat: true }); g.push(`[${k}:v]${PNG_YUV(F)}[${tag}o]`, `[${cur}][${tag}o]overlay=0:0:eof_action=pass[${tag}g]`); cur = tag + 'g'; }
+      g.push(`[${cur}]format=yuv420p,setsar=1,${END(N)}[${tag}]`); pieces.push(`[${tag}]`);
+    }
+    if (body) pieces.push(`[bd${i}]`);
+  }
+  g.push(pieces.length > 1 ? pieces.join('') + `concat=n=${pieces.length}:v=1:a=0[mv]` : `${pieces[0]}null[mv]`);
+  // video overlays (B-roll, picture-in-picture, animated logos) in track order, with the picture/text layers between them
+  let base = 'mv', n = 0, gl = 0;
+  const pictures = async upto => {
+    for (; gl <= upto; gl++) {
+      const list = gfx[gl] && await gfxList(job, gfx[gl], `gfx${gl}-${pi}`, A, B); if (!list) continue;
+      const k = add({ path: list, concat: true });
+      g.push(`[${k}:v]${PNG_YUV(F)}[gx${gl}]`, `[${base}][gx${gl}]overlay=${gfx[gl].box.x}:${gfx[gl].box.y}:eof_action=repeat[gb${gl}]`); base = 'gb' + gl;
+    }
+  };
+  for (const { o, m, layer, isV } of L) {
+    if (!isV) continue;
+    await pictures(layer - 1);
+    const f0 = Math.round(o.start * F), f1 = Math.round((o.start + o.out - o.in) * F), a = Math.max(A, f0), b = Math.min(B, f1), d = (b - a) / F; if (b <= a) continue;
+    const from = o.in + (a - f0) / F, k = add(readAt(await mediaPath(m), from, d + 2 / F));
+    let vf = `fps=${F}:start_time=0,`, x = '0', y = '0';
+    if (o.size === 'full') {
+      if (o.fit === 'contain') { vf += `scale=${W}:${H}:force_original_aspect_ratio=decrease:force_divisible_by=2`; x = '(W-w)/2'; y = '(H-h)/2'; }
+      else vf += `scale=${W}:${H}:force_original_aspect_ratio=increase:force_divisible_by=2,crop=${W}:${H}`;
+    } else { const q = ovBox(o, m, W, H); vf += `scale=${ev(q.w)}:${ev(q.h)}`; x = Math.round(q.x); y = Math.round(q.y); }
+    vf += `,setsar=1,format=yuva420p,${END(b - a)}`;
+    if (o.fadeIn > 0 && a === f0) vf += `,fade=t=in:st=0:d=${r3(o.fadeIn)}:alpha=1`;
+    if (o.fadeOut > 0 && b === f1) vf += `,fade=t=out:st=${r3(Math.max(0, d - o.fadeOut))}:d=${r3(o.fadeOut)}:alpha=1`;
+    if (o.size === 'logo' && (o.opacity ?? 1) < 1) vf += `,colorchannelmixer=aa=${(+o.opacity).toFixed(3)}`;
+    g.push(`[${k}:v]${vf},setpts=PTS+${sec(a - A)}/TB[ov${n}]`, `[${base}][ov${n}]overlay=x=${x}:y=${y}:eof_action=pass[b${n}]`); base = 'b' + n;
+    n++;
+  }
+  await pictures(L[L.length - 1].layer);
+  g.push(`[${base}]format=yuv420p,trim=end_frame=${B - A}[vout]`);
+  return { inputs, graph: g.join(';\n'), frames: B - A };
+}
+// FFmpeg inputs and filters for the whole soundtrack.
+async function audioPart(T) {
+  const inputs = [], g = [], segs = [], extra = [], add = inp => inputs.push(inp) - 1; let mainDur = 0;
+  const silence = (d, l) => g.push(`anullsrc=r=48000:cl=stereo,atrim=duration=${d.toFixed(6)}[${l}]`);
+  const runs = [];
+  for (const c of S.clips) {
+    const m = mediaById(c.mediaId); if (!m || c.out - c.in <= 0) continue;
+    await mediaPath(m);
+    if (c.start > mainDur + 1e-4) runs.push({ gap: c.start - mainDur });
+    mainDur = c.start + c.out - c.in;
+    const R = runs[runs.length - 1], p = R && R.cs && R.cs[R.cs.length - 1];
+    if (p && p.mediaId === c.mediaId && p.volume === c.volume && !p.keys?.length && !c.keys?.length && !(p.fadeOut > 0) && !(c.fadeIn > 0) && c.in >= p.out - 1e-6 && c.in - p.out < 5) R.cs.push(c);
+    else runs.push({ cs: [c] });
+  }
+  for (const [i, R] of runs.entries()) {
+    segs.push(`[a${i}]`);
+    if (!R.cs) { silence(R.gap, 'a' + i); continue; }
+    const c = R.cs[0], cl = R.cs[R.cs.length - 1], m = mediaById(c.mediaId), d = R.cs.reduce((a, x) => a + x.out - x.in, 0);
+    if (m.type === 'image' || !m._hasAudio) { silence(d, 'a' + i); continue; }
+    const k = add(readAt(m._path, c.in, cl.out - c.in)), rel = x => (x - c.in).toFixed(4);
+    const pick = R.cs.length > 1 ? `asetnsamples=n=96:p=0,aselect='${R.cs.map(x => `gte(t,${rel(x.in)})*lt(t,${rel(x.out)})`).join('+')}',asetpts=N/SR/TB,` : '';   // short blocks, so cuts land within 2 ms
+    g.push(`[${k}:a:0]${pick}${afx(c.volume, c.fadeIn, cl.fadeOut, d, keyExpr(c))}[a${i}]`);
+  }
+  if (segs.length) g.push(segs.join('') + `concat=n=${segs.length}:v=0:a=1,apad,atrim=duration=${r3(T)}[ma]`); else silence(T, 'ma');
+  const lay = async (o, label) => {   // a sound that starts at some point of the timeline
+    const m = mediaById(o.mediaId), d = o.out - o.in; if (!m || m.type === 'image' || d <= 0 || !(o.volume > 0)) return;
+    const p = await mediaPath(m); if (!m._hasAudio) return;
+    const k = add(readAt(p, o.in, d)), ms = Math.round(o.start * 1000);
+    g.push(`[${k}:a:0]${afx(o.volume, o.fadeIn, o.fadeOut, d, [keyExpr(o), duckExpr(o, o.start, d)].filter(Boolean).join('*'))},adelay=${ms}|${ms}[${label}]`); extra.push(`[${label}]`);
+  };
+  for (const [i, o] of S.overlays.entries()) await lay(o, 'oa' + i);
+  for (const [i, a] of S.audios.entries()) await lay(a, 'xa' + i);
+  g.push(extra.length ? `[ma]${extra.join('')}amix=inputs=${extra.length + 1}:duration=first:normalize=0,atrim=duration=${r3(T)}[am]` : `[ma]anull[am]`);
+  // even out the loudness to what YouTube, TikTok and Instagram play at (−14 LUFS), without clipping
+  g.push(S.mix.norm ? `[am]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,atrim=duration=${r3(T)}[aout]` : `[am]anull[aout]`);
+  return { inputs, graph: g.join(';\n') };
 }
 async function fastExport(name, title, tgt = { W: cv1.width, H: cv1.height, fk: cv1.fk }) {
   pause(); S.sel = null; renderAll();
@@ -2814,148 +3079,33 @@ async function fastExport(name, title, tgt = { W: cv1.width, H: cv1.height, fk: 
   const t0 = performance.now();
   $('#overlay').hidden = false; $('#exp-title').textContent = title.replace('Exporting', 'Exporting (fast)'); $('#exp-dl').hidden = true; $('#exp-social').hidden = true;
   $('#exp-cancel').textContent = 'Cancel'; $('#exp-bar').style.width = '0';
-  const msg = t => { $('#exp-msg').textContent = t; };
+  const msg = t => { $('#exp-msg').textContent = t; }, stop = () => { if (FX.cancel) throw new Error('Cancelled'); };
   msg('Getting your files ready…');
-  await prepDuck();
-  const W = tgt.W, H = tgt.H, T = total(), mainDur = layout();
-  const inputs = [], g = [], extraA = [];
-  const add = inp => inputs.push(inp) - 1;
-  // main video track, back to back
-  // Back-to-back pieces of the same video (jump cuts, removed silences) are read in one pass and the kept
-  // parts picked out, instead of opening the video once per piece.
-  const groups = [];
-  for (const c of S.clips) {
-    const m = mediaById(c.mediaId); if (!m || c.out - c.in <= 0) continue;
-    const G = groups[groups.length - 1], last = G && G[G.length - 1], fit = fitFor(c, tgt.fk);
-    if (last && !(c.pre > 0) && last.mediaId === c.mediaId && m.type === 'video' && fit !== 'face' && fitFor(last, tgt.fk) === fit && last.volume === c.volume && !last.keys?.length && !c.keys?.length &&
-        !(last.fadeOut > 0) && !(c.fadeIn > 0) && !c.tr && c.in >= last.out - 1e-6 && c.in - last.out < 30) G.push(c);
-    else groups.push([c]);
-  }
-  const job = await window.native.exportJob(); trOvl.clear();
-  // the transition into each piece, if any (a transition is always the start of a new piece)
-  const trIn = groups.map((G, gi) => { const x = gi ? trOf(S.clips.indexOf(G[0])) : null; return x && groups[gi - 1][groups[gi - 1].length - 1] === x.a ? x : null; });
-  const segs = [], dOf = [];
-  for (const [i, G] of groups.entries()) {
-    const c = G[0], cl = G[G.length - 1], m = mediaById(c.mediaId), d = G.reduce((a, x) => a + x.out - x.in, 0);
-    const p = await mediaPath(m), img = m.type === 'image', span = cl.out - c.in, many = G.length > 1;
-    const k = add(img ? { path: p, image: true, t: d } : { path: p, ss: c.in, t: span }), fit = fitFor(c, tgt.fk); dOf[i] = d;
-    const hf = 0.5 / FPS, rel = x => x - c.in;
-    const pick = many ? `,select='${G.map(x => `gte(t,${r3(rel(x.in) - hf)})*lt(t,${r3(rel(x.out) - hf)})`).join('+')}',setpts=N/${FPS}/TB` : '';
-    const apick = many ? `aselect='${G.map(x => `gte(t,${r3(rel(x.in))})*lt(t,${r3(rel(x.out))})`).join('+')}',asetpts=N/SR/TB,` : '';
-    const fadeOut = cl.fadeOut;
-    if (c.pre > 0) {   // empty space before this clip (magnet off): black and silent
-      g.push(`color=c=black:s=${W}x${H}:r=${FPS}:d=${r3(c.pre)},format=yuv420p,setsar=1[vg${i}]`, `anullsrc=r=48000:cl=stereo,atrim=duration=${r3(c.pre)}[ag${i}]`);
-      segs.push(`[vg${i}][ag${i}]`);
+  await prepDuck(); stop();
+  const { W, H, fk } = tgt, T = total(), F = S.mix.fps === 60 ? 60 : FPS, NT = Math.max(1, Math.round(T * F));
+  const info = await window.native.exportInfo(), job = await window.native.exportJob(); trOvl.clear();
+  try {
+    const L = ovLayers(), nL = L[L.length - 1].layer + 1, gfx = [];
+    for (let l = 0; l < nL; l++) {
+      msg(nL > 1 ? `Drawing text and pictures (layer ${l + 1} of ${nL})…` : 'Drawing text and captions…');
+      gfx.push(await buildGfx(job, NT, F, L, l, f => { $('#exp-bar').style.width = ((l + f) / nL * 8) + '%'; }, W, H)); stop();
     }
-    let vf, src = `[${k}:v]`;
-    if (isLayout(fit) && !img) {   // facecam + gameplay, or the camera full screen: pieces of the picture laid on a black frame
-      const parts = layoutParts(m, W, H, fit), n = parts.length, tag = `ly${i}`;
-      const cr = b => `crop=w=iw*${b.w.toFixed(5)}:h=ih*${b.h.toFixed(5)}:x=iw*${b.x.toFixed(5)}:y=ih*${b.y.toFixed(5)}`;
-      g.push(`[${k}:v]fps=${FPS}${pick}${n > 1 ? `,split=${n}` + parts.map((_, j) => `[${tag}s${j}]`).join('') : `[${tag}s0]`}`,
-        `color=c=black:s=${W}x${H}:r=${FPS}:d=${r3(d)}[${tag}b0]`);
-      parts.forEach((p, j) => {
-        g.push(`[${tag}s${j}]${cr(p.src)},scale=${ev(p.dst.w)}:${ev(p.dst.h)},setsar=1` + (p.blur ? `,boxblur=luma_radius=${Math.round(W / 40)}:luma_power=2,eq=brightness=-0.15` : '') + `[${tag}p${j}]`,
-          `[${tag}b${j}][${tag}p${j}]overlay=x=${p.dst.x}:y=${p.dst.y}:shortest=1[${tag}b${j + 1}]`);
-      });
-      src = `[${tag}b${n}]`; vf = `setsar=1,format=yuv420p,trim=duration=${r3(d)},setpts=PTS-STARTPTS`;
-    } else vf = (img ? '' : `fps=${FPS}${pick},`) + fitFilter(isLayout(fit) ? 'cover' : fit, W, H, fit === 'face' && !img ? faceExpr(m, c, W) : null) +
-      `,setsar=1,format=yuv420p,trim=duration=${r3(d)},setpts=PTS-STARTPTS`;
-    if (c.fadeIn > 0) vf += `,fade=t=in:st=0:d=${r3(c.fadeIn)}`;
-    if (fadeOut > 0) vf += `,fade=t=out:st=${r3(Math.max(0, d - fadeOut))}:d=${r3(fadeOut)}`;
-    g.push(`${src}${vf}[v${i}]`);
-    g.push(!img && m._hasAudio ? `[${k}:a]${apick}${afx(c.volume, c.fadeIn, fadeOut, d, keyExpr(c))}[a${i}]` : `anullsrc=r=48000:cl=stereo,atrim=duration=${r3(d)}[a${i}]`);
-    segs.push(`[v${i}][a${i}]`);
-  }
-  if (segs.length) {
-    if (trIn.some(Boolean)) {   // transitions: each piece is split into its start, middle and end, and the ends meet in the transition
-      msg('Drawing transitions…');
-      const pieces = [], r6 = v => (+v).toFixed(6);
-      for (let i = 0; i < groups.length; i++) {
-        if (groups[i][0].pre > 0) pieces.push(`[vg${i}]`);   // empty space before this clip (never next to a transition)
-        const hin = trIn[i] ? trIn[i].h : 0, hout = trIn[i + 1] ? trIn[i + 1].h : 0, d = dOf[i];
-        if (!hin && !hout) { pieces.push(`[v${i}]`); continue; }
-        const body = d - hin - hout > 0.5 / FPS, n = !!hin + !!hout + body;
-        let j = 0; g.push(`[v${i}]split=${n}` + Array.from({ length: n }, (_, z) => `[sp${i}_${z}]`).join(''));
-        if (hin) g.push(`[sp${i}_${j++}]trim=end=${r6(hin)},setpts=PTS-STARTPTS[hd${i}]`);
-        if (body) g.push(`[sp${i}_${j++}]trim=start=${r6(hin)}:end=${r6(d - hout)},setpts=PTS-STARTPTS[bd${i}]`);
-        if (hout) g.push(`[sp${i}_${j++}]trim=start=${r6(d - hout)},setpts=PTS-STARTPTS[tl${i}]`);
-        if (hin) {
-          const x = trIn[i], tag = `tr${i}`, tb = `settb=1/${FPS}`;
-          if (x.T.mix === 'cut') g.push(`[tl${i - 1}][hd${i}]concat=n=2:v=1:a=0,${tb}[${tag}m]`);
-          else g.push(`[tl${i - 1}]tpad=stop_mode=clone:stop_duration=${r6(x.h)},${tb}[${tag}x]`, `[hd${i}]tpad=start_mode=clone:start_duration=${r6(x.h)},${tb}[${tag}y]`,
-            `[${tag}x][${tag}y]xfade=transition=${x.T.mix}:duration=${r6(2 * x.h)}:offset=0[${tag}m]`);
-          let cur = tag + 'm';
-          const fl = Trans.filters(x.T, x.N, x.s, W, H, tag);
-          if (fl) { g.push(`[${cur}]${fl}[${tag}f]`); cur = tag + 'f'; }
-          if (x.T.ov) { const k = add({ path: await trOverlayList(job, x, i, W, H), concat: true }); g.push(`[${k}:v]format=rgba[${tag}o]`, `[${cur}][${tag}o]overlay=0:0:eof_action=pass:format=auto[${tag}g]`); cur = tag + 'g'; }
-          g.push(`[${cur}]format=yuv420p,setsar=1,trim=end_frame=${x.N}[${tag}]`); pieces.push(`[${tag}]`);
-        }
-        if (body) pieces.push(`[bd${i}]`);
-      }
-      g.push(pieces.join('') + `concat=n=${pieces.length}:v=1:a=0[mv0]`, segs.map(s => s.slice(s.indexOf('][') + 1)).join('') + `concat=n=${segs.length}:v=0:a=1[ma0]`);
-    } else g.push(segs.join('') + `concat=n=${segs.length}:v=1:a=1[mv0][ma0]`);
-    g.push(T > mainDur + 0.01 ? `[mv0]tpad=stop_mode=add:stop_duration=${r3(T - mainDur)}:color=black[mv]` : '[mv0]null[mv]');
-    g.push(`[ma0]apad,atrim=duration=${r3(T)}[ma]`);
-  } else {
-    g.push(`color=c=black:s=${W}x${H}:r=${FPS}:d=${r3(T)},format=yuv420p[mv]`, `anullsrc=r=48000:cl=stereo,atrim=duration=${r3(T)}[ma]`);
-  }
-  // video overlays (B-roll, picture-in-picture, animated logos) in track order, with the picture/text layers between them
-  const L = ovLayers(), nL = L[L.length - 1].layer + 1;
-  let base = 'mv', n = 0, gl = 0;
-  const pictures = async upto => {   // draws picture layers up to this one and lays them over what's there
-    for (; gl <= upto; gl++) {
-      msg(nL > 1 ? `Drawing text and pictures (layer ${gl + 1} of ${nL})…` : 'Drawing text and captions…');
-      const list = await buildGfx(job, T, L, gl, f => { $('#exp-bar').style.width = ((gl + f) / nL * 10) + '%'; }, W, H);
-      if (FX.cancel) throw new Error('Cancelled');
-      if (!list) continue;
-      const k = add({ path: list, concat: true });
-      g.push(`[${k}:v]format=rgba[gx${gl}]`, `[${base}][gx${gl}]overlay=0:0:eof_action=pass:format=auto[gb${gl}]`); base = 'gb' + gl;
-    }
-  };
-  for (const { o, m, layer, isV } of L) {
-    if (!isV) continue;
-    await pictures(layer - 1);
-    const d = o.out - o.in;
-    const p = await mediaPath(m), k = add({ path: p, ss: o.in, t: d });
-    let vf = `fps=${FPS},`, x = '0', y = '0';
-    if (o.size === 'full') {
-      if (o.fit === 'contain') { vf += `scale=${W}:${H}:force_original_aspect_ratio=decrease:force_divisible_by=2`; x = '(W-w)/2'; y = '(H-h)/2'; }
-      else vf += `scale=${W}:${H}:force_original_aspect_ratio=increase:force_divisible_by=2,crop=${W}:${H}`;
-    } else { const b = ovBox(o, m, W, H); vf += `scale=${ev(b.w)}:${ev(b.h)}`; x = Math.round(b.x); y = Math.round(b.y); }
-    vf += `,setsar=1,format=yuva420p,trim=duration=${r3(d)},setpts=PTS-STARTPTS`;
-    if (o.fadeIn > 0) vf += `,fade=t=in:st=0:d=${r3(o.fadeIn)}:alpha=1`;
-    if (o.fadeOut > 0) vf += `,fade=t=out:st=${r3(Math.max(0, d - o.fadeOut))}:d=${r3(o.fadeOut)}:alpha=1`;
-    if (o.size === 'logo' && (o.opacity ?? 1) < 1) vf += `,colorchannelmixer=aa=${(+o.opacity).toFixed(3)}`;
-    vf += `,setpts=PTS+${r3(o.start)}/TB`;
-    g.push(`[${k}:v]${vf}[ov${n}]`, `[${base}][ov${n}]overlay=x=${x}:y=${y}:eof_action=pass:format=auto[b${n}]`); base = 'b' + n;
-    if (m._hasAudio && o.volume > 0) { const ms = Math.round(o.start * 1000); g.push(`[${k}:a]${afx(o.volume, o.fadeIn, o.fadeOut, d, [keyExpr(o), duckExpr(o, o.start, d)].filter(Boolean).join('*'))},adelay=${ms}|${ms}[oa${n}]`); extraA.push(`oa${n}`); }
-    n++;
-  }
-  // music and sound tracks
-  for (const [j, a] of S.audios.entries()) {
-    const m = mediaById(a.mediaId), d = a.out - a.in; if (!m || m.type === 'image' || d <= 0) continue;
-    const p = await mediaPath(m); if (!m._hasAudio) continue;
-    const k = add({ path: p, ss: a.in, t: d }), ms = Math.round(a.start * 1000);
-    g.push(`[${k}:a]${afx(a.volume, a.fadeIn, a.fadeOut, d, [keyExpr(a), duckExpr(a, a.start, d)].filter(Boolean).join('*'))},adelay=${ms}|${ms}[xa${j}]`); extraA.push(`xa${j}`);
-  }
-  g.push(extraA.length ? `[ma]${extraA.map(l => `[${l}]`).join('')}amix=inputs=${extraA.length + 1}:duration=first:normalize=0,atrim=duration=${r3(T)}[am]` : `[ma]anull[am]`);
-  // even out the loudness to what YouTube, TikTok and Instagram play at (−14 LUFS), without clipping
-  g.push(S.mix.norm ? `[am]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,atrim=duration=${r3(T)}[aout]` : `[am]anull[aout]`);
-  // the last picture layer, captions and text on top
-  await pictures(nL - 1);
-  g.push(`[${base}]format=yuv420p[vout]`);
-  msg('Rendering at full speed. You can use other apps while it works.');
-  const out = await window.native.exportRun(job, { inputs, graph: g.join(';\n'), T, name }, sec => {
-    const f = clamp(sec / T, 0, 1), el = (performance.now() - t0) / 1000;
-    $('#exp-bar').style.width = (10 + f * 90) + '%';
-    if (f > 0.05) msg(`Rendering at full speed… about ${Math.max(1, Math.round(el / f - el))} s left. You can use other apps while it works.`);
-  });
-  FX.on = false;
-  const file = out.split(/[\\/]/).pop(), secs = Math.round((performance.now() - t0) / 1000);
-  $('#exp-title').textContent = 'Done! 🎉'; $('#exp-bar').style.width = '100%'; $('#exp-cancel').textContent = 'Close';
-  msg(`Saved as ${file} in ${expDirName()}. Took ${secs < 60 ? secs + ' s' : Math.floor(secs / 60) + ' min ' + (secs % 60) + ' s'} for a ${fmt(T).replace(/\.\d$/, '')} video.`);
-  $('#exp-social').hidden = false; markSocials(T); renderIdeas($('#exp-ideas'));
-  return file;
+    const M = mainFrames(NT, F), parts = [];
+    for (const [i, [A, B]] of exportParts(M, NT, F, info.workers).entries()) { parts.push(await videoPart(job, i, A, B, M, F, W, H, fk, gfx, L)); stop(); }
+    const audio = await audioPart(T); stop();
+    msg('Rendering at full speed. You can use other apps while it works.');
+    const tr = performance.now();
+    const out = await window.native.exportRun(job, { parts, audio, T: NT / F, fps: F, quality: S.mix.q || 'std', name }, f => {
+      f = clamp(f, 0, 1); const el = (performance.now() - tr) / 1000;
+      $('#exp-bar').style.width = (8 + f * 92) + '%';
+      if (f > 0.05) msg(`Rendering at full speed… about ${Math.max(1, Math.round(el / f - el))} s left. You can use other apps while it works.`);
+    });
+    const file = out.split(/[\\/]/).pop(), secs = Math.max(1, Math.round((performance.now() - t0) / 1000));
+    $('#exp-title').textContent = 'Done! 🎉'; $('#exp-bar').style.width = '100%'; $('#exp-cancel').textContent = 'Close';
+    msg(`Saved as ${file} in ${expDirName()}. Took ${secs < 60 ? secs + ' s' : Math.floor(secs / 60) + ' min ' + (secs % 60) + ' s'} for a ${fmt(T).replace(/\.\d$/, '')} video.`);
+    $('#exp-social').hidden = false; markSocials(T); renderIdeas($('#exp-ideas'));
+    return file;
+  } finally { FX.on = false; window.native.exportDone(job); }
 }
 function finishExport() {
   S.exporting = false;
@@ -5389,6 +5539,7 @@ async function loadProject(res, recovered = false) {
     }
   } finally { busyEnd(); }
   const relink = list => (list || []).filter(o => idMap[o.mediaId]).map(o => ({ ...o, mediaId: idMap[o.mediaId] }));
+  for (const c of P.clips || []) if (c.sp) c.sp.m = idMap[c.sp.m] || '';
   S.clips = relink(P.clips).map(c => c.vfit ? c : { ...c, vfit: P.aspect === '9:16' ? c.fit : 'cover', fit: P.aspect === '9:16' ? 'contain' : c.fit });
   if (P.aspect === '1:1' && !P.sq) for (const c of S.clips) c.vfit = c.fit || 'contain';   // square projects from before 1.1.1 kept their framing in fit
   S.audios = relink(P.audios); S.overlays = relink(P.overlays); S.texts = P.texts || [];
