@@ -52,10 +52,16 @@ header button{padding:8px 12px}
 #bigplay{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-size:30px;pointer-events:none;transition:opacity .2s}
 #hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-size:12px;background:rgba(0,0,0,.6);padding:5px 10px;border-radius:999px;pointer-events:none;white-space:nowrap}
 #fsbtn{position:absolute;right:16px;top:10px;min-height:0;width:40px;height:40px;padding:0;border-radius:50%;background:rgba(0,0,0,.5);border:0;font-size:18px}
-#tbar{display:flex;align-items:center;gap:10px;padding:6px 12px}
+#tbar{display:flex;align-items:center;gap:6px;padding:6px 12px}
 #tbar #play{width:56px;font-size:18px}
 #tc{flex:1;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
-#tbar .z{width:44px;padding:0;font-size:20px}
+#tbar .z{width:40px;padding:0;font-size:20px}
+button:disabled{opacity:.35}
+@media(max-width:350px){#tbar .z{width:34px}#tbar #play{width:46px}#tc{font-size:11.5px;white-space:nowrap}}
+.cut{position:absolute;top:12px;height:60px;z-index:2;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;border:2px solid var(--red);border-width:0 2px;background:repeating-linear-gradient(135deg,rgba(255,77,106,.62) 0 7px,rgba(90,10,25,.72) 7px 14px)}
+.cut.new{pointer-events:none;opacity:.8}
+textarea{font:inherit;font-size:16px;color:var(--text);background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:10px;width:100%;height:64px;resize:none;-webkit-user-select:text;user-select:text;margin-bottom:10px}
+.dots{display:flex;gap:10px;margin:0 0 10px}.dots button{flex:none;width:38px;min-height:38px;padding:0;border-radius:50%;border:2px solid var(--line2)}.dots button.on{box-shadow:0 0 0 3px var(--accent)}
 #tl{position:relative;height:84px;background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 #strip{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 #strip::-webkit-scrollbar{display:none}
@@ -88,7 +94,7 @@ header button{padding:8px 12px}
 .capstyles canvas{width:100%;aspect-ratio:16/9;border-radius:8px;display:block}
 .phr{display:flex;gap:8px;align-items:center;margin-bottom:6px}
 .phr small{color:var(--mute);font-variant-numeric:tabular-nums;width:44px;flex:none}
-#tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--panel);padding-bottom:var(--sb)}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--panel);padding-bottom:var(--sb)}
 #tabs button{border:0;border-radius:0;background:none;padding:8px 0 10px;min-height:56px;font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px}
 #tabs button b{font-size:20px;line-height:1.1;font-weight:400}
 #tabs button.on{color:#fff;box-shadow:inset 0 3px 0 var(--accent)}
@@ -168,6 +174,8 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
   <div id="tbar">
     <button id="play" aria-label="Play">▶</button>
     <div id="tc">0:00.0 / 0:00.0</div>
+    <button class="z" id="undo" aria-label="Undo" disabled>↶</button>
+    <button class="z" id="redo" aria-label="Redo" disabled>↷</button>
     <button class="z" id="zout" aria-label="Zoom out">−</button>
     <button class="z" id="zin" aria-label="Zoom in">+</button>
   </div>
@@ -176,6 +184,7 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
       <div id="film"></div>
       <div class="dim" id="dimL"></div><div class="dim" id="dimR"></div>
       <div id="sel"></div>
+      <div id="cuts"></div>
       <div class="hd" id="hL"></div><div class="hd" id="hR"></div>
     </div></div>
     <div id="ph"></div>
@@ -187,8 +196,9 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
         <button data-q="9:16">▯ Vertical<small>9:16 · Shorts</small></button>
         <button data-q="more">⋯ Other<small id="q-other">shapes</small></button>
       </div>
-      <p class="muted" style="margin:0 0 10px">Swipe the strip to move through the clip. Drag the yellow handles, or use the buttons, to cut the start and end.</p>
+      <p class="muted" id="trim-tip" style="margin:0 0 10px">Swipe the strip to move through the clip. Drag the yellow handles, or use the buttons, to cut the start and end.</p>
       <div class="row"><button id="setin">⇤ Start here</button><button id="setout">End here ⇥</button></div>
+      <div class="row"><button id="cut-go">✂ Cut a part out</button><button id="cut-no" hidden>Cancel</button></div>
       <div class="row"><button id="resettrim">↺ Use the whole clip</button></div>
     </div>
     <div id="p-layout" hidden>
@@ -219,6 +229,15 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
       <div class="lbl"><span>Clip's own sound</span><span id="cl-vol-o"></span></div>
       <input type="range" id="cl-vol" min="0" max="1.5" step="0.05">
       <input type="file" id="mu-file" accept="audio/*,.mp3,.m4a,.wav,.aac,.aif,.aiff" hidden>
+    </div>
+    <div id="p-text" hidden>
+      <textarea id="ti-text" maxlength="120" placeholder="Title, like: WALK-OFF HOMER IN GAME 7" aria-label="Title text"></textarea>
+      <div class="seg" id="ti-pos"><button data-v="top">Top</button><button data-v="middle">Middle</button><button data-v="bottom">Bottom</button></div>
+      <div class="dots" id="ti-color"></div>
+      <div class="grid2" id="ti-look"><button data-v="box">Box</button><button data-v="outline">Outline</button></div>
+      <div class="lbl"><span>Size</span><span id="ti-size-o"></span></div>
+      <input type="range" id="ti-size" min="40" max="150" step="2">
+      <div class="sw"><span>Only show it for the first 3 seconds</span><input type="checkbox" id="ti-secs"></div>
     </div>
     <div id="p-cap" hidden>
       <div id="cap-make">
@@ -253,6 +272,7 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
   <nav id="tabs">
     <button data-tab="trim" class="on"><b>✂︎</b>Trim</button>
     <button data-tab="music"><b>🎵</b>Music</button>
+    <button data-tab="text"><b>Aa</b>Text</button>
     <button data-tab="layout"><b>▤</b>Layout</button>
     <button data-tab="cap"><b>💬</b>Captions</button>
   </nav>
@@ -286,6 +306,7 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
   <h2 id="x-title">Exporting…</h2>
   <p class="muted" id="x-msg"></p>
   <div class="xpick" id="x-pick"></div>
+  <label class="sw" id="x-60w" hidden style="border:0;text-align:left"><span>Smooth 60 fps<br><small class="muted">Your clip has it. Bigger file, takes a bit longer.</small></span><input type="checkbox" id="x-60"></label>
   <div class="bar" id="x-barw"><i id="x-bar"></i></div>
   <div class="row"><button class="primary" id="x-save" hidden>⬇ Save video</button></div>
   <div class="row"><button id="x-cancel">Cancel</button></div>
@@ -345,10 +366,24 @@ const S = {
   cap: { on: true, style: 'pop', ...CAP_STYLES.pop.set, pos: 0.72, emoji: false },
   words: null,   // [{w, s, e}] in seconds of the source video
   music: null,   // { name, dur } of the song under the clip
+  cuts: [],      // parts taken out of the middle: [[from, to], ...] in seconds of the clip, in order
+  title: { text: '', pos: 'top', look: 'box', size: 74, color: '#ffffff', secs: 0 },   // words on the picture (secs: 0 = the whole video)
   mStart: 0, mVol: 0.8, mFade: true, cVol: 1,   // where in the song it starts, its volume, fades, and the clip's own volume
 };
 try { const sv = JSON.parse(localStorage.getItem('22clips-m-look') || 'null'); if (sv) { if (sv.cap) Object.assign(S.cap, sv.cap); if (sv.mode) S.mode = sv.mode; if (sv.cam) S.cam = sv.cam; if (FORMATS[sv.fmt]) S.fmt = sv.fmt; } } catch (e) {}
 function saveLook() { try { localStorage.setItem('22clips-m-look', JSON.stringify({ cap: S.cap, mode: S.mode, cam: S.cam, fmt: S.fmt })); } catch (e) {} saveState(); }
+
+/* ---------------- what is kept of the clip ---------------- */
+// The kept parts in order: { a, b } in seconds of the clip, o = where the part starts in the finished video.
+function keepSegs() {
+  const L = []; let t = S.in, o = 0;
+  const put = (a, b) => { if (b - a > 0.02) { L.push({ a, b, o }); o += b - a; } };
+  for (const [a, b] of S.cuts) { if (b <= t || a >= S.out) continue; put(t, a); t = Math.min(S.out, b); }
+  put(t, S.out); return L.length ? L : [{ a: S.in, b: S.out, o: 0 }];
+}
+const outLen = () => { const L = keepSegs(), e = L[L.length - 1]; return e.o + e.b - e.a; };
+function outT(t) { let o = 0; for (const s of keepSegs()) { if (t <= s.a) return s.o; o = s.o + Math.min(t, s.b) - s.a; if (t < s.b) break; } return o; }   // clip time -> time in the finished video
+const cutAt = t => S.cuts.find(([a, b]) => t >= a - 0.005 && t < b - 0.005);
 
 const V = $('#v'), TV = $('#tv'), cv = $('#pv'), ctx = cv.getContext('2d');
 let dirty = true;
@@ -377,12 +412,12 @@ function ensureAudio() {
   } catch (e) { console.warn(e); }
 }
 // Where the song is at clip time t (it loops if it's shorter than the clip), and how loud.
-function musicAt(t) { const d = S.music && S.music.dur; if (!d) return 0; return ((S.mStart + Math.max(0, t - S.in)) % d + d) % d; }
+function musicAt(t) { const d = S.music && S.music.dur; if (!d) return 0; return ((S.mStart + outT(t)) % d + d) % d; }
 function musicVolAt(t) {
   if (!S.music) return 0;
-  const f = S.mFade ? Math.min(1, Math.max(0, t - S.in) / 0.6, Math.max(0, S.out - t) / 1.5) : 1;
-  return S.mVol * f;
+  return musicVolOut(outT(t), outLen());
 }
+const musicVolOut = (o, T) => S.mVol * (S.mFade ? Math.min(1, Math.max(0, o) / 0.6, Math.max(0, T - o) / 1.5) : 1);
 // Keeps the song playing in step with the clip.
 function syncMusic() {
   if (!S.music) { if (!MU.paused) MU.pause(); return; }
@@ -505,15 +540,37 @@ function drawCaptions(g, W, H, t) {
   const G = capGroups(); let lo = 0, hi = G.length - 1, gi = -1;
   while (lo <= hi) { const mid = (lo + hi) >> 1; if (G[mid].s <= t + 0.02) { gi = mid; lo = mid + 1; } else hi = mid - 1; }
   if (gi < 0 || t > G[gi].e + 0.4) return;
-  const ws = G[gi].ix.map(i => S.words[i]).filter(w => w.s >= S.in - 0.1 && w.e <= S.out + 0.1);
+  const ws = G[gi].ix.map(i => S.words[i]).filter(w => w.s >= S.in - 0.1 && w.e <= S.out + 0.1 && !cutAt((w.s + w.e) / 2));
   if (!ws.length) return;
   let act = 0; ws.forEach((w, i) => { if (w.s <= t + 0.02) act = i; });
   drawCapWords(g, W, H, ws.map(w => w.w), act, Math.max(0, t - ws[act].s), S.cap);
 }
-function render(g, W, H) {
+// Title: big words at the top, middle or bottom, broken into lines that fit.
+function drawTitle(g, W, H, t) {
+  const C = S.title, txt = C.text.trim(); if (!txt || (C.secs && outT(t) >= C.secs)) return;
+  let size = C.size * Math.min(W, H) / 1080; const maxW = W * 0.86, font = z => `900 ${z}px ${AB}`;
+  g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.font = font(size);
+  const longest = Math.max(...txt.split(/\s+/).map(w => g.measureText(w).width)); if (longest > maxW) { size *= maxW / longest; g.font = font(size); }
+  const lines = [];
+  for (const para of txt.split('\n')) { let cur = ''; for (const w of para.split(/\s+/)) { const n = cur ? cur + ' ' + w : w; if (cur && g.measureText(n).width > maxW) { lines.push(cur); cur = w; } else cur = n; } lines.push(cur); }
+  const lh = size * (C.look === 'box' ? 1.42 : 1.2), h = lh * lines.length, y0 = (C.pos === 'top' ? H * 0.12 : C.pos === 'middle' ? (H - h) / 2 : H * 0.86 - h) + lh / 2;
+  const dark = parseInt(C.color.slice(1, 3), 16) * 0.3 + parseInt(C.color.slice(3, 5), 16) * 0.59 + parseInt(C.color.slice(5, 7), 16) * 0.11 < 140;
+  lines.forEach((l, i) => {
+    const y = y0 + i * lh; if (!l) return;
+    if (C.look === 'box') {
+      const w = g.measureText(l).width + size * 0.6; g.fillStyle = C.color; g.beginPath();
+      g.roundRect ? g.roundRect((W - w) / 2, y - lh / 2, w, lh + 1, size * 0.2) : g.rect((W - w) / 2, y - lh / 2, w, lh + 1); g.fill();
+      g.fillStyle = dark ? '#fff' : '#0b0c10';
+    } else { g.lineWidth = size * 0.2; g.strokeStyle = dark ? '#fff' : '#000'; g.strokeText(l, W / 2, y); g.fillStyle = C.color; }
+    g.fillText(l, W / 2, y + size * 0.03);
+  });
+  g.restore();
+}
+let SRC = null;   // the picture to draw during a fast export (otherwise the playing video)
+function render(g, W, H, ready = V.readyState >= 2) {
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-  if (V.readyState >= 2) drawVideo(g, V, W, H, layMode());
-  drawCaptions(g, W, H, S.t);
+  if (ready) drawVideo(g, SRC || V, W, H, layMode());
+  drawTitle(g, W, H, S.t); drawCaptions(g, W, H, S.t);
 }
 
 /* ---------------- video name (top of the screen) ---------------- */
@@ -542,7 +599,7 @@ let vUrl = null;
 async function openFile(f, st) {
   if (vUrl) URL.revokeObjectURL(vUrl);
   vUrl = URL.createObjectURL(f);
-  S.file = f; S.name = (f.name || 'clip').replace(/\.[^.]+$/, ''); S.words = null; S.pan = S.panY = 0.5; S.expName = ''; groupsKey = '';
+  S.file = f; S.name = (f.name || 'clip').replace(/\.[^.]+$/, ''); S.words = null; S.pan = S.panY = 0.5; S.expName = ''; groupsKey = ''; S.cuts = []; S.title = { ...S.title, text: '' }; S.srcFps = null; cutFrom = null;
   V.src = vUrl; TV.src = vUrl;
   try {
     await new Promise((res, rej) => { V.onloadedmetadata = res; V.onerror = () => rej(new Error('bad')); setTimeout(() => rej(new Error('slow')), 20000); });
@@ -551,6 +608,8 @@ async function openFile(f, st) {
   const same = st && st.name === S.name && Math.abs((st.dur || 0) - S.dur) < 0.5;
   if (same) {
     S.in = clamp(st.in, 0, S.dur); S.out = clamp(st.out, S.in + 0.3, S.dur); S.t = S.in; S.pan = st.pan ?? 0.5; S.panY = st.panY ?? 0.5; S.expName = cleanName(st.expName);
+    if (Array.isArray(st.cuts)) S.cuts = st.cuts;
+    if (st.title) S.title = { ...S.title, ...st.title };
     if (st.words) { S.words = st.words; S.words.ver = 1; }
     if (st.music) Object.assign(S, { mStart: st.music.mStart || 0, mVol: st.music.mVol ?? 0.8, mFade: st.music.mFade ?? true, cVol: st.music.cVol ?? 1 });
   }
@@ -560,7 +619,7 @@ async function openFile(f, st) {
   if (!S.music) await loadSavedMusic();
   $('#home').hidden = true; $('#ed').hidden = false; showExportName();
   V.currentTime = S.t;
-  showTab(curTab); updCapUI(); updLayUI(); fitZoom(); buildFilm(); mark();
+  showTab(curTab); updCapUI(); updLayUI(); updTitleUI(); fitZoom(); buildFilm(); mark(); resetHist();
   if (S.dur > 15 * 60) toast('Long video! The phone version is best for clips under a few minutes.', 6000);
 }
 $('#back').onclick = () => { pause(); saveState(); $('#ed').hidden = true; $('#home').hidden = false; showResume(); };
@@ -573,10 +632,31 @@ async function idbPut(k, v) { const d = await idb(); return new Promise((res, re
 async function idbGet(k) { const d = await idb(); return new Promise((res, rej) => { const r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 let saveT = 0;
 function saveState() {
-  if (!S.file) return; clearTimeout(saveT);
-  saveT = setTimeout(() => idbPut('state', { name: S.name, expName: S.expName || '', dur: S.dur, in: S.in, out: S.out, pan: S.pan, panY: S.panY, fmt: S.fmt,
+  if (!S.file) return; noteHist(); clearTimeout(saveT);
+  saveT = setTimeout(() => idbPut('state', { name: S.name, expName: S.expName || '', dur: S.dur, in: S.in, out: S.out, cuts: S.cuts, title: S.title, pan: S.pan, panY: S.panY, fmt: S.fmt,
     music: { mStart: S.mStart, mVol: S.mVol, mFade: S.mFade, cVol: S.cVol }, words: S.words ? S.words.map(w => ({ w: w.w, s: w.s, e: w.e })) : null }).catch(() => {}), 400);
 }
+/* undo / redo: every change ends in saveState, which notes what the edit looked like */
+let hist = [], redoL = [], histNow = '', histT = 0;
+const histSnap = () => JSON.stringify({ in: S.in, out: S.out, cuts: S.cuts, title: S.title, pan: S.pan, panY: S.panY, fmt: S.fmt, mode: S.mode, cam: S.cam, cap: S.cap, words: S.words,
+  mStart: S.mStart, mVol: S.mVol, mFade: S.mFade, cVol: S.cVol });
+function resetHist() { clearTimeout(histT); histT = 0; hist = []; redoL = []; histNow = histSnap(); updUndo(); }
+function noteHist() { if (histNow) { clearTimeout(histT); histT = setTimeout(commitHist, 350); } }   // one step for a whole slider drag
+function commitHist() {
+  clearTimeout(histT); histT = 0; const s = histSnap(); if (s === histNow) return;
+  hist.push(histNow); if (hist.length > 60) hist.shift(); redoL = []; histNow = s; updUndo();
+}
+function goHist(from, to) {
+  commitHist(); if (!from.length) return;
+  if (S.playing) pause();
+  to.push(histNow); histNow = from.pop(); const o = JSON.parse(histNow), ver = Date.now();
+  Object.assign(S, o); if (S.words) S.words.ver = ver; groupsKey = ''; cutFrom = null;
+  setFmt(S.fmt); updCapUI(); updMusicUI(); updTitleUI(); if (curTab === 'cap') paintCapTiles();
+  layTrim(); seek(clamp(S.t, S.in, S.out)); saveLook(); clearTimeout(histT); histT = 0; updUndo();
+}
+const undo = () => goHist(hist, redoL), redo = () => goHist(redoL, hist);
+function updUndo() { $('#undo').disabled = !hist.length; $('#redo').disabled = !redoL.length; }
+$('#undo').onclick = undo; $('#redo').onclick = redo;
 async function showResume() {
   try {
     const f = await idbGet('file'); if (!f || !f.blob) return;
@@ -612,15 +692,21 @@ V.addEventListener('ended', () => { if (!S.playing) return; S.t = S.out; if (S.e
 function loop() {
   if (S.playing && !V.seeking) {
     S.t = V.currentTime;
-    if (S.t >= S.out) { S.t = S.out; if (S.exporting) finishExport(); else pause(); }
+    const cut = S.t < S.out && cutAt(S.t);
+    if (cut && cut[1] < S.out - 0.02) {   // jump over a part that was cut out (the recorder waits meanwhile)
+      if (S.exporting && rec && rec.state === 'recording') { rec.pause(); V.addEventListener('seeked', () => { if (rec && rec.state === 'paused') rec.resume(); }, { once: true }); }
+      V.currentTime = S.t = cut[1];
+    } else if (S.t >= S.out || cut) { S.t = S.out; if (S.exporting) finishExport(); else pause(); }
     dirty = true;
   }
+  if (FE) return requestAnimationFrame(loop);   // a fast export is using the drawing code
   syncMusic();
   if (dirty) {
     dirty = false; render(ctx, cv.width, cv.height);
-    $('#tc').textContent = fmt(S.t - S.in) + ' / ' + fmt(S.out - S.in);
-    $('#fsbar i').style.width = clamp((S.t - S.in) / Math.max(0.1, S.out - S.in), 0, 1) * 100 + '%';
-    if (S.exporting) $('#x-bar').style.width = clamp((S.t - S.in) / Math.max(0.1, S.out - S.in), 0, 1) * 100 + '%';
+    const o = outT(S.t), T = outLen(), done = clamp(o / Math.max(0.1, T), 0, 1) * 100 + '%';
+    $('#tc').textContent = fmt(o) + ' / ' + fmt(T);
+    $('#fsbar i').style.width = done; if (cutFrom != null) layCuts();
+    if (S.exporting) $('#x-bar').style.width = done;
     else followStrip();
   }
   requestAnimationFrame(loop);
@@ -663,7 +749,20 @@ function layTrim() {
   $('#dimR').style.left = xo + 'px'; $('#dimR').style.width = Math.max(0, padX + S.dur * pps - xo) + 'px';
   $('#sel').style.left = xi + 'px'; $('#sel').style.width = (xo - xi) + 'px';
   $('#hL').style.left = xi + 'px'; $('#hR').style.left = xo + 'px';
-  updLen();
+  layCuts(); updLen();
+}
+// Cut-out parts are striped red on the strip; tap one to bring it back.
+let cutFrom = null;   // where a cut starts, while choosing its end
+function layCuts() {
+  const L = S.cuts.map(([a, b], i) => [a, b, i]); if (cutFrom != null) L.push([Math.min(cutFrom, S.t), Math.max(cutFrom, S.t), -1]);
+  const box = $('#cuts'); while (box.children.length < L.length) box.appendChild(document.createElement('div')); while (box.children.length > L.length) box.lastChild.remove();
+  L.forEach(([a, b, i], k) => { const d = box.children[k], w = (b - a) * pps; d.className = 'cut' + (i < 0 ? ' new' : ''); d.dataset.i = i; d.style.left = padX + a * pps + 'px'; d.style.width = Math.max(3, w) + 'px'; d.textContent = i >= 0 && w > 26 ? '✕' : ''; });
+}
+function updCutUI() {
+  const on = cutFrom != null;
+  $('#cut-go').textContent = on ? '✂ Cut up to here' : '✂ Cut a part out'; $('#cut-go').classList.toggle('primary', on); $('#cut-no').hidden = !on;
+  $('#trim-tip').textContent = on ? 'Swipe the strip to where the part ends, then tap Cut up to here.' : S.cuts.length ? 'Tap a red part on the strip to bring it back.' : 'Swipe the strip to move through the clip. Drag the yellow handles, or use the buttons, to cut the start and end.';
+  layCuts(); updLen(); mark();
 }
 function followStrip() {
   const want = S.t * pps;
@@ -718,11 +817,27 @@ for (const h of [$('#hL'), $('#hR')]) {
     };
   });
 }
+$('#cut-go').onclick = () => {
+  if (S.playing) pause();
+  if (cutFrom == null) {
+    if (S.t < S.in || S.t > S.out - 0.1 || cutAt(S.t)) return toast('Move to where the part you want gone starts');
+    cutFrom = S.t; return updCutUI();
+  }
+  const a = Math.max(S.in, Math.min(cutFrom, S.t)), b = Math.min(S.out, Math.max(cutFrom, S.t));
+  if (b - a < 0.1) return toast('Swipe the strip to where the part ends first');
+  const was = S.cuts, L = [...S.cuts, [a, b]].sort((x, y) => x[0] - y[0]), out = [];
+  for (const c of L) { const p = out[out.length - 1]; if (p && c[0] <= p[1] + 0.05) p[1] = Math.max(p[1], c[1]); else out.push([...c]); }
+  S.cuts = out;
+  if (outLen() < 0.3 || keepSegs().every(s => cutAt((s.a + s.b) / 2))) { S.cuts = was; return toast('That would leave nothing'); }
+  cutFrom = null; updCutUI(); seek(Math.max(S.in, a - 1)); saveState(); play();   // hear how the cut sounds
+};
+$('#cut-no').onclick = () => { cutFrom = null; updCutUI(); };
+$('#cuts').onclick = e => { const i = e.target.dataset.i; if (i == null || +i < 0) return; S.cuts = S.cuts.filter((_, k) => k !== +i); updCutUI(); saveState(); toast('Brought back'); };
 $('#setin').onclick = () => { if (S.t >= S.out - 0.3) return toast('Move before the end first'); S.in = S.t; layTrim(); saveState(); };
 $('#setout').onclick = () => { if (S.t <= S.in + 0.3) return toast('Move after the start first'); S.out = S.t; layTrim(); saveState(); };
-$('#resettrim').onclick = () => { S.in = 0; S.out = S.dur; layTrim(); saveState(); };
+$('#resettrim').onclick = () => { S.in = 0; S.out = S.dur; S.cuts = []; cutFrom = null; layTrim(); updCutUI(); saveState(); };
 function updLen() {
-  const T = S.out - S.in, wide = !isTall(S.fmt), over = (wide ? WIDE_PLATFORMS : PLATFORMS).filter(p => T > p.max + 0.05), el = $('#lenchip');
+  const T = outLen(), wide = !isTall(S.fmt), over = (wide ? WIDE_PLATFORMS : PLATFORMS).filter(p => T > p.max + 0.05), el = $('#lenchip');
   el.className = over.length ? 'warn' : 'ok';
   el.textContent = mmss(T) + ' · ' + (over.length ? '⚠ too long for ' + over.map(p => p.k).join(', ') : wide ? '✓ fits YouTube & X' : '✓ fits Shorts & Reels');
 }
@@ -751,9 +866,10 @@ let curTab = 'trim';
 function showTab(t) {
   curTab = t;
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === t);
-  for (const k of ['trim', 'music', 'layout', 'cap']) $('#p-' + k).hidden = t !== k;
+  for (const k of ['trim', 'music', 'text', 'layout', 'cap']) $('#p-' + k).hidden = t !== k;
   if (t === 'music') updMusicUI();
   if (t === 'cap') paintCapTiles();
+  if (t === 'trim') updCutUI(); else if (cutFrom != null) { cutFrom = null; layCuts(); mark(); }
 }
 $('#tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
 
@@ -836,6 +952,19 @@ function closeCam(ok) {
 $('#cam-ok').onclick = () => closeCam(true);
 $('#cam-cancel').onclick = () => closeCam(false);
 
+/* ---------------- title text ---------------- */
+$('#ti-color').innerHTML = ['#ffffff', '#ffd400', '#ff4d6a', '#38bdf8', '#22c55e', '#111318'].map(c => `<button data-v="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('');
+function updTitleUI() {
+  const C = S.title; if ($('#ti-text').value !== C.text) $('#ti-text').value = C.text;
+  for (const k of ['pos', 'color', 'look']) for (const b of $('#ti-' + k).children) b.classList.toggle('on', b.dataset.v === C[k]);
+  $('#ti-size').value = C.size; $('#ti-size-o').textContent = C.size; $('#ti-secs').checked = !!C.secs;
+}
+const setTitle = o => { S.title = { ...S.title, ...o }; updTitleUI(); if (o.secs && outT(S.t) >= o.secs) seek(S.in); mark(); saveState(); };
+$('#ti-text').oninput = e => setTitle({ text: e.target.value });
+for (const k of ['pos', 'color', 'look']) $('#ti-' + k).onclick = e => { const b = e.target.closest('[data-v]'); if (b) setTitle({ [k]: b.dataset.v }); };
+$('#ti-size').oninput = e => setTitle({ size: +e.target.value });
+$('#ti-secs').oninput = e => setTitle({ secs: e.target.checked ? 3 : 0 });
+
 /* ---------------- captions ---------------- */
 $('#cap-font').innerHTML = CAP_FONTS.map(([v, n]) => `<option value='${v}'>${n}</option>`).join('');
 $('#capstyles').innerHTML = Object.entries(CAP_STYLES).map(([k, v]) => `<button data-capstyle="${k}"><canvas width="240" height="135" data-captile="${k}"></canvas><span>${v.name}</span></button>`).join('');
@@ -878,9 +1007,9 @@ for (const [id, k, num] of [['cap-size', 'size', 1], ['cap-pos', 'pos', 1], ['ca
 // The caption lines inside the trimmed part, each editable.
 function renderPhrases() {
   const G = capGroups(), el = $('#phrases');
-  const vis = G.map((g, gi) => ({ g, gi })).filter(({ g }) => g.e > S.in && g.s < S.out);
+  const vis = G.map((g, gi) => ({ g, gi })).filter(({ g }) => g.e > S.in && g.s < S.out && !cutAt((g.s + g.e) / 2));
   if (!vis.length) { el.innerHTML = '<p class="muted">No words were heard in this part of the clip.</p>'; return; }
-  el.innerHTML = vis.map(({ g, gi }) => `<div class="phr"><small>${fmt(Math.max(0, g.s - S.in))}</small><input type="text" data-g="${gi}" value="${g.ix.map(i => S.words[i].w).join(' ').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}" enterkeyhint="done"></div>`).join('');
+  el.innerHTML = vis.map(({ g, gi }) => `<div class="phr"><small>${fmt(outT(g.s))}</small><input type="text" data-g="${gi}" value="${g.ix.map(i => S.words[i].w).join(' ').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}" enterkeyhint="done"></div>`).join('');
 }
 $('#phrases').addEventListener('focusin', e => { const i = e.target.dataset.g; if (i != null) { const g = capGroups()[+i]; if (g) { if (S.playing) pause(); seek(clamp(g.s + 0.02, S.in, S.out)); } } });
 $('#phrases').addEventListener('change', e => {
@@ -1022,7 +1151,7 @@ async function setMusic(blob, name) {
   try {
     await new Promise((res, rej) => { MU.onloadedmetadata = res; MU.onerror = () => rej(new Error('bad')); setTimeout(() => rej(new Error('slow')), 15000); });
   } catch (e) { S.music = null; MU.removeAttribute('src'); toast("This phone can't play that song. Try an MP3 or M4A file.", 6000); return false; }
-  S.music = { name: String(name || 'Song').replace(/\.[^.]+$/, ''), dur: MU.duration || 1 };
+  S.music = { name: String(name || 'Song').replace(/\.[^.]+$/, ''), dur: MU.duration || 1, blob };
   if (S.mStart >= S.music.dur) S.mStart = 0;
   updMusicUI(); mark(); return true;
 }
@@ -1065,7 +1194,144 @@ for (const [id, k] of [['mu-vol', 'mVol'], ['mu-start', 'mStart'], ['cl-vol', 'c
 // Moving "Song starts at" plays the clip from its start, so you hear where the song comes in.
 $('#mu-start').addEventListener('change', () => { if (!S.playing) { seek(S.in); play(); } });
 
-/* ---------------- export: plays the edit once and records it as a video in the chosen shape ---------------- */
+/* ---------------- fast export: decodes, draws and encodes the video directly, as quickly as the phone can ---------------- */
+// Used when the phone's browser can do it (iOS 16.4 and newer). Every shape is made in the same pass. If anything goes wrong,
+// runExport falls back to playing the clip and recording it.
+let FE = null;   // the fast export that is running: { cancel }
+let mbLib = null;
+const mediaLib = () => mbLib || (mbLib = import('./vendor/mediabunny.min.mjs').catch(e => { mbLib = null; throw e; }));
+const fastOK = () => typeof VideoEncoder !== 'undefined' && typeof VideoDecoder !== 'undefined';
+const stopped = () => { if (!FE || FE.cancel) throw new Error('Cancelled'); };
+const openInput = async () => { const M = await mediaLib(); return new M.Input({ source: new M.BlobSource(S.file), formats: M.ALL_FORMATS }); };
+// Pictures per second of the clip (0 = unknown), to offer 60 fps when it has them.
+async function clipFps() {
+  if (S.srcFps != null) return S.srcFps;
+  const f = S.file;
+  try { const v = await (await openInput()).getPrimaryVideoTrack(), r = (await v.computePacketStats(90)).averagePacketRate; if (f === S.file) S.srcFps = r; return r; } catch (e) { return 0; }
+}
+// Collects the finished file in pieces the phone can keep out of memory.
+function fileWriter(M) {
+  let file = new Blob([]);
+  const target = new M.StreamTarget(new WritableStream({ write({ data, position }) {
+    if (position >= file.size) file = new Blob([file, position > file.size ? new Uint8Array(position - file.size) : '', data]);
+    else file = new Blob([file.slice(0, position), data, file.slice(position + data.byteLength)]);   // sizes filled in at the end
+  } }), { chunked: true, chunkSize: 4 * 1024 * 1024 });
+  return { target, get: type => new Blob([file], { type }) };
+}
+// The clip's own sound, piece by piece in the order of the finished video: { L, R, at } (at = first sample in the result).
+async function* clipSound(M, track, segs, rate, whole) {
+  const two = b => { const n = b.numberOfChannels, L = b.getChannelData(0), R = n > 1 ? b.getChannelData(1) : L; if (n < 6) return [L, R];
+    const C = b.getChannelData(2), l = new Float32Array(L.length), r = new Float32Array(L.length); for (let i = 0; i < l.length; i++) { l[i] = L[i] * 0.7 + C[i] * 0.5; r[i] = R[i] * 0.7 + C[i] * 0.5; } return [l, r]; };
+  if (whole) {   // decoded in one go
+    const [L, R] = two(whole.buf);
+    for (const s of segs) for (let t = s.a; t < s.b; t += 1) {
+      const a = Math.round((t - whole.from) * rate), b = Math.round((Math.min(s.b, t + 1) - whole.from) * rate), lo = Math.max(0, a);
+      if (b > lo && lo < L.length) yield { L: L.subarray(lo, b), R: R.subarray(lo, b), at: Math.round((s.o + t - s.a) * rate) + lo - a };
+    }
+    return;
+  }
+  const sink = new M.AudioBufferSink(track);
+  for (const s of segs) for await (const { buffer, timestamp } of sink.buffers(s.a, s.b)) {
+    const [L, R] = two(buffer), a = Math.round((timestamp - s.a) * rate), lo = Math.max(0, -a), hi = Math.min(L.length, Math.round((s.b - s.a) * rate) - a);
+    if (hi > lo) yield { L: L.subarray(lo, hi), R: R.subarray(lo, hi), at: Math.round(s.o * rate) + a + lo };
+  }
+}
+const offline = rate => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, rate);
+const decodeAll = (data, rate) => new Promise((res, rej) => { const p = offline(rate).decodeAudioData(data, res, rej); if (p && p.then) p.then(res, rej); });
+// For phones that can't decode sound piece by piece (before iOS 26): copies just the needed sound into a small file and decodes that.
+async function soundAlone(M, track, from, to) {
+  const target = new M.BufferTarget(), out = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: 'in-memory' }), target });
+  const src = new M.EncodedAudioPacketSource(track.codec), sink = new M.EncodedPacketSink(track), meta = { decoderConfig: await track.getDecoderConfig() };
+  out.addAudioTrack(src); await out.start();
+  let p = (await sink.getPacket(Math.max(0, from))) || (await sink.getFirstPacket()); const t0 = p.timestamp;
+  for (; p && p.timestamp < to; p = await sink.getNextPacket(p)) { stopped(); await src.add(p.clone({ timestamp: p.timestamp - t0 }), meta); }
+  await out.finalize();
+  return { buf: await decodeAll(target.buffer, 48000), from: t0 };
+}
+async function fastExport(fmts, onProgress) {
+  const M = await mediaLib(); stopped();
+  const input = await openInput(), vt = await input.getPrimaryVideoTrack(), at = await input.getPrimaryAudioTrack();
+  if (!vt || !(await vt.canDecode())) throw new Error("can't decode this video");
+  const segs = keepSegs(), T = outLen(), fps = S.fps60 && (await clipFps()) > 45 ? 60 : 30, frames = Math.max(1, Math.round(T * fps)), bitrate = fps === 60 ? 14e6 : 10e6;
+  let codec = null;
+  for (const c of ['avc', ...(isIOS ? [] : ['vp9'])]) { let ok = true; for (const f of fmts) ok = ok && await M.canEncodeVideo(c, { width: FORMATS[f][0], height: FORMATS[f][1], bitrate }); if (ok) { codec = c; break; } }
+  if (!codec) throw new Error("can't encode video");
+  // sound: one common sample rate, so the clip's own sound is never resampled when it doesn't have to be
+  const sound = !!at || !!S.music; let rate = 48000, whole = null, track = null, song = null;
+  if (at) {
+    if ((at.sampleRate === 44100 || at.sampleRate === 48000) && await at.canDecode()) { track = at; rate = at.sampleRate; }
+    else whole = await soundAlone(M, at, segs[0].a - 0.2, segs[segs.length - 1].b + 0.2);
+  }
+  if (S.music) song = await decodeAll(await S.music.blob.arrayBuffer(), rate);
+  if (sound && !(await M.canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: rate, bitrate: 160000 }))) (await import('./vendor/aac-encoder.min.mjs')).registerAacEncoder();
+  stopped();
+  const outs = [];
+  try {
+    for (const f of fmts) {
+      const c = document.createElement('canvas'); [c.width, c.height] = FORMATS[f];
+      const w = fileWriter(M), out = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: false }), target: w.target });
+      const v = new M.CanvasSource(c, { codec, bitrate, keyFrameInterval: 2 }), a = sound ? new M.AudioBufferSource({ codec: 'aac', bitrate: 160000 }) : null;
+      out.addVideoTrack(v, { frameRate: fps }); if (a) out.addAudioTrack(a);
+      outs.push({ f, c, g: c.getContext('2d', { alpha: false }), w, out, v, a }); await out.start();
+    }
+    const picture = async () => {
+      const big = Math.max(vt.displayWidth, vt.displayHeight), k = Math.min(1, 2560 / big), size = k < 1 ? { width: Math.round(vt.displayWidth * k), height: Math.round(vt.displayHeight * k), fit: 'fill' } : {};
+      const times = []; let si = 0;
+      for (let n = 0; n < frames; n++) { const o = n / fps + 1e-4; while (si < segs.length - 1 && o >= segs[si + 1].o) si++; times.push(Math.min(segs[si].a + o - segs[si].o, segs[si].b)); }
+      let n = 0, have = false;
+      for await (const r of new M.CanvasSink(vt, { poolSize: 2, ...size }).canvasesAtTimestamps(times)) {
+        stopped();
+        if (r) { SRC = r.canvas; SRC.videoWidth = SRC.width; SRC.videoHeight = SRC.height; have = true; }
+        const was = [S.t, S.fmt];
+        try { for (const o of outs) { S.t = times[n]; S.fmt = o.f; render(o.g, o.c.width, o.c.height, have); } } finally { [S.t, S.fmt] = was; }
+        await Promise.all(outs.map(o => o.v.add(n / fps, 1 / fps)));
+        if (++n % 10 === 0) onProgress(n / frames);
+      }
+      for (const o of outs) o.v.close();
+    };
+    const mix = async () => {
+      if (!sound) return;
+      const N = Math.round(T * rate), ctxA = offline(rate); let w0 = 0, len = 0, L, R, gain = S.cVol;
+      const open = () => { len = Math.min(rate, N - w0); L = new Float32Array(len); R = new Float32Array(len); };
+      const flush = async () => {
+        stopped();
+        if (song) {
+          const n = song.length, sl = song.getChannelData(0), sr = song.numberOfChannels > 1 ? song.getChannelData(1) : sl, start = Math.round(S.mStart * rate);
+          let vol = 0;
+          for (let i = 0; i < len; i++) { if (i % 64 === 0) vol = musicVolOut((w0 + i) / rate, T); const j = (start + w0 + i) % n; L[i] += sl[j] * vol; R[i] += sr[j] * vol; }
+        }
+        for (let i = 0; i < len; i++) { L[i] = Math.max(-1, Math.min(1, L[i])); R[i] = Math.max(-1, Math.min(1, R[i])); }
+        const b = ctxA.createBuffer(2, len, rate); b.getChannelData(0).set(L); b.getChannelData(1).set(R);
+        for (const o of outs) await o.a.add(b);
+        w0 += len; if (w0 < N) open();
+      };
+      open();
+      if (at) for await (const p of clipSound(M, track, segs, rate, whole)) {
+        for (let i = 0; i < p.L.length && w0 < N;) {
+          const x = p.at + i;
+          if (x < w0) { i += w0 - x; continue; }
+          if (x >= w0 + len) { await flush(); continue; }
+          const n = Math.min(p.L.length - i, w0 + len - x);
+          for (let j = 0; j < n; j++) { L[x - w0 + j] = p.L[i + j] * gain; R[x - w0 + j] = p.R[i + j] * gain; }
+          i += n;
+        }
+        if (w0 >= N) break;
+      }
+      while (w0 < N) await flush();
+      for (const o of outs) o.a.close();
+    };
+    await Promise.all([picture(), mix()]); stopped();
+    const files = [];
+    for (const o of outs) { await o.out.finalize(); files.push(o.w.get('video/mp4')); }
+    return files;
+  } catch (e) {
+    if (FE) FE.cancel = true;   // stops the other half
+    for (const o of outs) o.out.cancel().catch(() => {});
+    throw e;
+  } finally { SRC = null; }
+}
+
+/* ---------------- export: asks for the shape, then uses the fast export, or plays the edit once and records it as a video in the chosen shape ---------------- */
 let rec = null, expFiles = [], wakeLock = null, expKeep = null;
 function pickMime() {
   const c = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
@@ -1077,35 +1343,54 @@ const iconBox = html => `<span style="flex:none;width:34px;display:flex;gap:4px;
 $('#export').onclick = () => {
   if (!S.file || S.exporting) return;
   $('#exp-name').blur(); pause(); document.body.classList.remove('full');
-  const T = mmss(S.out - S.in), opts = [['16:9', 'Landscape', '16:9 · YouTube, X'], ['9:16', 'Vertical', '9:16 · Shorts, TikTok, Reels']];
+  const T = mmss(outLen()), opts = [['16:9', 'Landscape', '16:9 · YouTube, X'], ['9:16', 'Vertical', '9:16 · Shorts, TikTok, Reels']];
   if (S.fmt !== '16:9' && S.fmt !== '9:16') opts.unshift([S.fmt, FORMATS[S.fmt][2], S.fmt + ' · the shape you are editing']);
   $('#x-pick').innerHTML = opts.map(([f, n, d]) => `<button data-x="${f}" class="${f === S.fmt ? 'on' : ''}">${iconBox(shapeIcon(f))}<span>${n}<small>${d}</small></span></button>`).join('') +
-    `<button data-x="both">${iconBox(shapeIcon('16:9', 16) + shapeIcon('9:16', 16))}<span>Both<small>Landscape and vertical, one after the other</small></span></button>`;
+    `<button data-x="both">${iconBox(shapeIcon('16:9', 16) + shapeIcon('9:16', 16))}<span>Both<small>Landscape and vertical at once</small></span></button>`;
   $('#exp').hidden = false; $('#x-pick').hidden = false; $('#x-barw').hidden = true; $('#x-save').hidden = true;
   $('#x-title').textContent = 'Save as…'; $('#x-cancel').textContent = 'Cancel';
-  $('#x-msg').textContent = `Your clip is ${T} long. Saving plays it once per shape while it records, so keep 22-clips open and the screen on.`;
+  $('#x-msg').textContent = `Your clip is ${T} long. Keep 22-clips open while it saves.`;
+  $('#x-60w').hidden = true; $('#x-60').checked = !!S.fps60;
+  if (fastOK()) clipFps().then(r => { $('#x-60w').hidden = !(r > 45) || $('#x-pick').hidden; });
 };
+try { S.fps60 = localStorage.getItem('22clips-m-60') === '1'; } catch (e) {}
+$('#x-60').oninput = e => { S.fps60 = e.target.checked; try { localStorage.setItem('22clips-m-60', S.fps60 ? '1' : '0'); } catch (er) {} };
 $('#x-pick').onclick = e => { const b = e.target.closest('[data-x]'); if (b) runExport(b.dataset.x === 'both' ? ['16:9', '9:16'] : [b.dataset.x]); };
 async function runExport(fmts) {
-  const mime = pickMime();
-  if (!mime || !cv.captureStream) return toast('This phone can\'t export videos yet. Please update iOS.', 6000);
-  ensureAudio(); if (AC) await AC.resume().catch(() => {});
-  $('#x-pick').hidden = true; $('#x-barw').hidden = false; $('#x-bar').style.width = '0';
+  const mime = pickMime(), live = !!mime && !!cv.captureStream;
+  if (!live && !fastOK()) return toast('This phone can\'t export videos yet. Please update iOS.', 6000);
+  ensureAudio(); if (AC) AC.resume().catch(() => {});
+  commitHist(); $('#x-60w').hidden = true; $('#x-pick').hidden = true; $('#x-barw').hidden = false; $('#x-bar').style.width = '0';
   try { wakeLock = navigator.wakeLock ? await navigator.wakeLock.request('screen') : null; } catch (e) { wakeLock = null; }
   expKeep = S.fmt; expFiles = []; S.exporting = true;
   const both = fmts.length > 1;
-  for (let i = 0; i < fmts.length && S.exporting; i++) {
-    const f = fmts[i];
-    $('#x-title').textContent = both ? `Exporting ${f === '16:9' ? 'landscape' : 'vertical'} (${i + 1} of 2)…` : 'Exporting…';
-    $('#x-msg').textContent = `It plays your video once while recording (about ${mmss(S.out - S.in)}). Keep 22-clips open and the screen on.`;
-    const blob = await recordOnce(f, mime);
-    if (!blob) break;
+  const keepFile = (f, blob) => {
     const ext = blob.type === 'video/mp4' ? 'mp4' : 'webm', base = S.expName ? S.expName + (both ? shapeSuffix(f) : '') : (S.name || 'my-video') + shapeSuffix(f);
     expFiles.push(new File([blob], base + '.' + ext, { type: blob.type }));
+  };
+  if (fastOK()) {
+    $('#x-title').textContent = both ? 'Exporting both…' : 'Exporting…'; $('#x-msg').textContent = 'Getting ready…';
+    const t0 = performance.now(); FE = { cancel: false };
+    try {
+      const files = await fastExport(fmts, p => {
+        $('#x-bar').style.width = p * 100 + '%'; const el = (performance.now() - t0) / 1000;
+        if (p > 0.04) $('#x-msg').textContent = `About ${Math.max(1, Math.round(el / p - el))} s left. Keep 22-clips open and the screen on.`;
+      });
+      files.forEach((b, i) => keepFile(fmts[i], b));
+    } catch (e) { if (S.exporting) { console.warn('fast export failed, recording instead', e); S.fastErr = String(e && e.message || e); $('#x-bar').style.width = '0'; } }
+    FE = null;
   }
-  const done = S.exporting && expFiles.length === fmts.length;
+  for (let i = 0; live && i < fmts.length && S.exporting && expFiles.length < fmts.length; i++) {
+    const f = fmts[i];
+    $('#x-title').textContent = both ? `Exporting ${f === '16:9' ? 'landscape' : 'vertical'} (${i + 1} of 2)…` : 'Exporting…';
+    $('#x-msg').textContent = `It plays your video once while recording (about ${mmss(outLen())}). Keep 22-clips open and the screen on.`;
+    const blob = await recordOnce(f, mime);
+    if (!blob) break;
+    keepFile(f, blob);
+  }
+  const wanted = S.exporting, done = wanted && expFiles.length === fmts.length;
   endExport();
-  if (!done) { $('#exp').hidden = true; return; }
+  if (!done) { $('#exp').hidden = true; if (wanted) toast("That didn't work. Please try again, or update iOS.", 6000); return; }
   $('#x-title').textContent = 'Done! 🎉'; $('#x-bar').style.width = '100%';
   $('#x-msg').textContent = expFiles.map(f => f.name).join(' and ') + (both ? ' are ready. Tap Save both videos, then "Save 2 Videos" to put them in Photos.' : ' is ready. Tap Save video, then "Save Video" to put it in Photos, or pick TikTok, YouTube or Instagram to post it.');
   $('#x-save').textContent = both ? '⬇ Save both videos' : '⬇ Save video';
@@ -1114,7 +1399,7 @@ async function runExport(fmts) {
 // Records the trimmed clip once in shape f. Resolves with the video, or null if it was cancelled.
 async function recordOnce(f, mime) {
   S.fmt = f; sizeCanvas(true);
-  S.t = S.in; V.currentTime = S.in;
+  S.t = keepSegs()[0].a; V.currentTime = S.t;
   await new Promise(r => { const d = () => { V.removeEventListener('seeked', d); r(); }; V.addEventListener('seeked', d); setTimeout(d, 3000); });
   render(ctx, cv.width, cv.height); await sleep(250);
   if (!S.exporting) return null;
@@ -1140,7 +1425,7 @@ function endExport() {
 }
 // The end of one recording (the next shape, if any, starts from runExport).
 function finishExport() { S.playing = false; V.pause(); MU.pause(); if (rec && rec.state !== 'inactive') rec.stop(); }
-function cancelExport() { S.exporting = false; if (rec) { rec._ok = false; if (rec.state !== 'inactive') rec.stop(); } }   // runExport tidies up
+function cancelExport() { S.exporting = false; if (FE) FE.cancel = true; if (rec) { rec._ok = false; if (rec.state !== 'inactive') rec.stop(); } }   // runExport tidies up
 $('#x-cancel').onclick = () => { if (S.exporting) cancelExport(); else $('#exp').hidden = true; };
 $('#x-save').onclick = async () => {
   if (!expFiles.length) return;

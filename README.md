@@ -40,19 +40,20 @@
 - **🏠 Home screen and series templates:** 22-clips opens on a Home screen with your series templates and recent projects (the **Home** button or Ctrl+H brings it back). Set up a series once (intro, outro, music, logo, caption look, format), then click **New template** or File › Save as series template and name it ("Griffey series", "World Series"…). Next time, click the template, import your game footage or VOD, and it drops straight in between the intro and the outro, with everything after it moving along. Then export. Untick the game footage when saving so it isn't kept in the template; save again with "Replace" to update a template.
 - **🗑 Remove files:** the ✕ on a file in Media takes it out of the project (and off the timeline, after asking).
 - **💾 Projects:** File › Save project (Ctrl+S) keeps your whole edit, captions and found clips in a small `.22clips` file that points to your videos. Reopen it any time from File › Open recent. If a video was moved, it asks you to find it. If 22-clips closes without saving, it offers your work back next time.
-- **⚡ Fast export:** your edit is rendered straight to an MP4 by FFmpeg instead of being played back in real time, using your graphics card (NVIDIA, Intel or AMD) when it can. You can keep using other apps while it works, and Cancel stops it cleanly.
+- **⚡ Fast export:** your edit is rendered straight to an MP4 by FFmpeg instead of being played back in real time, using your graphics card (NVIDIA, Intel or AMD) when it can. Long edits are rendered in several parts at the same time to use your whole processor. Pick 30 or 60 fps and the quality in the panel on the right (click an empty spot on the timeline to see it). You can keep using other apps while it works, and Cancel stops it cleanly.
+- **🐢 Slow motion and speed-up:** select a clip and pick a speed from ¼× to 4×; the sound and captions follow. **🔁 Add slow-mo replay** plays the clip again in half speed with the Instant replay transition. The copies it makes are kept in Videos › 22-clips Speed clips.
 - **📲 Post to your socials:** after exporting, one click opens the TikTok, YouTube, Instagram, X or Facebook upload page in your browser, and "Show the video file" lets you drag the video right in. You post it yourself; 22-clips never posts for you or asks for your passwords.
 - **Any shape:** 16:9 (YouTube), 9:16 (Shorts/TikTok/Reels), 1:1, 4:5, 3:4, 4:3 or 21:9. The preview, layouts, captions and export all follow the shape you pick. Square and tall shapes get the facecam layouts.
 
 ![Auto Clips finds the best moments in a long video](docs/auto-clips.png)
 
 ## 📱 Phone version (iPhone)
-Finish your clips on your phone: trim, add a music track, save landscape, vertical or both at once, plus captions, video shape (9:16, 4:5, 3:4, 1:1, 16:9, 4:3, 21:9) and layout (Zoomed in, Full frame, Facecam on top, Camera only), with a full-screen preview and a timeline you swipe with your thumb.
+Finish your clips on your phone: trim, cut parts out of the middle, add a music track, put a title on the picture, save landscape, vertical or both at once, plus captions, video shape (9:16, 4:5, 3:4, 1:1, 16:9, 4:3, 21:9) and layout (Zoomed in, Full frame, Facecam on top, Camera only), with undo, a full-screen preview and a timeline you swipe with your thumb.
 1. On your iPhone, open **https://victxr22-collab.github.io/22-clips/mobile.html** in Safari.
 2. Tap **Share**, then **Add to Home Screen**. 22-clips now opens like an app, full screen.
 3. Tap **Open a clip** and pick a video from Photos or Files. When you're done, tap the name at the top to rename it if you like, then tap **Export**, then **Save video** to put it in Photos or post it straight to TikTok, YouTube or Instagram.
 
-Everything runs on the phone (free, nothing is uploaded). Captions download a free speech model the first time, so use Wi-Fi. Export plays your Short once while recording it, so keep the app open until it finishes. Auto Clips stays on the PC app because it needs a computer's power.
+Everything runs on the phone (free, nothing is uploaded). Captions download a free speech model the first time, so use Wi-Fi. Export is made directly on the phone (iOS 16.4 or newer), usually quicker than the clip's own length; older phones play the clip once while recording it. Keep the app open until it finishes. Auto Clips stays on the PC app because it needs a computer's power.
 
 ## How to install (Windows)
 1. Go to **[Releases](../../releases/latest)** and download the `22-clips-Setup-….exe` file.
@@ -76,6 +77,7 @@ The first time you use captions or Auto Clips, it downloads the free AI models (
 | Path | What it is |
 | --- | --- |
 | `app/index.html` | The whole editor (HTML/CSS/JS, no dependencies). Also works opened directly in Chrome or Edge. |
+| `app/vendor/` | Libraries for the phone version's fast export ([Mediabunny](https://github.com/Vanilagy/mediabunny), MPL-2.0) |
 | `main.js` | Desktop window (Electron): exports folder, close warning, menu, reading audio with FFmpeg |
 | `preload.js` | Lets the editor ask the desktop app to read audio from big files |
 | `updater.js` | Checks GitHub Releases for a newer version |

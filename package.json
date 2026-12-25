@@ -1,7 +1,7 @@
 {
   "name": "22-clips",
   "productName": "22-clips",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "22-clips video editor",
   "main": "main.js",
   "author": "22-clips",
@@ -19,6 +19,7 @@
       "updater.js",
       "preload.js",
       "app/**",
+      "!app/vendor/**",
       "build/icon.ico",
       "build/icon-256.png"
     ],

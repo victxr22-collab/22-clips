@@ -2110,10 +2110,11 @@ function renderInspector() {
       <button data-cact="srt">⬇ Download subtitles (.srt)</button>
       <h3 style="margin-top:18px">Sound</h3>
       <label class="chk"><input type="checkbox" data-mix="norm"${S.mix.norm ? ' checked' : ''}> 🔊 Even out loudness on export (−14 LUFS, what YouTube, TikTok and Instagram play at)</label>
+      <p class="muted">Select a music clip to lower it automatically while you talk, or to add volume changes.</p>
       <h3 style="margin-top:18px">Export</h3>
-      <div class="row">${field('Frames per second', `<select data-mix="fps"><option value="30">30</option><option value="60"${S.mix.fps === 60 ? ' selected' : ''}>60 (smooth)</option></select>`)}
+      <div class="row">${field('Smoothness', `<select data-mix="fps"><option value="30">30 fps</option><option value="60"${S.mix.fps === 60 ? ' selected' : ''}>60 fps</option></select>`)}
         ${field('Quality', `<select data-mix="q">${[['small', 'Smaller file'], ['std', 'Normal'], ['high', 'Best']].map(([v, l]) => `<option value="${v}"${v === (S.mix.q || 'std') ? ' selected' : ''}>${l}</option>`).join('')}</select>`)}</div>
-      <p class="muted">60 looks smoother when your recording is 60 fps too, but takes about twice as long. Select a music clip to lower it automatically while you talk, or to add volume changes.</p>
+      <p class="muted">60 looks smoother when your recording is 60 fps too, but takes about twice as long.</p>
       <h3 style="margin-top:18px">Posting</h3>
       <button id="ideas-btn">💡 Title &amp; hashtag ideas</button>
       <div id="home-ideas" class="ideas"></div>
