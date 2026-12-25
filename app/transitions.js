@@ -192,9 +192,10 @@
   // Per-frame value as an expression of the frame number n (constant when it never changes).
   const perFrame = (vals, n = 'n') => vals.every(v => v === vals[0]) ? String(vals[0]) : vals.map((v, j) => v ? `eq(${n},${j})*${v}` : '').filter(Boolean).join('+') || '0';
   // Filters that turn the mixed picture into the finished transition (camera moves, blur, RGB split). '' if none.
-  function filters(T, N, s, W, H, tag) {
+  // N frames at fps frames a second. The "random" and shaky parts are timed in 30ths of a second, like the preview.
+  function filters(T, N, s, W, H, tag, fps = 30) {
     if (!T.fx) return '';
-    const k = Math.min(W, H) / 1080, F = Array.from({ length: N }, (_, j) => fxAt(T, j / N, j, s)), out = [], cmds = [];
+    const k = Math.min(W, H) / 1080, F = Array.from({ length: N }, (_, j) => fxAt(T, j / N, Math.floor(j * 30 / fps), s)), out = [], cmds = [];
     // spin first: turning and zooming both happen around the middle, and this way the zoom keeps the turned corners
     if (F.some(f => f.rot)) out.push(`rotate=a='${perFrame(F.map(f => +f.rot.toFixed(4)))}':c=black`);
     if (F.some(f => f.z !== 1 || f.sx !== 1 || f.dx || f.dy)) {
@@ -206,11 +207,11 @@
     const sg = f => +((f.blur || f.hblur) * k).toFixed(2), sv = f => +((f.blur || f.vblur) * k).toFixed(2);
     if (F.some(f => sg(f) > 0.3 || sv(f) > 0.3)) {
       out.push(`gblur@${tag}b=sigma=0:sigmaV=0`);
-      F.forEach((f, j) => cmds.push(`${(j / 30).toFixed(4)} gblur@${tag}b sigma ${sg(f) > 0.3 ? sg(f) : 0},gblur@${tag}b sigmaV ${sv(f) > 0.3 ? sv(f) : 0}`));
+      F.forEach((f, j) => cmds.push(`${(j / fps).toFixed(4)} gblur@${tag}b sigma ${sg(f) > 0.3 ? sg(f) : 0},gblur@${tag}b sigmaV ${sv(f) > 0.3 ? sv(f) : 0}`));
     }
     if (F.some(f => Math.round(f.rgb * k))) {
       out.push(`rgbashift@${tag}r=rh=0:bh=0`);
-      F.forEach((f, j) => { const v = Math.round(f.rgb * k); cmds.push(`${(j / 30).toFixed(4)} rgbashift@${tag}r rh ${-v},rgbashift@${tag}r bh ${v}`); });
+      F.forEach((f, j) => { const v = Math.round(f.rgb * k); cmds.push(`${(j / fps).toFixed(4)} rgbashift@${tag}r rh ${-v},rgbashift@${tag}r bh ${v}`); });
     }
     if (cmds.length) out.unshift(`sendcmd=c='${cmds.join(';')}'`);
     return out.join(',');
