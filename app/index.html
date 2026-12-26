@@ -168,7 +168,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 .trow.drop .lane{background:rgba(79,140,255,.12)}
 #rrow{position:sticky;top:0;z-index:15;background:var(--panel2)}
 #rrow .lab{background:var(--panel2)}
-#ruler{height:22px;position:relative;cursor:pointer;flex:1}
+#ruler{height:22px;position:relative;overflow:hidden;cursor:pointer;flex:1}
 #ruler .tick{position:absolute;top:0;height:100%;border-left:1px solid #444a55;padding-left:3px;font-size:10px;color:var(--mute);pointer-events:none}
 .trow.k-clip{height:68px}.trow.k-overlay{height:46px}.trow.k-text{height:34px}.trow.k-audio{height:38px}
 .clip.overlay{background-color:#a0522d}
@@ -1817,8 +1817,8 @@ function renderBin() {
     </div>`).join('');
 }
 function tickStep() {
-  const steps = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300];
-  return steps.find(s => s * S.pps >= 70) || 600;
+  const steps = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400];
+  return steps.find(s => s * S.pps >= 70) || Math.ceil(70 / S.pps / 14400) * 14400;
 }
 function clipDiv(kind, o, left, width, label, cls, thumb) {
   const d = document.createElement('div');
@@ -1891,6 +1891,7 @@ function renderTimeline() {
     }
     rowsEl.appendChild(row);
   }
+  $('#zoom').value = zoomToSlider(S.pps);   // how far out it goes depends on the length of the edit
   updPlayhead(); paintLanes();
 }
 // Draws the volume-change line and a 🎙 badge for auto-ducking on a timeline item.
@@ -2382,19 +2383,22 @@ function applyDrag(kind, o, orig, mode, dt, el, ev) {
   renderTimeline(); renderInspector();
 }
 /* ---------------- zoom ---------------- */
-const ZMIN = 2, ZMAX = 800; // pixels per second
-const zoomToSlider = p => Math.round(Math.log(p / ZMIN) / Math.log(ZMAX / ZMIN) * 1000);
-const sliderToZoom = v => ZMIN * Math.pow(ZMAX / ZMIN, v / 1000);
+const ZMAX = 800; // pixels per second
+const fitPps = () => { const sc = $('#scroll'); return Math.max(100, sc.clientWidth - LABW - 30) / Math.max(1, total()); };
+// All the way out always shows the whole edit, however long it is; short edits can shrink to 2 pixels per second.
+const zoomMin = () => Math.min(2, fitPps());
+const zoomToSlider = p => { const lo = zoomMin(); return Math.round(clamp(Math.log(p / lo) / Math.log(ZMAX / lo), 0, 1) * 1000); };
+const sliderToZoom = v => { const lo = zoomMin(); return lo * Math.pow(ZMAX / lo, v / 1000); };
 // Zoom while keeping time `at` (default: the playhead) at the same spot on screen.
 function setZoom(p, at = S.time, clientX = null) {
   const sc = $('#scroll'), r = sc.getBoundingClientRect();
   const vx = clientX != null ? clientX - r.left : clamp(LABW + at * S.pps - sc.scrollLeft, LABW, sc.clientWidth);
-  S.pps = clamp(p, ZMIN, ZMAX); $('#zoom').value = zoomToSlider(S.pps);
+  S.pps = clamp(p, Math.min(zoomMin(), S.pps), ZMAX);   // already further out (the edit got shorter): zooming out stays put
   renderTimeline();
   sc.scrollLeft = Math.max(0, LABW + at * S.pps - vx);
 }
 const zoomBy = f => setZoom(S.pps * f);
-function zoomFit() { const sc = $('#scroll'); setZoom((sc.clientWidth - LABW - 30) / Math.max(1, total()), 0); sc.scrollLeft = 0; }
+function zoomFit() { setZoom(fitPps(), 0); $('#scroll').scrollLeft = 0; }
 $('#scroll').addEventListener('scroll', paintLanesSoon, { passive: true });
 $('#scroll').addEventListener('wheel', e => {
   if (!e.ctrlKey && !e.metaKey && !e.altKey) return;   // plain wheel scrolls; Ctrl/Alt + wheel (or trackpad pinch) zooms
