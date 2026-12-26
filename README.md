@@ -22,6 +22,7 @@
   - **🎯 MLB The Show: Perfect perfects:** ready to use, nothing to teach. Finds every PERFECT / PERFECT swing in a whole stream, for left- and right-handed hitters.
   - **📈 Scoring plays: condense a full stream:** teach it your game's score bug once (click the bug to zoom in, box each team's score and a part that never changes, like the RANKED strip). It then reads the score through a whole multi-game VOD and clips every play where either team scores, starting a new game each time the score goes back to 0-0. Choose how long before and after each score change to keep, then **🎬 Export one condensed video**.
   - **🎞 Open the whole video in the editor, clips marked:** puts the full VOD on the timeline, cut at every clip it found. Found clips are gold, the rest is grey leftover footage you can still trim into other moments. Click **✂ Remove leftovers** when you're done (Undo brings them back).
+  - **⚾ MVP Baseball 2005 home runs, built in:** reads the words HOME RUN! and GRAND SLAM!, so it works for every team
   - **⚾ Baseball mode:** listens for the crack of the bat followed by the crowd going wild, and for the announcer's calls ("it's gone!", "home run", "way back"), so you get the big hits and home runs, not just loud parts.
   - **🎙 Talking mode:** finds strong hooks and complete thoughts in podcasts and vlogs. The crop follows the speaker's face.
   - **🎮 Gaming & loudest moments:** for any sport or gaming video.

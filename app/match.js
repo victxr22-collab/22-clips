@@ -36,6 +36,16 @@
     }
     return { score: best, x: bx, y: by };
   }
+  // How well a smaller learned graphic matches somewhere inside a bigger one (1 = it's in there).
+  function inside(big, t) {
+    let best = -1; const n = t.w * t.h;
+    for (let y = 0; y + t.h <= big.h; y++) for (let x = 0; x + t.w <= big.w; x++) {
+      let s = 0, s2 = 0, dot = 0;
+      for (let r = 0, k = 0; r < t.h; r++) for (let c = 0, o = (y + r) * big.w + x; c < t.w; c++, k++, o++) { const v = big.data[o]; s += v; s2 += v * v; dot += v * t.data[k]; }
+      const vs = s2 - s * s / n; if (vs > 1e-9) best = Math.max(best, dot / Math.sqrt(vs));
+    }
+    return best;
+  }
   // Score of one frame against a learned profile. The graphic shows up near the spots seen in the examples,
   // or anywhere else at the same height: baseball games put the HOME RUN banner on the left or the right
   // depending on which side the batter hits from, so one example covers both.
@@ -169,6 +179,6 @@
   function makeAnchor(frame, cw, x, y, w, h) {
     const d = patch(frame, cw, { x, y, w, h }); return d ? { x, y, w, h, data: d } : null;
   }
-  const api = { scoreTracker, makeAnchor, anchorScore, FW, FH, makeTemplate, nccAt, search, locate, frameScore, makeNegative, negScore, NEG_CUT };
+  const api = { scoreTracker, makeAnchor, anchorScore, FW, FH, makeTemplate, nccAt, search, inside, locate, frameScore, makeNegative, negScore, NEG_CUT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Match = api;
 })(this);
