@@ -176,7 +176,7 @@ ipcMain.handle('scan-graphic', async (e, file, proxyId, profile) => {
 const CACHE = () => path.join(app.getPath('userData'), 'converted');
 protocol.registerSchemesAsPrivileged([{ scheme: 'clips', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true, corsEnabled: true } }]);
 
-ipcMain.handle('probe-media', (_e, file) => new Promise(resolve => {
+const probeMedia = file => new Promise(resolve => {
   if (typeof file !== 'string' || !fs.existsSync(file)) return resolve(null);
   const ff = spawn(FFMPEG, ['-hide_banner', '-nostdin', '-i', file], { windowsHide: true });
   let err = '';
@@ -185,10 +185,12 @@ ipcMain.handle('probe-media', (_e, file) => new Promise(resolve => {
   ff.on('close', () => {
     const v = err.match(/Stream #[^\n]*Video: (\w+)/), a = err.match(/Stream #[^\n]*Audio: (\w+)/), d = err.match(/Duration: (\d+):(\d+):([\d.]+)/);
     const pix = err.match(/Stream #[^\n]*Video: [^\n]*?(yuv\w+|p010\w*)/);
-    resolve({ video: v ? v[1] : null, audio: a ? a[1] : null, pix: pix ? pix[1] : null,
+    const fps = err.match(/Stream #[^\n]*Video: [^\n]*?([\d.]+) fps/);
+    resolve({ video: v ? v[1] : null, audio: a ? a[1] : null, pix: pix ? pix[1] : null, fps: fps ? +fps[1] : 0,
       duration: d ? +d[1] * 3600 + +d[2] * 60 + +d[3] : 0, invalid: /Invalid data found/i.test(err) });
   });
-}));
+});
+ipcMain.handle('probe-media', (_e, file) => probeMedia(file));
 
 const SOCIALS = {
   tiktok: 'https://www.tiktok.com/tiktokstudio/upload',
@@ -224,7 +226,7 @@ ipcMain.handle('convert-media', (e, file, mode) => new Promise((resolve, reject)
   }
   args.push('-movflags', '+faststart', '-f', audioOnly ? 'ipod' : 'mp4', part);
   const ff = spawn(FFMPEG, args, { windowsHide: true });
-  if (isProxy) proxying = ff; else converting = ff;
+  if (isProxy) { proxying = ff; try { os.setPriority(ff.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {} } else converting = ff;   // the preview copy must not slow down editing or an export
   let err = '', last = 0;
   ff.stderr.on('data', d => {
     const s = d.toString(); err = (err + s).slice(-4000);
@@ -240,6 +242,34 @@ ipcMain.handle('convert-media', (e, file, mode) => new Promise((resolve, reject)
     reject(new Error(err.split('\n').filter(l => l && !/=/.test(l)).pop() || 'FFmpeg exit code ' + code));
   });
 }));
+// A slowed-down or sped-up copy of part of a video (k = speed). Kept with the user's videos, because projects point at these files.
+const SPEED_DIR = () => path.join(app.getPath('videos'), '22-clips Speed clips');
+ipcMain.handle('speed-copy', async (e, file, from, to, k) => {
+  if (typeof file !== 'string' || !fs.existsSync(file)) throw new Error('File not found');
+  from = Math.max(0, +from || 0); to = +to; k = +k;
+  if (!(to - from > 0.05) || !(k >= 0.1 && k <= 10)) throw new Error('Bad request');
+  const st = fs.statSync(file), id = crypto.createHash('sha1').update([file, st.size, st.mtimeMs, from.toFixed(3), to.toFixed(3), k].join('|')).digest('hex').slice(0, 8);
+  const out = path.join(SPEED_DIR(), `${safeName(path.basename(file, path.extname(file))).slice(0, 60)} ${k}x ${id}.mp4`), part = out + '.part';
+  if (fs.existsSync(out)) return fileInfo(out);
+  fs.mkdirSync(SPEED_DIR(), { recursive: true });
+  const info = await probeMedia(file), fps = (info && info.fps) || 30;
+  // slow motion from a 30 fps recording: blend the pictures in between, so it doesn't stutter
+  const vf = `setpts=(PTS-STARTPTS)/${k}` + (k < 1 && fps * k < 24 ? ',framerate=fps=30' : '') + ',scale=trunc(iw/2)*2:trunc(ih/2)*2';
+  const tempo = []; let left = k; while (left < 0.5) { tempo.push('atempo=0.5'); left /= 0.5; } while (left > 2) { tempo.push('atempo=2'); left /= 2; } tempo.push('atempo=' + left.toFixed(4));
+  const sound = info && info.audio ? ['-map', '0:a:0', '-af', 'asetpts=PTS-STARTPTS,' + tempo.join(','), '-c:a', 'aac', '-b:a', '192k'] : [];
+  await new Promise((resolve, reject) => {
+    const ff = spawn(FFMPEG, ['-nostdin', '-y', '-v', 'error', '-progress', 'pipe:2', '-nostats', '-hwaccel', 'auto', '-ss', from.toFixed(6), '-t', (to - from).toFixed(6), '-i', file,
+      '-map', '0:v:0', '-vf', vf, '-fpsmax', '60', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17', '-g', '30', '-pix_fmt', 'yuv420p', ...sound, '-movflags', '+faststart', '-f', 'mp4', part], { windowsHide: true });
+    converting = ff; let err = '';
+    ff.stderr.on('data', d => { const s = d.toString(), m = s.match(/out_time_us=(\d+)/); err = (err + s).slice(-4000); if (m) e.sender.send('convert-progress', +m[1] / 1e6); });
+    ff.on('error', er => { converting = null; reject(new Error("Couldn't start FFmpeg: " + er.message)); });
+    ff.on('close', code => {
+      converting = null; if (code === 0) return resolve();
+      fs.rmSync(part, { force: true }); reject(new Error(ff.killed ? 'Cancelled' : err.split('\n').filter(l => l && !/=/.test(l)).pop() || 'FFmpeg exit code ' + code));
+    });
+  });
+  fs.renameSync(part, out); return fileInfo(out);
+});
 ipcMain.handle('convert-cancel', () => { if (converting) converting.kill(); });
 // ---------- export folder ----------
 // Exports go to Downloads\22-clips until the user picks a folder of their own; the choice is remembered.
@@ -267,7 +297,7 @@ ipcMain.handle('export-dir-reset', () => { writeSettings({ exportDir: null }); c
 // straight to an MP4, much faster than playing it back in real time. Text, captions and pictures are drawn by
 // the editor once per change and handed over as transparent PNGs.
 const os = require('os');
-const jobs = new Map(); let exporting = null, exportCancelled = false;
+const jobs = new Map(); let exportCancelled = false;
 ipcMain.handle('export-job', () => {
   const id = crypto.randomBytes(8).toString('hex'), dir = path.join(os.tmpdir(), '22clips-export-' + id);
   fs.mkdirSync(dir, { recursive: true }); jobs.set(id, dir); return id;
@@ -285,70 +315,108 @@ ipcMain.handle('media-file', (_e, name, data) => {
   return p;
 });
 // Hardware video encoders (NVIDIA / Intel / AMD) are many times faster than the CPU. Each is tried once on a tiny
-// clip; the first that works is used, and libx264 (CPU) is the fallback.
+// clip; the first that works is used, and libx264 (CPU) is the fallback. Quality: std, high (bigger file) or small.
+const Q = (q, std, high, small) => String(q === 'high' ? high : q === 'small' ? small : std);
 const ENCODERS = [
-  ['h264_nvenc', ['-pix_fmt', 'yuv420p', '-preset', 'p4', '-rc', 'vbr', '-cq', '21', '-b:v', '0']],
-  ['h264_qsv', ['-pix_fmt', 'nv12', '-preset', 'faster', '-global_quality', '22']],
-  ['h264_amf', ['-pix_fmt', 'yuv420p', '-quality', 'speed', '-rc', 'cqp', '-qp_i', '20', '-qp_p', '22']],
+  ['h264_nvenc', q => ['-pix_fmt', 'yuv420p', '-preset', 'p4', '-rc', 'vbr', '-cq', Q(q, 21, 17, 26), '-b:v', '0']],
+  ['h264_qsv', q => ['-pix_fmt', 'nv12', '-preset', 'faster', '-global_quality', Q(q, 22, 18, 27)]],
+  ['h264_amf', q => ['-pix_fmt', 'yuv420p', '-quality', 'speed', '-rc', 'cqp', '-qp_i', Q(q, 20, 16, 25), '-qp_p', Q(q, 22, 18, 27)]],
 ];
-const X264 = ['libx264', ['-pix_fmt', 'yuv420p', '-preset', 'veryfast', '-crf', '20']];
+const X264 = ['libx264', q => ['-pix_fmt', 'yuv420p', '-preset', 'veryfast', '-crf', Q(q, 20, 17, 25)]];
 let hwEnc;   // undefined = not checked yet, null = none works
+let hwCheck = null;
 function findHwEncoder() {
   if (hwEnc !== undefined || process.env.FX_NO_HW) return Promise.resolve(hwEnc || null);
   const test = ([name, opts]) => new Promise(res => {
-    const ff = spawn(FFMPEG, ['-hide_banner', '-nostdin', '-f', 'lavfi', '-i', 'color=c=black:s=640x360:r=30:d=0.5', '-c:v', name, ...opts, '-f', 'null', '-'], { windowsHide: true });
+    const ff = spawn(FFMPEG, ['-hide_banner', '-nostdin', '-f', 'lavfi', '-i', 'color=c=black:s=640x360:r=30:d=0.5', '-c:v', name, ...opts('std'), '-f', 'null', '-'], { windowsHide: true });
     const t = setTimeout(() => ff.kill(), 8000);
     ff.on('error', () => { clearTimeout(t); res(false); }); ff.on('close', code => { clearTimeout(t); res(code === 0); });
   });
-  return (async () => { for (const e of ENCODERS) if (await test(e)) return (hwEnc = e); return (hwEnc = null); })();
+  return hwCheck || (hwCheck = (async () => { for (const e of ENCODERS) if (await test(e)) return (hwEnc = e); return (hwEnc = null); })());
 }
+// How many parts of the picture to render side by side. (Graphics cards allow only a few encoders at once.)
+const CORES = os.cpus().length || 4;
+const workersFor = hw => Math.min(hw ? 3 : 4, Math.max(1, CORES < 4 ? 1 : CORES < 8 ? 2 : CORES < 16 ? 3 : 4));
+ipcMain.handle('export-info', async () => ({ workers: workersFor(await findHwEncoder()) }));
+ipcMain.on('export-done', (_e, id) => { const dir = jobs.get(id); jobs.delete(id); if (dir) fs.rm(dir, { recursive: true, force: true }, () => {}); });
 ipcMain.handle('export-run', async (e, id, job) => {
+  const dir = jobs.get(id); if (!dir) throw new Error('Export job not found');
+  exportCancelled = false;
   const hw = await findHwEncoder();
-  try { return await runExport(e, id, job, hw || X264); }
+  try { return await runExport(e, dir, job, hw || X264); }
   catch (err) {
     if (!hw || !/^FFmpeg/.test(err.message)) throw err;
     hwEnc = null; console.warn('hardware encoder failed, using the CPU', err.message);   // e.g. an old graphics driver
-    return runExport(e, id, job, X264);
+    return runExport(e, dir, job, X264);
   }
 });
-const runExport = (e, id, job, enc) => new Promise((resolve, reject) => {
-  const dir = jobs.get(id); if (!dir) return reject(new Error('Export job not found'));
-  const done = () => { jobs.delete(id); fs.rm(dir, { recursive: true, force: true }, () => {}); };
-  const args = ['-hide_banner', '-nostdin', '-y'];
-  for (const inp of job.inputs) {
-    if (typeof inp.path !== 'string' || !fs.existsSync(inp.path)) { done(); return reject(new Error('Missing file: ' + path.basename(String(inp.path)))); }
-    if (inp.concat) { if (!inp.path.startsWith(dir)) { done(); return reject(new Error('Bad list')); } args.push('-f', 'concat', '-safe', '0'); }
-    else if (inp.image) args.push('-loop', '1', '-framerate', '30');
-    else args.push('-hwaccel', 'auto');
-    if (inp.ss > 0) args.push('-ss', (+inp.ss).toFixed(3));
-    if (inp.t > 0) args.push('-t', (+inp.t).toFixed(3));
-    args.push('-i', inp.path);
-  }
-  const graph = path.join(dir, 'graph.txt'); fs.writeFileSync(graph, String(job.graph));
-  const outDir = exportDir();
-  const name = safeName(job.name);
-  const out = uniquePath(outDir, name + '.mp4'), part = out + '.part';
-  args.push('-filter_complex_script', graph, '-map', '[vout]', '-map', '[aout]', '-t', (+job.T).toFixed(3), '-r', '30',
-    '-c:v', enc[0], ...enc[1], '-c:a', 'aac', '-b:a', '192k',
-    '-movflags', '+faststart', '-progress', 'pipe:2', '-f', 'mp4', part);
-  const ff = spawn(FFMPEG, args, { windowsHide: true }); exporting = ff; exportCancelled = false;
-  let err = '', last = 0;
+// Runs one FFmpeg of an export. onFrame gets how many frames are done.
+const exporting = new Set();
+const ffRun = (args, onFrame) => new Promise((resolve, reject) => {
+  if (exportCancelled) return reject(new Error('Cancelled'));
+  const ff = spawn(FFMPEG, ['-hide_banner', '-nostdin', '-y', ...args], { windowsHide: true }); exporting.add(ff);
+  let err = '';
   ff.stderr.on('data', d => {
     const s = d.toString(); err = (err + s).slice(-6000);
-    const m = s.match(/out_time_us=(\d+)/g);
-    if (m) { const sec = parseInt(m[m.length - 1].split('=')[1], 10) / 1e6; if (sec - last > 0.5) { last = sec; e.sender.send('export-progress', sec); } }
+    const m = onFrame && s.match(/^frame=(\d+)/gm); if (m) onFrame(+m[m.length - 1].slice(6));
   });
-  ff.on('error', er => { exporting = null; done(); reject(er); });
+  ff.on('error', er => { exporting.delete(ff); reject(new Error("Couldn't start FFmpeg: " + er.message)); });
   ff.on('close', code => {
-    exporting = null; if (code === 0 || exportCancelled || enc === X264) done();
-    if (exportCancelled) { fs.rm(part, { force: true }, () => {}); return reject(new Error('Cancelled')); }
-    if (code !== 0) { fs.rm(part, { force: true }, () => {}); console.error(err); return reject(new Error('FFmpeg: ' + (err.split('\n').filter(l => l && !/=/.test(l)).slice(-3).join(' ') || 'code ' + code))); }
-    fs.renameSync(part, out); lastExport = out; resolve(out);
+    exporting.delete(ff);
+    if (exportCancelled) return reject(new Error('Cancelled'));
+    if (code === 0) return resolve();
+    console.error(err); reject(new Error('FFmpeg: ' + (err.split('\n').filter(l => l && !/=/.test(l)).slice(-3).join(' ') || 'code ' + code)));
   });
 });
-ipcMain.handle('export-cancel', () => { if (exporting) { exportCancelled = true; exporting.kill(); } });
+const killExport = () => { for (const ff of exporting) ff.kill(); };
+function inputArgs(dir, inputs, sound) {
+  const args = [];
+  for (const inp of inputs) {
+    if (typeof inp.path !== 'string' || !fs.existsSync(inp.path)) throw new Error('Missing file: ' + path.basename(String(inp.path)));
+    if (inp.concat) { if (!inp.path.startsWith(dir)) throw new Error('Bad list'); args.push('-f', 'concat', '-safe', '0'); }
+    else if (inp.image) args.push('-loop', '1', '-framerate', String(+inp.fps || 30));
+    else args.push(...(sound ? ['-vn'] : ['-hwaccel', 'auto', '-an']));
+    if (inp.ss > 0) args.push('-ss', (+inp.ss).toFixed(6));
+    if (inp.t > 0) args.push('-t', (+inp.t).toFixed(6));
+    args.push('-i', inp.path);
+  }
+  return args;
+}
+// Renders the parts of the picture side by side, and the sound next to them, then joins everything without encoding again.
+async function runExport(e, dir, job, enc) {
+  const fps = job.fps === 60 ? 60 : 30, N = job.parts.length, workers = Math.min(N, workersFor(enc !== X264));
+  const total = job.parts.reduce((a, p) => a + p.frames, 0), done = new Array(N).fill(0); let last = 0;
+  const report = () => { const f = done.reduce((a, b) => a + b, 0) / total * 0.98; if (f - last > 0.004) { last = f; e.sender.send('export-progress', f); } };
+  const script = (name, text) => { const p = path.join(dir, name); fs.writeFileSync(p, String(text)); return p; };
+  const picture = async i => {
+    const p = job.parts[i], out = path.join(dir, `part${i}.mp4`);
+    await ffRun([...inputArgs(dir, p.inputs), '-filter_complex_script', script(`part${i}.txt`, p.graph), '-map', '[vout]', '-r', String(fps), '-an',
+      '-c:v', enc[0], ...enc[1](job.quality), ...(enc === X264 && workers > 1 ? ['-threads', String(Math.max(2, Math.ceil(CORES * 1.5 / workers)))] : []),
+      '-video_track_timescale', '90000', '-progress', 'pipe:2', '-nostats', '-f', 'mp4', out], n => { done[i] = Math.min(n, p.frames); report(); });
+    done[i] = p.frames; report();
+  };
+  const sound = path.join(dir, 'sound.m4a');
+  const audio = () => ffRun([...inputArgs(dir, job.audio.inputs, true), '-filter_complex_script', script('sound.txt', job.audio.graph), '-map', '[aout]', '-t', (+job.T).toFixed(3),
+    '-vn', '-c:a', 'aac', '-b:a', '192k', '-f', 'mp4', sound]);
+  let next = 0; const worker = async () => { while (next < N) await picture(next++); };
+  const tasks = [audio(), ...Array.from({ length: workers }, worker)];
+  try { await Promise.all(tasks); }
+  catch (err) { next = N; killExport(); await Promise.allSettled(tasks); throw exportCancelled ? new Error('Cancelled') : err; }
+  const list = script('parts.txt', 'ffconcat version 1.0\n' + job.parts.map((p, i) => `file part${i}.mp4\nduration ${(p.frames / fps).toFixed(6)}\n`).join(''));
+  const out = uniquePath(exportDir(), safeName(job.name) + '.mp4'), part = out + '.part';
+  try {
+    await ffRun(['-f', 'concat', '-safe', '0', '-i', N > 1 ? list : path.join(dir, 'part0.mp4'), '-i', sound, '-map', '0:v', '-map', '1:a', '-c', 'copy',
+      '-video_track_timescale', '90000', '-movflags', '+faststart', '-f', 'mp4', part].slice(N > 1 ? 0 : 4));
+  } catch (err) { fs.rmSync(part, { force: true }); throw err; }
+  fs.renameSync(part, out); lastExport = out; return out;
+}
+ipcMain.handle('export-cancel', () => { exportCancelled = true; killExport(); });
+// Working files left behind by an export that was cut off (a crash, a power cut).
+function cleanExports() {
+  try { for (const f of fs.readdirSync(os.tmpdir())) if (/^22clips-export-[0-9a-f]{16}$/.test(f)) fs.rmSync(path.join(os.tmpdir(), f), { recursive: true, force: true }); } catch {}
+}
 
-app.on('will-quit', () => { if (proxying) proxying.kill(); if (converting) converting.kill(); if (exporting) exporting.kill(); });
+app.on('will-quit', () => { if (proxying) proxying.kill(); if (converting) converting.kill(); exportCancelled = true; killExport(); for (const d of jobs.values()) fs.rmSync(d, { recursive: true, force: true }); });
 
 const MIME = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/mp4', webm: 'video/webm', mkv: 'video/webm', mp3: 'audio/mpeg', wav: 'audio/wav',
   m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', opus: 'audio/ogg', flac: 'audio/flac', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
@@ -612,5 +680,5 @@ const buildMenu = () => Menu.buildFromTemplate([
 
 app.setAppUserModelId('com.twentytwoclips.editor');
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-app.whenReady().then(() => { protocol.handle('clips', serveConverted); cleanCache(); Menu.setApplicationMenu(buildMenu()); createWindow(); updater.init(() => win); });
+app.whenReady().then(() => { protocol.handle('clips', serveConverted); cleanCache(); cleanExports(); setTimeout(findHwEncoder, 5000); Menu.setApplicationMenu(buildMenu()); createWindow(); updater.init(() => win); });
 app.on('window-all-closed', () => app.quit());

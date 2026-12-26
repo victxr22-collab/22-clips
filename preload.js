@@ -7,9 +7,11 @@ contextBridge.exposeInMainWorld('native', {
   exportFile: (id, name, data) => ipcRenderer.invoke('export-file', id, name, data),
   mediaFile: (name, data) => ipcRenderer.invoke('media-file', name, data),
   exportRun: (id, job, onProgress) => {
-    const h = (_e, s) => onProgress && onProgress(s); ipcRenderer.on('export-progress', h);
+    const h = (_e, f) => onProgress && onProgress(f); ipcRenderer.on('export-progress', h);   // f: 0 to 1
     return ipcRenderer.invoke('export-run', id, job).finally(() => ipcRenderer.removeListener('export-progress', h));
   },
+  exportInfo: () => ipcRenderer.invoke('export-info'),
+  exportDone: id => ipcRenderer.send('export-done', id),
   exportCancel: () => ipcRenderer.invoke('export-cancel'),
   // Projects (.22clips files), autosave, and the File menu.
   projectOpen: p => ipcRenderer.invoke('project-open', p || null),
@@ -71,6 +73,11 @@ contextBridge.exposeInMainWorld('native', {
     const h = (_e, sec) => onProgress && onProgress(sec);
     ipcRenderer.on('convert-progress', h);
     return ipcRenderer.invoke('convert-media', path, mode).finally(() => ipcRenderer.removeListener('convert-progress', h));
+  },
+  // A slow-motion or sped-up copy of part of a video.
+  speedCopy: (path, from, to, k, onProgress) => {
+    const h = (_e, sec) => onProgress && onProgress(sec); ipcRenderer.on('convert-progress', h);
+    return ipcRenderer.invoke('speed-copy', path, from, to, k).finally(() => ipcRenderer.removeListener('convert-progress', h));
   },
   cancelConvert: () => ipcRenderer.invoke('convert-cancel'),
   // Small grayscale frames of a short clip (teaching the home run graphic).
