@@ -88,97 +88,135 @@
   }
 
   // ---------- score bug ----------
-  // Watches the score numbers in a cropped picture of the game's score bug (any size: cw x ch, grayscale).
-  // prof = { cw, ch, boxes: [{x, y, w, h}] (one per team's score), anchors: [{x, y, w, h, data}] (steady parts of the bug) }.
-  // The numbers count only while every steady part is on screen (not during replays, inning breaks, menus).
-  // A number that changes and then holds for `hold` seconds is a new score. Only one team scores on a play,
-  // so when every team's number changes at the same moment it's a new game (the score went back to 0-0).
-  function patch(frame, cw, b, dx = 0, dy = 0) {
-    const d = new Float32Array(b.w * b.h); let s = 0;
-    for (let r = 0; r < b.h; r++) for (let c = 0; c < b.w; c++) { const v = frame[(b.y + dy + r) * cw + b.x + dx + c]; d[r * b.w + c] = v; s += v; }
-    const mean = s / d.length; let n = 0;
-    for (let i = 0; i < d.length; i++) { d[i] -= mean; n += d[i] * d[i]; }
-    n = Math.sqrt(n); if (n / Math.sqrt(d.length) < 6) return null;   // flat: the number is mid-animation or hidden
-    for (let i = 0; i < d.length; i++) d[i] /= n;
-    return d;
-  }
-  const dotp = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
-  function anchorScore(frame, cw, ch, a) {
-    let best = -1;
-    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-      if (a.x + dx < 0 || a.y + dy < 0 || a.x + dx + a.w > cw || a.y + dy + a.h > ch) continue;
-      const p = patch(frame, cw, a, dx, dy); if (p) best = Math.max(best, dotp(p, a.data));
+  // The user draws one box around the whole score bug. findScore looks through a few pictures of it and works out which
+  // two numbers are the score; scoreTracker then reads those two numbers through a whole video.
+  const D = typeof module !== 'undefined' && module.exports ? require('./digits.js') : root.Digits;
+  const MAXS = 30;   // scores 0..29
+  // Every number (one or two digits) in a picture. levels = [[brightness, 1 for light numbers | -1 for dark ones], ...]
+  function numbersIn(px, w, h, levels, minH, maxH, sure = 0.6) {
+    let ds = [];
+    for (const [lv, sign] of levels) for (const s of D.shapes(px, w, h, lv, sign, minH, maxH)) {
+      const p = D.classify(D.glyph(px, w, s, sign)); let v = 0; for (let i = 1; i < 10; i++) if (p[i] > p[v]) v = i;
+      if (p[v] >= sure) ds.push({ ...s, sign, v, p: p[v], probs: p });
     }
-    return best;
-  }
-  // how alike two looks of one box are, allowing the bug to sit up to 2 px off (it nudges after some animations)
-  function lookSim(a, b, w, h, m = 2) {
-    if (w <= 2 * m + 2 || h <= 2 * m + 2) return dotp(a, b);
-    const iw = w - 2 * m, ih = h - 2 * m, n = iw * ih, A = new Float32Array(n), B = new Float32Array(n);
-    const norm = d => { let s = 0; for (const v of d) s += v; const mu = s / d.length; let q = 0; for (let i = 0; i < d.length; i++) { d[i] -= mu; q += d[i] * d[i]; } q = Math.sqrt(q) || 1; for (let i = 0; i < d.length; i++) d[i] /= q; };
-    for (let r = 0; r < ih; r++) for (let c = 0; c < iw; c++) A[r * iw + c] = a[(r + m) * w + c + m];
-    norm(A); let best = -1;
-    for (let dy = -m; dy <= m; dy++) for (let dx = -m; dx <= m; dx++) {
-      for (let r = 0; r < ih; r++) for (let c = 0; c < iw; c++) B[r * iw + c] = b[(r + m + dy) * w + c + m + dx];
-      norm(B); best = Math.max(best, dotp(A, B));
+    // the same digit found at several brightness levels: keep the clearest look
+    ds.sort((a, b) => b.p - a.p);
+    const keep = [];
+    for (const d of ds) if (!keep.some(k => Math.min(k.x + k.w, d.x + d.w) > Math.max(k.x, d.x) && Math.min(k.y + k.h, d.y + d.h) > Math.max(k.y, d.y))) keep.push(d);
+    keep.sort((a, b) => a.x - b.x);
+    // digits side by side make one number
+    const out = [], used = new Set();
+    for (const a of keep) {
+      if (used.has(a)) continue; used.add(a);
+      const run = [a];
+      for (const b of keep) { const l = run[run.length - 1]; if (used.has(b) || b.sign !== a.sign) continue;
+        if (b.x - (l.x + l.w) < 0.35 * a.h && b.x >= l.x + l.w && Math.abs(b.y - a.y) < 0.15 * a.h && Math.abs(b.h - a.h) < 0.15 * a.h + 1) { run.push(b); used.add(b); } }
+      if (run.length > 2) continue;
+      const e = run[run.length - 1], hh = Math.max(...run.map(d => d.h));
+      out.push({ cx: (a.x + e.x + e.w) / 2, cy: run.reduce((s, d) => s + d.y + d.h / 2, 0) / run.length, h: hh, w: e.x + e.w - a.x, sign: a.sign,
+        v: run.reduce((s, d) => s * 10 + d.v, 0), p: Math.min(...run.map(d => d.p)), probs: run.length === 1 ? a.probs : null });
     }
-    return best;
+    return out;
   }
-  function scoreTracker(prof, opt = {}) {
-    const SAME = opt.same ?? 0.9, HOLD = opt.hold ?? 1.5, MINSEG = opt.minSeg ?? 6, ANCHOR = opt.anchor ?? 0.7, TOGETHER = opt.together ?? 5;
-    // per team: runs of frames where the number looks the same
-    const boxes = prof.boxes.map(b => ({ ...b, runs: [], cur: null }));
-    let shown = 0, hidden = 0;
-    const unit = d => { let n = 0; for (const v of d) n += v * v; n = Math.sqrt(n) || 1; return d.map(v => v / n); };
-    // a run's look is the average of its frames, so one blurry frame at either end doesn't decide it
-    const close = b => { if (b.cur && b.cur.t1 - b.cur.t0 >= HOLD && b.cur.n >= 2) b.runs.push({ ...b.cur, look: unit(b.cur.sum) }); b.cur = null; };
-    function step(frame, t) {
-      const vis = prof.anchors.every(a => anchorScore(frame, prof.cw, prof.ch, a) >= ANCHOR);
-      if (!vis) { hidden++; return; }   // the bug isn't on screen: skip, don't break what we were watching
-      shown++;
-      for (const b of boxes) {
-        let p = null, best = -2;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-          if (b.x + dx < 0 || b.y + dy < 0 || b.x + dx + b.w > prof.cw || b.y + dy + b.h > prof.ch) continue;
-          const q = patch(frame, prof.cw, b, dx, dy); if (!q) continue;
-          const v = b.cur ? dotp(q, b.cur.look) : -(Math.abs(dx) + Math.abs(dy)); if (v > best) { best = v; p = q; }   // a new number starts from the box as drawn
-        }
-        if (!p) { close(b); continue; }
-        if (b.cur && best >= SAME) { b.cur.t1 = t; b.cur.n++; for (let i = 0; i < p.length; i++) b.cur.sum[i] += p[i]; }
-        else { close(b); b.cur = { look: p, sum: Float32Array.from(p), t0: t, t1: t, n: 1 }; }
+  const FIND_LEVELS = [[100, 1], [130, 1], [160, 1], [190, 1], [215, 1], [110, -1], [80, -1], [50, -1]];
+  // frames: pictures (cw x ch) of the boxed bug from different moments, in order. Returns the two score boxes, best first:
+  // { boxes: [{cx, cy, h, sign}, {...}], numbers: every number spot seen }, or boxes null when there's no pair that looks like a score.
+  function findScore(frames, cw, ch) {
+    const spots = [];
+    frames.forEach((f, k) => {
+      for (const n of numbersIn(f, cw, ch, FIND_LEVELS, 9, ch * 0.7, 0.8)) {
+        let s = spots.find(s => s.sign === n.sign && Math.abs(s.cx - n.cx) < 0.35 * s.h && Math.abs(s.cy - n.cy) < 0.2 * s.h && Math.abs(s.h - n.h) < 0.18 * s.h);
+        if (!s) spots.push(s = { cx: n.cx, cy: n.cy, h: n.h, sign: n.sign, at: [] });
+        if (s.at.length && s.at[s.at.length - 1].k === k) continue;
+        s.at.push({ k, v: n.v, cx: n.cx, cy: n.cy, h: n.h });
       }
+    });
+    const med = a => a.sort((x, y) => x - y)[a.length >> 1];
+    for (const s of spots) { s.cx = med(s.at.map(a => a.cx)); s.cy = med(s.at.map(a => a.cy)); s.h = med(s.at.map(a => a.h)); }
+    const most = Math.max(0, ...spots.map(s => s.at.length)), real = spots.filter(s => s.at.length >= most * 0.3);
+    const big = Math.max(1, ...real.map(s => s.h));
+    let best = null, bs = -Infinity;
+    for (const a of real) for (const b of real) {
+      if (a === b || Math.abs(a.h - b.h) > 0.15 * Math.max(a.h, b.h) + 1) continue;
+      const h = (a.h + b.h) / 2, dx = b.cx - a.cx, dy = b.cy - a.cy;
+      const row = Math.abs(dy) < 0.2 * h && dx > 1.8 * h, col = Math.abs(dx) < 0.45 * h && dy > 1.05 * h && dy < 4 * h;
+      if (!row && !col) continue;
+      // Scores only go up, until both go back down for a new game. Counts, outs and innings jump around.
+      const bv = new Map(b.at.map(x => [x.k, x.v])), both = a.at.filter(x => bv.has(x.k)).map(x => [x.v, bv.get(x.k)]);
+      if (!both.length) continue;
+      let odd = 0, moves = 0;
+      for (let i = 1; i < both.length; i++) { const [p, q] = both[i - 1], [r, s] = both[i]; if (p !== r || q !== s) moves++; if ((r < p || s < q) && r + s > 0) odd++; }
+      const score = 1.5 * h / big + both.length / most + (col ? 0.3 : 0) - 3 * odd / Math.max(4, both.length) - 0.5 * moves / Math.max(4, both.length);
+      if (score > bs) { bs = score; best = [a, b]; }
+    }
+    const strip = s => ({ cx: s.cx, cy: s.cy, h: s.h, sign: s.sign });
+    return { boxes: best && best.map(strip), numbers: real.map(strip) };
+  }
+  // The number at one score spot: { v, p, probs? } or null when there's none (bug hidden, or a banner over it).
+  function readScore(frame, cw, ch, b) {
+    const x0 = Math.max(0, Math.floor(b.cx - 1.2 * b.h)), x1 = Math.min(cw, Math.ceil(b.cx + 1.2 * b.h)), y0 = Math.max(0, Math.floor(b.cy - 0.85 * b.h)), y1 = Math.min(ch, Math.ceil(b.cy + 0.85 * b.h));
+    const w = x1 - x0, h = y1 - y0, px = new Uint8Array(w * h); let lo = 255, hi = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = px[y * w + x] = frame[(y0 + y) * cw + x0 + x]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (hi - lo < 40) return null;
+    const lv = q => [b.sign > 0 ? lo + (hi - lo) * q : hi - (hi - lo) * q, b.sign];
+    let best = null;
+    for (const n of numbersIn(px, w, h, [lv(0.45), lv(0.6), lv(0.72), lv(0.82)], Math.max(6, b.h * 0.8), b.h * 1.2 + 1)) {
+      n.cx += x0; n.cy += y0;
+      if (Math.abs(n.cy - b.cy) > 0.25 * b.h || Math.abs(n.cx - b.cx) > 0.6 * b.h) continue;
+      if (n.v < MAXS && (!best || Math.abs(n.cx - b.cx) < Math.abs(best.cx - b.cx))) best = n;
+    }
+    return best;
+  }
+  // Reads both numbers in every picture, then finds the most sensible story of the game through all of it:
+  // scores hold for a while, go up one team at a time, and go back to 0-0 for a new game. A misread or a banner can't break it.
+  function scoreTracker(prof) {
+    const bins = [], seen = []; let shown = 0, hidden = 0;
+    function step(frame, t) {
+      const r = prof.boxes.map(b => readScore(frame, prof.cw, prof.ch, b));
+      if (r.some(x => !x)) { hidden++; return; }
+      shown++; seen.push([t, r[0].v, r[1].v]);
+      const s = Math.floor(t); let bin = bins[bins.length - 1];
+      if (!bin || bin.s !== s) bins.push(bin = { s, t0: t, n: 0, e: [new Float32Array(MAXS), new Float32Array(MAXS)] });
+      bin.n++; bin.t1 = t;
+      r.forEach((x, i) => { for (let v = 0; v < MAXS; v++) bin.e[i][v] += Math.log(0.9 * (x.probs ? (v < 10 ? x.probs[v] : 0) : v === x.v ? x.p : 0) + 0.003); });
     }
     function finish() {
-      const changes = [];   // { t, team }
-      boxes.forEach((b, bi) => {
-        close(b);
-        // a look that lasts only a few seconds is a banner or animation over the number, not a score
-        const segs = [];
-        for (const r of b.runs) {
-          if (r.t1 - r.t0 < MINSEG) continue;
-          const last = segs[segs.length - 1];
-          if (last && lookSim(last.look, r.look, b.w, b.h) >= SAME) last.t1 = r.t1; else segs.push({ ...r });
-        }
-        for (let i = 1; i < segs.length; i++) changes.push({ t: segs[i - 1].t1, team: bi, look: segs[i].look, w: b.w, h: b.h, gap: segs[i].t0 - segs[i - 1].t1 });
-      });
-      changes.sort((x, y) => x.t - y.t);
-      // only one team scores on a play: every team's number changing together to the same number means a new game (0-0)
-      const events = [], used = new Set(), nb = boxes.length;
-      for (let i = 0; i < changes.length; i++) {
-        if (used.has(i)) continue;
-        const grp = [i];
-        for (let j = i + 1; j < changes.length && changes[j].t - changes[i].t <= TOGETHER; j++) if (!used.has(j) && !grp.some(k => changes[k].team === changes[j].team)) grp.push(j);
-        // ...when every team then shows the same number (0 and 0), or after a long break (menus between games)
-        if (nb > 1 && grp.length === nb && (grp.every(k => (changes[k].w !== changes[grp[0]].w || changes[k].h !== changes[grp[0]].h ? dotp(changes[k].look, changes[grp[0]].look) : lookSim(changes[k].look, changes[grp[0]].look, changes[k].w, changes[k].h)) >= SAME) || grp.every(k => changes[k].gap >= 15))) { grp.forEach(k => used.add(k)); events.push({ kind: 'game', t: changes[i].t }); }
-        else { used.add(i); events.push({ kind: 'score', t: changes[i].t, team: changes[i].team }); }
+      const M = MAXS, N = M * M, T = bins.length, events = [];
+      if (!T) return events;
+      const WT = 0.55, UP = 5, JUMP = 14, NEW = 10, ANY = 25;
+      let cur = new Float64Array(N), nxt = new Float64Array(N); const back = [];
+      const emit = (b, a, c) => WT * (b.e[0][a] + b.e[1][c]) / Math.max(1, b.n / 3);
+      for (let a = 0; a < M; a++) for (let c = 0; c < M; c++) cur[a * M + c] = emit(bins[0], a, c);
+      for (let k = 1; k < T; k++) {
+        const bk = new Uint16Array(N); let gi = 0; for (let i = 1; i < N; i++) if (cur[i] > cur[gi]) gi = i;
+        const colBest = new Int32Array(M).fill(-1);
+        for (let a = 0; a < M; a++) { let rowBest = -1; for (let c = 0; c < M; c++) {
+          const i = a * M + c; let v = cur[i], from = i; const tryIt = (j, cost) => { if (cur[j] - cost > v) { v = cur[j] - cost; from = j; } };
+          for (let d = 1; d <= 4; d++) { if (a >= d) tryIt(i - d * M, UP + 0.15 * d); if (c >= d) tryIt(i - d, UP + 0.15 * d); }
+          if (rowBest >= 0) tryIt(rowBest, JUMP); if (colBest[c] >= 0) tryIt(colBest[c], JUMP);
+          tryIt(gi, i === 0 ? NEW : ANY);
+          nxt[i] = v + emit(bins[k], a, c); bk[i] = from;
+          if (rowBest < 0 || cur[i] > cur[rowBest]) rowBest = i; if (colBest[c] < 0 || cur[i] > cur[colBest[c]]) colBest[c] = i;
+        } }
+        back.push(bk); [cur, nxt] = [nxt, cur];
+      }
+      let i = 0; for (let j = 1; j < N; j++) if (cur[j] > cur[i]) i = j;
+      const path = new Array(T); path[T - 1] = i; for (let k = T - 2; k >= 0; k--) path[k] = i = back[k][i];
+      const sc = p => [Math.floor(p / M), p % M];
+      for (let k = 1; k < T; k++) {
+        if (path[k] === path[k - 1]) continue;
+        const from = sc(path[k - 1]), to = sc(path[k]);
+        // the change happened right after the old score was last seen
+        let t = bins[k - 1].t1;
+        for (let j = seen.length - 1; j >= 0; j--) { if (seen[j][0] > bins[k].t1) continue; if (seen[j][0] < bins[k - 1].t0) break; if (seen[j][1] === from[0] && seen[j][2] === from[1]) { t = seen[j][0]; break; } }
+        const up = [to[0] > from[0], to[1] > from[1]];
+        if (to[0] < from[0] || to[1] < from[1]) events.push({ kind: 'game', t, from, to });
+        else events.push({ kind: 'score', t, from, to, team: up[0] && up[1] ? null : up[0] ? 0 : 1 });
       }
       return events;
     }
-    return { step, finish, stats: () => ({ shown, hidden }), boxes };
+    return { step, finish, stats: () => ({ shown, hidden, first: seen.length ? seen[0].slice(1) : null }) };
   }
-  function makeAnchor(frame, cw, x, y, w, h) {
-    const d = patch(frame, cw, { x, y, w, h }); return d ? { x, y, w, h, data: d } : null;
-  }
-  const api = { scoreTracker, makeAnchor, anchorScore, FW, FH, makeTemplate, nccAt, search, inside, locate, frameScore, makeNegative, negScore, NEG_CUT };
+  const api = { scoreTracker, findScore, readScore, numbersIn, FIND_LEVELS, FW, FH, makeTemplate, nccAt, search, inside, locate, frameScore, makeNegative, negScore, NEG_CUT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Match = api;
 })(this);

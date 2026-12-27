@@ -91,14 +91,14 @@ ipcMain.handle('audio-peaks', (_e, file) => new Promise((resolve, reject) => {
 // ---------- looking at the picture (home run graphics) ----------
 const Match = require('./app/match.js');
 // Runs FFmpeg to get small grayscale frames; calls onFrame(frame, time) for each, in order.
-function grayFrames(src, { fps, keyOnly, maxSeconds, start, crop, size }, onFrame, onProgress) {
+function grayFrames(src, { fps, keyOnly, maxSeconds, start, crop, size, one }, onFrame, onProgress) {
   return new Promise((resolve, reject) => {
     // crop = part of the picture {x, y, w, h} as fractions; size = [w, h] to scale it to (even numbers)
     const [W, H] = size || [Match.FW, Match.FH], F = W * H;
     const cr = crop ? `crop=iw*${(+crop.w).toFixed(5)}:ih*${(+crop.h).toFixed(5)}:iw*${(+crop.x).toFixed(5)}:ih*${(+crop.y).toFixed(5)},` : '';
     const vf = (fps ? `fps=${fps},` : '') + cr + `scale=${W}:${H},format=gray,showinfo`;
-    const args = ['-nostdin', '-hide_banner', '-nostats', ...(keyOnly ? ['-skip_frame', 'nokey'] : ['-hwaccel', 'auto']), ...(start ? ['-ss', String(start)] : []), '-i', src,
-      ...(maxSeconds ? ['-t', String(maxSeconds)] : []), '-an', '-sn', '-vf', vf, '-fps_mode', 'passthrough', '-f', 'rawvideo', 'pipe:1'];
+    const args = ['-nostdin', '-hide_banner', '-nostats', ...(one ? ['-noaccurate_seek'] : keyOnly ? ['-skip_frame', 'nokey'] : ['-hwaccel', 'auto']), ...(start ? ['-ss', String(start)] : []), '-i', src,
+      ...(one ? ['-frames:v', '1'] : maxSeconds ? ['-t', String(maxSeconds)] : []), '-an', '-sn', '-vf', vf, '-fps_mode', 'passthrough', '-f', 'rawvideo', 'pipe:1'];
     const ff = spawn(FFMPEG, args, { windowsHide: true });
     const times = []; let tail = '', err = '', buf = Buffer.alloc(0), n = 0, lastP = 0;
     ff.stderr.on('data', d => {
@@ -138,20 +138,38 @@ ipcMain.handle('frames-at', async (_e, file, start, seconds) => {
   return { frames, times: times.map(t => t + start) };
 });
 // ---------- score bug ----------
+const ffGrab = (args, ok) => new Promise((resolve, reject) => {
+  const ff = spawn(FFMPEG, ['-nostdin', '-hide_banner', ...args], { windowsHide: true }), out = []; let err = '';
+  ff.stdout.on('data', d => out.push(d)); ff.stderr.on('data', d => { err = (err + d).slice(-20000); });
+  ff.on('error', er => reject(new Error("Couldn't start FFmpeg: " + er.message)));
+  ff.on('close', () => { const r = ok(Buffer.concat(out), err); if (r) resolve(r); else reject(new Error("Couldn't read that moment")); });
+});
 const cropOk = c => c && ['x', 'y', 'w', 'h'].every(k => Number.isFinite(+c[k])) && c.w > 0.005 && c.h > 0.005 && c.x >= 0 && c.y >= 0 && c.x + c.w <= 1.0001 && c.y + c.h <= 1.0001;
 const sizeOk = z => Array.isArray(z) && z.length === 2 && z.every(v => Number.isInteger(v) && v >= 8 && v <= 1200 && v % 2 === 0);
-// One sharp, cropped picture of the score bug at a moment (to learn its parts from).
+// One picture from a video as a JPEG, whole or cropped.
+ipcMain.handle('frame-jpg', async (_e, file, t, crop, width) => {
+  if (typeof file !== 'string' || !fs.existsSync(file) || (crop && !cropOk(crop))) throw new Error('Bad request');
+  const w = Math.min(2400, Math.max(64, Math.round(+width || 640))), f = v => (+v).toFixed(5);
+  const cr = crop ? `crop=iw*${f(crop.w)}:ih*${f(crop.h)}:iw*${f(crop.x)}:ih*${f(crop.y)},` : '';
+  return ffGrab(['-v', 'error', '-noaccurate_seek', '-ss', String(Math.max(0, +t || 0)), '-i', file, '-an', '-sn', '-frames:v', '1', '-fps_mode', 'passthrough', '-vf', `${cr}scale=${w}:-2`, '-q:v', '3', '-c:v', 'mjpeg', '-f', 'image2pipe', 'pipe:1'], b => b.length ? b : null);
+});
+ipcMain.handle('video-length', async (_e, file) => {
+  if (typeof file !== 'string' || !fs.existsSync(file)) throw new Error('File not found');
+  return ffGrab(['-i', file], (_b, err) => { const m = err.match(/Duration:\s*(\d+):(\d+):([\d.]+)/); return m ? +m[1] * 3600 + +m[2] * 60 + +m[3] : 0; });
+});
+// One sharp, cropped picture of the score bug at a moment (to find the score numbers in). Same moment as frame-jpg: both start at the nearest full picture.
 ipcMain.handle('score-frame', async (_e, file, t, crop, size) => {
   if (typeof file !== 'string' || !fs.existsSync(file) || !cropOk(crop) || !sizeOk(size)) throw new Error('Bad request');
   let fr = null;
-  await grayFrames(file, { start: Math.max(0, +t || 0), maxSeconds: 0.5, crop, size }, f => { if (!fr) fr = f; });
+  await grayFrames(file, { start: Math.max(0, +t || 0), one: true, crop, size }, f => { if (!fr) fr = f; });
   if (!fr) throw new Error("Couldn't read that moment");
   return fr;
 });
 // Watches the score numbers through a whole video. Returns the moments the score changed, and new games.
 ipcMain.handle('scan-score', async (e, file, prof) => {
   if (typeof file !== 'string' || !fs.existsSync(file) || !prof || !cropOk(prof.crop) || !sizeOk([prof.cw, prof.ch])) throw new Error('Bad request');
-  const p = { cw: prof.cw, ch: prof.ch, boxes: prof.boxes, anchors: prof.anchors.map(a => ({ ...a, data: Float32Array.from(a.data) })) };
+  if (!Array.isArray(prof.boxes) || prof.boxes.length !== 2 || !prof.boxes.every(b => b && [b.cx, b.cy, b.h].every(Number.isFinite) && b.h >= 5 && b.h <= prof.ch)) throw new Error('Set up the score bug again');
+  const p = { cw: prof.cw, ch: prof.ch, boxes: prof.boxes.map(b => ({ cx: b.cx, cy: b.cy, h: b.h, sign: b.sign < 0 ? -1 : 1 })) };
   const tr = Match.scoreTracker(p);
   await grayFrames(file, { fps: 3, crop: prof.crop, size: [prof.cw, prof.ch] }, (f, i, t) => tr.step(f, t), t => e.sender.send('scan-progress', t));
   return { events: tr.finish(), ...tr.stats() };

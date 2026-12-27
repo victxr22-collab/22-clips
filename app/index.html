@@ -222,9 +222,7 @@ button.magic{background:linear-gradient(135deg,#8a5cff,#ff5c9a);border-color:tra
 #t-res .ok{color:#7be0a0}#t-res .bad{color:#ff8a7a}
 #ac-hrbox{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:12.5px}
 #ac-hrbox button{margin-top:6px;margin-right:4px}
-.sbk{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;font-size:11.5px;font-weight:800;color:#000;margin:0 2px}
-.sbk.s1,.sbk.s2{background:#ffcf5a}.sbk.s3{background:#5ad1ff}
-#sb-prev{display:block;width:100%;image-rendering:pixelated;border-radius:6px;margin-top:6px;background:#000}
+
 /* auto clips */
 #ac{position:fixed;inset:0;background:var(--bg);z-index:80;display:grid;grid-template-rows:auto minmax(0,1fr)}
 #ac[hidden]{display:none}
@@ -306,7 +304,7 @@ header .gsep{width:1px;height:24px;background:var(--line2);margin:0 4px}
 header label.muted{font-weight:700;font-size:13px}
 #aspect{font-weight:700}
 #btn-export{padding:8px 18px;font-size:14.5px}
-.exp-dir-pick[hidden],.ac-dest[hidden],.exp-dest[hidden],#ac-cond[hidden],#t-zoomout[hidden],#ac-vfit-row[hidden],#ac-layout[hidden]{display:none}
+.exp-dir-pick[hidden],.ac-dest[hidden],.exp-dest[hidden],#ac-cond[hidden],#t-sbclear[hidden],#t-check[hidden],#ac-vfit-row[hidden],#ac-layout[hidden]{display:none}
 #btn-expdir{max-width:220px;font-size:13px}#btn-expdir .exp-dir{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* smaller laptop screens: the top bar keeps every button on screen */
 @media (max-width:1560px){header label[for=aspect]{display:none}.brand b{display:none}#btn-expdir{max-width:160px}#aspect{max-width:210px}}
@@ -808,7 +806,7 @@ header label.muted{font-weight:700;font-size:13px}
         <div data-tk="hr">
         <p><b>1.</b> Choose a clip of this moment (one you already made is perfect). One is enough; add more only if the graphic shows up in different places or sizes.</p>
         </div>
-        <div data-tk="score" hidden><p><b>1.</b> Choose a short clip where the score bug is on screen. Your stream works too; it reads the first 3 minutes. <span class="muted">(It opens your current video for you.)</span></p></div>
+        <div data-tk="score" hidden><p><b>1.</b> Below the picture are moments from your whole video. Click one where the score bug is on screen.</p></div>
         <button id="t-pick" class="primary">Choose a clip</button>
         <input type="file" id="t-file" multiple accept="video/*,.mp4,.mov,.mkv,.webm,.ts,.mts" hidden>
         <p id="t-n" class="muted"></p>
@@ -818,10 +816,9 @@ header label.muted{font-weight:700;font-size:13px}
         <p><b>4.</b> Click <b>Check my clips</b>, then <b>Save</b>. (With more than one clip: if one shows the graphic somewhere else, open it and box it there too.)</p>
         </div>
         <div data-tk="score" hidden>
-        <p><b>2.</b> In the strip below, pick a frame where the score bug is on screen, then click the bug on the picture to zoom in.</p>
-        <p><b>3.</b> Drag three boxes on the picture, in this order:<br><span class="sbk s1">1</span> around the first team's score number, <span class="sbk s2">2</span> around the other team's score number, <span class="sbk s3">3</span> around a part of the bug that never changes, like the <i>RANKED</i> strip. Keep the number boxes tight, and leave out the inning, count and outs.</p>
-        <p><b>4.</b> Click <b>Check</b>, then <b>Save</b>.</p>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><button id="t-sbclear">↺ Start the boxes over</button><button id="t-zoomout">🔍 Zoom out</button></div>
+        <p><b>2.</b> Drag <b>one box</b> around the whole score bug. It doesn't have to be exact.</p>
+        <p><b>3.</b> It finds the two scores by itself and shows you what it reads. If that's right, click <b>Save</b>.</p>
+        <button id="t-sbclear" hidden>↺ Draw the box again</button>
         </div>
         <div class="t-actions"><button id="t-check" class="magic">✓ Check my clips</button><button id="t-save" class="primary" disabled>Save</button></div>
         <div id="t-res"></div>
@@ -936,6 +933,8 @@ header label.muted{font-weight:700;font-size:13px}
   </div>
 </div>
 
+<script src="digits-net.js"></script>
+<script src="digits.js"></script>
 <script src="match.js"></script>
 <script src="twitch.js"></script>
 <script src="twitch-ui.js"></script>
@@ -3842,7 +3841,7 @@ const MODE_HELP = {
   baseball: 'Listens for the crack of the bat followed by the crowd going wild, plus the announcer\'s calls ("it\'s gone!", "home run"). Works without a transcript; transcribing adds the announcer calls.',
   perfect: 'Finds every PERFECT / PERFECT swing in MLB The Show (the graphic at the bottom left, for lefties and righties). Ready to use, nothing to teach. If it misses some in your setup, click Teach again below and box the graphic in one of your clips.',
   talk: 'Finds strong hooks and complete thoughts in what people say. Needs a transcript (done automatically).',
-  score: 'Watches the score bug and clips every play where the score changes, for both teams, so a long stream becomes just the scoring plays. When the score goes back to 0-0 it starts the next game. Teach it your score bug once below.',
+  score: 'Watches the score bug and clips every play where the score changes, for both teams, so a long stream becomes just the scoring plays. When the score goes back to 0-0 it starts the next game. Show it your score bug once below: one box, and it finds the scores.',
   loud: 'Finds the moments where the audio gets much louder than usual: hype, reactions, crowds. For the best results in a game, teach it the graphic the game shows for your big moments (GOAL!, VICTORY, MULTI KILL…) below.'
 };
 function rollingMedian(a, r) {
@@ -4995,8 +4994,8 @@ function hrProfiles() {
   return list.filter(g => g.prof).map(g => ({ ...loadProf(g.prof), gid: g.id, game: g.name, moment: g.moment || 'Home run', before: g.before ?? 'auto', after: g.after ?? 'auto' }));
 }
 const TEACH = { ex: [], cur: 0, t: 0, boxes: [], drag: null, profile: null, game: null, kind: 'hr' };
-const teachKind = k => { TEACH.kind = k; TEACH.zv = null;
-  $('#t-sub').textContent = k === 'score' ? 'Show it where the score is. It then clips every play where the score changes, for both teams.' : 'Show it the graphic your game or broadcast puts on screen for this moment. It then finds every one in your videos.'; document.querySelectorAll('#teach [data-tk]').forEach(el => { el.hidden = el.dataset.tk !== k; }); $('#t-check').textContent = k === 'score' ? '✓ Check' : '✓ Check my clips'; };
+const teachKind = k => { TEACH.kind = k;
+  $('#t-sub').textContent = k === 'score' ? 'Show it where the score bug is, once. It then clips every play where either team scores.' : 'Show it the graphic your game or broadcast puts on screen for this moment. It then finds every one in your videos.'; document.querySelectorAll('#teach [data-tk]').forEach(el => { el.hidden = el.dataset.tk !== k; }); $('#t-check').hidden = k === 'score'; $('#t-pick').className = k === 'score' ? '' : 'primary'; $('#t-pick').textContent = k === 'score' ? 'Use a different video' : 'Choose a clip'; $('#t-save').textContent = k === 'score' ? '✓ Save and find scoring plays' : 'Save'; };
 const grayToCanvas = (cv, fr) => {
   const g = cv.getContext('2d'), im = g.createImageData(Match.FW, Match.FH);
   for (let i = 0; i < fr.length; i++) { const v = fr[i]; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
@@ -5012,6 +5011,7 @@ function openTeach(gameId) {
   $('#teach').hidden = false; renderTeach();
 }
 function renderTeach() {
+  if (TEACH.kind === 'score') return sbRender();
   const ex = TEACH.ex[TEACH.cur];
   $('#t-n').textContent = TEACH.ex.length ? `${TEACH.ex.length} clip${TEACH.ex.length > 1 ? 's' : ''} loaded.` : '';
   $('#t-tabs').innerHTML = TEACH.ex.map((e, i) => `<button data-tab="${i}" class="${i === TEACH.cur ? 'on' : ''}" title="${esc(e.name)}">${e.found == null ? '' : e.found ? '✓ ' : '✕ '}Clip ${i + 1}</button>`).join('');
@@ -5021,71 +5021,41 @@ function renderTeach() {
     if (k === TEACH.t) c.className = 'on';
     grayToCanvas(c, fr); strip.appendChild(c);
   });
-  $('#t-zoomout').hidden = !TEACH.zv;
-  if (TEACH.kind === 'score') { $('#t-boxes').textContent = !ex ? '' : TEACH.boxes.length < 3 ? `Box ${TEACH.boxes.length + 1} of 3: drag around ${SB_WHAT[TEACH.boxes.length]}.` : 'All three boxes marked. Click Check.'; drawTeach(); return; }
   $('#t-boxes').textContent = TEACH.boxes.length ? `${TEACH.boxes.length} graphic box${TEACH.boxes.length > 1 ? 'es' : ''} marked. Drag on the picture to mark another, or click Check my clips.` : (ex ? 'Drag a box around the graphic on the picture above.' : '');
   drawTeach();
 }
 function drawTeach() {
-  const cv = $('#t-cv'), g = cv.getContext('2d'), ex = TEACH.ex[TEACH.cur], z = TEACH.zv;
+  const cv = $('#t-cv'), g = cv.getContext('2d'), ex = TEACH.ex[TEACH.cur];
   g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
-  if (!ex) { g.fillStyle = '#888'; g.font = '22px system-ui'; g.fillText(TEACH.kind === 'score' ? 'Choose a clip with the score bug to start' : 'Choose your home run clips to start', 30, 50); return; }
-  if (z) { g.imageSmoothingQuality = 'high'; g.drawImage(z.cv, 0, 0, cv.width, cv.height); } else grayToCanvas(cv, ex.frames[TEACH.t]);
-  // picture position of a point in the 320 x 180 grid (zoomed in or not)
-  const sx = z ? cv.width / z.w : cv.width / Match.FW, sy = z ? cv.height / z.h : cv.height / Match.FH, ox = z ? z.x0 : 0, oy = z ? z.y0 : 0;
-  const R = (x, y, w, h) => [(x - ox) * sx, (y - oy) * sy, w * sx, h * sy];
-  g.lineWidth = 3;
-  if (TEACH.kind === 'score') TEACH.boxes.forEach((b, i) => {
-    const c = i < 2 ? '#ffcf5a' : '#5ad1ff', [X, Y, W, H] = R(b.x, b.y, b.w, b.h); g.strokeStyle = c; g.strokeRect(X, Y, W, H);
-    g.fillStyle = c; g.fillRect(X, Y - 20, 20, 20); g.fillStyle = '#000'; g.font = 'bold 14px system-ui'; g.fillText(String(i + 1), X + 6, Y - 5);
-  });
-  else for (const b of TEACH.boxes) if (b.e === TEACH.cur && b.t === TEACH.t) { g.strokeStyle = '#4fd18b'; g.strokeRect(...R(b.x, b.y, b.w, b.h)); }
-  const d = TEACH.drag; if (d) { g.strokeStyle = '#ffcf5a'; g.strokeRect(...R(Math.min(d.x0, d.x1), Math.min(d.y0, d.y1), Math.abs(d.x1 - d.x0), Math.abs(d.y1 - d.y0))); }
-  if (TEACH.kind === 'score' && !z) { g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(0, 0, cv.width, 34); g.fillStyle = '#ffcf5a'; g.font = 'bold 16px system-ui'; g.fillText('Click the score bug to zoom in on it', 12, 23); }
+  if (!ex) { g.fillStyle = '#888'; g.font = '22px system-ui'; g.fillText('Choose your home run clips to start', 30, 50); return; }
+  grayToCanvas(cv, ex.frames[TEACH.t]);
+  const sx = cv.width / Match.FW, sy = cv.height / Match.FH;
+  g.lineWidth = 3; g.strokeStyle = '#4fd18b';
+  for (const b of TEACH.boxes) if (b.e === TEACH.cur && b.t === TEACH.t) g.strokeRect(b.x * sx, b.y * sy, b.w * sx, b.h * sy);
+  const d = TEACH.drag; if (d) { g.strokeStyle = '#ffcf5a'; g.strokeRect(Math.min(d.x0, d.x1) * sx, Math.min(d.y0, d.y1) * sy, Math.abs(d.x1 - d.x0) * sx, Math.abs(d.y1 - d.y0) * sy); }
 }
-const teachXY = e => {
-  const r = $('#t-cv').getBoundingClientRect(), fx = clamp((e.clientX - r.left) / r.width, 0, 1), fy = clamp((e.clientY - r.top) / r.height, 0, 1), z = TEACH.zv;
-  return z ? [z.x0 + fx * z.w, z.y0 + fy * z.h] : [Math.min(fx * Match.FW, Match.FW - 1), Math.min(fy * Match.FH, Match.FH - 1)];
-};
-// Score bug: click the picture to see that corner sharp and 4x bigger, so the number boxes can be tight.
-async function teachZoom(cx, cy) {
-  const ex = TEACH.ex[TEACH.cur]; if (!ex || !ex.path) return;
-  const w = 80, h = 45, x0 = clamp(cx - w / 2, 0, Match.FW - w), y0 = clamp(cy - h / 2, 0, Match.FH - h), cw = 480, ch = 270;
-  let fr; try { fr = await window.native.scoreFrame(ex.path, ex.times[TEACH.t], { x: x0 / Match.FW, y: y0 / Match.FH, w: w / Match.FW, h: h / Match.FH }, [cw, ch]); }
-  catch (err) { return toast("Couldn't zoom in: " + err.message); }
-  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
-  const g = cv.getContext('2d'), im = g.createImageData(cw, ch);
-  for (let i = 0; i < fr.length; i++) { im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = fr[i]; im.data[i * 4 + 3] = 255; }
-  g.putImageData(im, 0, 0);
-  TEACH.zv = { x0, y0, w, h, cv, t: TEACH.t, e: TEACH.cur }; renderTeach();
-}
+const teachXY = e => { const r = $('#t-cv').getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width * Match.FW, 0, Match.FW - 1), clamp((e.clientY - r.top) / r.height * Match.FH, 0, Match.FH - 1)]; };
 $('#t-cv').addEventListener('pointerdown', e => {
+  if (TEACH.kind === 'score') return sbDown(e);
   if (!TEACH.ex[TEACH.cur]) return;
-  if (TEACH.kind === 'score' && TEACH.boxes.length >= 3) return toast('All three boxes are marked. Click "Start the boxes over" to redo them.');
-  const sc = TEACH.kind === 'score', [x, y] = teachXY(e); TEACH.drag = { x0: x, y0: y, x1: x, y1: y };
+  const [x, y] = teachXY(e); TEACH.drag = { x0: x, y0: y, x1: x, y1: y };
   onDrag(ev => { const [a, b] = teachXY(ev); TEACH.drag.x1 = a; TEACH.drag.y1 = b; drawTeach(); }, () => {
     const d = TEACH.drag; TEACH.drag = null;
-    if (sc) {   // score bug: a click zooms in; boxes keep their exact size (they're small)
-      const x = Math.min(d.x0, d.x1), y = Math.min(d.y0, d.y1), w = Math.abs(d.x1 - d.x0), h = Math.abs(d.y1 - d.y0);
-      if (!TEACH.zv && w < 3 && h < 3) return teachZoom(x, y);
-      if (w < 1 || h < 1) { drawTeach(); return toast(TEACH.zv ? 'Drag a box around it' : 'Click the score bug to zoom in, then drag the boxes'); }
-      TEACH.boxes.push({ e: TEACH.cur, t: TEACH.t, x, y, w, h }); TEACH.profile = null; $('#t-save').disabled = true;
-      return renderTeach();
-    }
     const x = Math.round(Math.min(d.x0, d.x1)), y = Math.round(Math.min(d.y0, d.y1)), w = Math.round(Math.abs(d.x1 - d.x0)), h = Math.round(Math.abs(d.y1 - d.y0));
-    if (TEACH.kind === 'score' ? w < 3 || h < 3 : w < 10 || h < 5) { drawTeach(); return toast(TEACH.kind === 'score' ? 'Drag a box around it' : 'Drag a bigger box around the words'); }
+    if (w < 10 || h < 5) { drawTeach(); return toast('Drag a bigger box around the words'); }
     const t = Match.makeTemplate(TEACH.ex[TEACH.cur].frames[TEACH.t], x, y, w, h);
-    if (!t || t.contrast < (TEACH.kind === 'score' ? 6 : 12)) { drawTeach(); return toast(TEACH.kind === 'score' ? 'That box is too plain. Box the number itself, or a part with words or a logo.' : "That box is too plain. Box the graphic's words."); }
+    if (!t || t.contrast < 12) { drawTeach(); return toast("That box is too plain. Box the graphic's words."); }
     TEACH.boxes.push({ e: TEACH.cur, t: TEACH.t, x, y, w, h }); TEACH.profile = null; $('#t-save').disabled = true;
     renderTeach();
   });
 });
-$('#t-strip').addEventListener('click', e => { const k = e.target.dataset.k; if (k == null) return; TEACH.t = +k; const z = TEACH.zv; if (z) teachZoom(z.x0 + z.w / 2, z.y0 + z.h / 2); else renderTeach(); });
+$('#t-strip').addEventListener('click', e => { const k = e.target.dataset.k; if (k == null) return; if (TEACH.kind === 'score') return sbGo(+k); TEACH.t = +k; renderTeach(); });
 $('#t-tabs').addEventListener('click', e => { const i = e.target.dataset.tab; if (i == null) return; TEACH.cur = +i; TEACH.t = Math.floor(TEACH.ex[TEACH.cur].frames.length / 2); renderTeach(); });
 $('#t-close').onclick = () => { $('#teach').hidden = true; };
 $('#t-pick').onclick = () => $('#t-file').click();
 $('#t-file').onchange = async e => {
   const files = [...e.target.files]; e.target.value = '';
+  if (TEACH.kind === 'score') { if (files[0]) sbOpen(window.native.pathFor(files[0]), files[0].name); return; }
   TEACH.ex = []; TEACH.boxes = []; TEACH.cur = 0; TEACH.profile = null; $('#t-save').disabled = true; $('#t-res').innerHTML = '';
   for (let i = 0; i < files.length; i++) {
     busy('Reading your clips', `Clip ${i + 1} of ${files.length}…`, i / files.length);
@@ -5150,9 +5120,9 @@ async function teachCheck() {
   $('#t-save').disabled = ok === 0;
   renderTeach();
 }
-$('#t-check').onclick = () => TEACH.kind === 'score' ? sbCheck() : teachCheck();
+$('#t-check').onclick = () => teachCheck();
 $('#t-save').onclick = () => {
-  if (TEACH.kind === 'score') return sbSaveTeach();
+  if (TEACH.kind === 'score') return sbSaveSetup();
   const p = TEACH.profile; if (!p) return;
   const st = hrStore(), g = st.games.find(x => x.id === TEACH.game); if (!g) return;
   g.prof = { ...p, templates: p.templates.map(t => ({ w: t.w, h: t.h, pos: t.pos, data: Array.from(t.data, v => Math.round(v * 1e5) / 1e5) })) };
@@ -5202,83 +5172,159 @@ function renderHRBox() {
     <div>${g ? `<button data-hr="teach"${!g.prof ? ' class="primary"' : ''}>${g.prof ? 'Teach again' : 'Teach'}</button><button data-hr="rename" title="Rename this game or moment">✎ Rename</button><button data-hr="del" class="danger" title="Delete this game">✕</button>` : ''}<button data-hr="add">＋ Add game</button></div>`;
 }
 /* ---------- scoring plays: watch the score bug ---------- */
-const SB_WHAT = ["the first team's score number", "the other team's score number", 'a part of the score bug that never changes (like the RANKED strip)'];
 const sbStore = () => { try { return JSON.parse(localStorage.getItem('22clips-scorebug')) || {}; } catch { return {}; } };
 const sbSave = o => localStorage.setItem('22clips-scorebug', JSON.stringify(o));
 const SB_B = [5, 10, 15, 20, 25, 30, 45, 60], SB_A = [3, 5, 8, 10, 15, 20, 30];
+const sbReady = st => !!(st.prof && st.prof.boxes && st.prof.boxes.length === 2 && st.prof.boxes[0].cx != null);   // older setups had three hand-drawn boxes
 function renderScoreBox(el) {
   const st = sbStore(), B = st.before ?? 20, A = st.after ?? 8;
   const opt = (vals, cur) => vals.map(v => `<option value="${v}"${v === cur ? ' selected' : ''}>${secLabel(v)}</option>`).join('');
-  el.innerHTML = `<div><b>Score bug</b> · ${st.prof ? `<b style="color:#7be0a0">✓ Taught</b> <span class="muted">(watches both scores)</span>` : `<span class="muted">Not taught yet. Click <b>Teach</b> and box both score numbers once.</span>`}</div>
+  el.innerHTML = `<div><b>Score bug</b> · ${sbReady(st) ? `<b style="color:#7be0a0">✓ Set up</b> <span class="muted">(reads both scores)</span>` : `<span class="muted">${st.prof ? 'This works better now: show it your score bug again, with just one box.' : 'Not set up yet. Draw one box around your score bug, once.'}</span>`}</div>
     <div class="row" style="margin-top:6px">
       <label class="f"><span>Start the clip</span><select data-sbt="before">${opt(SB_B, B)}</select></label>
       <label class="f"><span>Keep going</span><select data-sbt="after">${opt(SB_A, A)}</select></label></div>
     <div class="muted" style="font-size:12.5px;margin-top:2px">before / after the score changes. The score bug often updates a few seconds after the run crosses, so 20 s before catches the whole play.</div>
-    <div><button data-hr="sbteach"${st.prof ? '' : ' class="primary"'}>${st.prof ? 'Teach again' : 'Teach'}</button></div>`;
+    <div><button data-hr="sbteach"${sbReady(st) ? '' : ' class="primary"'}>${sbReady(st) ? 'Change the score bug' : 'Show it my score bug'}</button></div>`;
 }
+// Setting up the score bug: pictures from the whole video, one box around the bug, and it finds the two scores inside.
+const SB = { path: null, name: '', thumbs: [], cur: -1, big: null, drag: null, zoom: null, picks: [], prof: null, job: 0 };
 async function openScoreTeach() {
-  if (!(window.native && window.native.scoreFrame)) return toast('Teaching needs the 22-clips desktop app', 5000);
-  if (TEACH.kind !== 'score') { TEACH.ex = []; TEACH.boxes = []; TEACH.profile = null; TEACH.game = null; $('#t-res').innerHTML = ''; $('#t-save').disabled = true; }
+  if (!(window.native && window.native.scoreFrame)) return toast('Scoring plays needs the 22-clips desktop app', 5000);
+  if (TEACH.kind !== 'score') { TEACH.ex = []; TEACH.boxes = []; TEACH.profile = null; TEACH.game = null; }
   teachKind('score');
-  $('#t-title').textContent = '📈 Teach it your score bug';
-  $('#teach').hidden = false; renderTeach();
-  const m = acMedia();
-  if (!TEACH.ex.length && m && m.file) {   // start from the video that's open in Auto Clips
-    busy('Reading your video', 'The first 3 minutes…', 0);
-    try { const path = window.native.pathFor(m.file), r = await window.native.exampleFrames(path); if (r.frames.length) { TEACH.ex = [{ name: m.name, path, frames: r.frames, times: r.times, found: null }]; TEACH.cur = 0; TEACH.t = Math.floor(r.frames.length / 2); } }
-    catch (err) { toast(`Couldn't read ${m.name}: ${err.message}`, 6000); }
-    busyEnd(); renderTeach();
+  $('#t-title').textContent = '📈 Show it your score bug';
+  $('#t-n').textContent = ''; $('#t-tabs').innerHTML = '';
+  $('#teach').hidden = false;
+  const m = acMedia(), path = m && m.file ? window.native.pathFor(m.file) : null;
+  sbClear();
+  if (path && path !== SB.path) sbOpen(path, m.name, m.duration); else sbRender();
+}
+// runs fn on every item, a few at a time
+async function pooled(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; await fn(items[k], k); } })); }
+const jpgBitmap = buf => createImageBitmap(new Blob([buf], { type: 'image/jpeg' }));
+async function sbOpen(path, name, dur) {
+  const job = ++SB.job;
+  Object.assign(SB, { path, name, thumbs: [], cur: -1, big: null }); sbClear(); sbRender();
+  try { if (!(dur > 0)) dur = await window.native.videoLength(path); } catch (err) { if (job === SB.job) { SB.path = null; toast(`Couldn't read ${name}: ${err.message}`, 6000); } return; }
+  if (job !== SB.job) return;
+  const n = clamp(Math.round(dur / 4), 6, 48);
+  SB.thumbs = Array.from({ length: n }, (_, i) => ({ t: Math.max(0, Math.min(dur - 0.6, dur * (i + 0.5) / n)), bmp: null }));
+  sbRender(); sbGo(n >> 1);
+  let bad = 0;
+  await pooled(SB.thumbs, 3, async (th, k) => {
+    if (job !== SB.job) return;
+    try { th.bmp = await jpgBitmap(await window.native.frameJpg(path, th.t, null, 320)); } catch { bad++; return; }
+    if (job !== SB.job) return;
+    const c = $(`#t-strip canvas[data-k="${k}"]`); if (c) c.getContext('2d').drawImage(th.bmp, 0, 0, c.width, c.height);
+  });
+  if (job === SB.job && bad === n) { SB.path = null; toast(`Couldn't read pictures from ${name}`, 6000); }
+}
+function sbClear() { SB.zoom = null; SB.picks = []; SB.prof = null; SB.drag = null; $('#t-res').innerHTML = ''; $('#t-save').disabled = true; }
+async function sbGo(k) {
+  const th = SB.thumbs[k]; if (!th) return;
+  sbClear(); SB.cur = k; SB.big = th.bmp; sbRender();
+  const path = SB.path;
+  try { const b = await jpgBitmap(await window.native.frameJpg(path, th.t, null, 1280)); if (SB.path === path && SB.cur === k) { SB.big = b; sbDraw(); } }
+  catch (err) { if (SB.path === path && SB.cur === k) toast("Couldn't show that moment: " + err.message); }
+}
+function sbRender() {
+  const strip = $('#t-strip'); strip.innerHTML = '';
+  SB.thumbs.forEach((th, k) => {
+    const c = document.createElement('canvas'); c.width = 224; c.height = 126; c.dataset.k = k; c.title = fmt(th.t); if (k === SB.cur) c.className = 'on';
+    if (th.bmp) c.getContext('2d').drawImage(th.bmp, 0, 0, c.width, c.height); strip.appendChild(c);
+  });
+  const on = strip.querySelector('.on'); if (on) strip.scrollLeft = on.offsetLeft - strip.offsetLeft - strip.clientWidth / 2 + 56;
+  $('#t-sbclear').hidden = !SB.zoom;
+  $('#t-boxes').textContent = SB.zoom || !SB.path ? '' : 'Drag one box around the whole score bug. Not on screen here? Click another moment below.';
+  sbDraw();
+}
+// where the zoomed-in bug sits on the canvas
+const sbFit = () => { const cv = $('#t-cv'), z = SB.zoom, k = Math.min(cv.width / z.cw, cv.height / z.ch) * 0.94; return { k, x: (cv.width - z.cw * k) / 2, y: (cv.height - z.ch * k) / 2 }; };
+function sbDraw() {
+  const cv = $('#t-cv'), g = cv.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height); g.imageSmoothingQuality = 'high';
+  if (!SB.path) { g.fillStyle = '#888'; g.font = '22px system-ui'; g.fillText('Choose a video with the score bug to start', 30, 50); return; }
+  if (SB.zoom) {
+    const z = SB.zoom, f = sbFit(); g.drawImage(z.bmp, f.x, f.y, z.cw * f.k, z.ch * f.k);
+    const box = (b, c, lw) => { const w = b.h * 1.25, h = b.h * 1.35; g.strokeStyle = c; g.lineWidth = lw; g.strokeRect(f.x + (b.cx - w / 2) * f.k, f.y + (b.cy - h / 2) * f.k, w * f.k, h * f.k); };
+    for (const b of SB.picks) box(b, '#ffcf5a', 4);
+    return;
   }
+  if (SB.big) g.drawImage(SB.big, 0, 0, cv.width, cv.height);
+  else { g.fillStyle = '#888'; g.font = '18px system-ui'; g.fillText('Loading the picture…', 30, 50); }
+  const d = SB.drag; if (d) { g.strokeStyle = '#ffcf5a'; g.lineWidth = 3; g.strokeRect(Math.min(d.x0, d.x1) * cv.width, Math.min(d.y0, d.y1) * cv.height, Math.abs(d.x1 - d.x0) * cv.width, Math.abs(d.y1 - d.y0) * cv.height); }
 }
-$('#t-zoomout').onclick = () => { TEACH.zv = null; renderTeach(); };
-$('#t-sbclear').onclick = () => { TEACH.boxes = []; TEACH.profile = null; $('#t-save').disabled = true; $('#t-res').innerHTML = ''; renderTeach(); };
-// The three boxes become a sharp crop of the bug: two score numbers to watch, one steady part that says the bug is on screen.
-async function sbCheck() {
-  if (TEACH.boxes.length < 3) return toast(`First drag box ${TEACH.boxes.length + 1}: ${SB_WHAT[TEACH.boxes.length]}`);
-  const W = Match.FW, H = Match.FH, bx = TEACH.boxes, pad = 4;
-  const x0 = Math.max(0, Math.min(...bx.map(b => b.x)) - pad), y0 = Math.max(0, Math.min(...bx.map(b => b.y)) - pad);
-  const x1 = Math.min(W, Math.max(...bx.map(b => b.x + b.w)) + pad), y1 = Math.min(H, Math.max(...bx.map(b => b.y + b.h)) + pad);
-  const crop = { x: x0 / W, y: y0 / H, w: (x1 - x0) / W, h: (y1 - y0) / H };
-  const even = v => Math.max(16, Math.min(600, Math.round(v / 2) * 2));
-  const cw = even(crop.w * 1920), ch = even(crop.h * 1080), kx = cw / (x1 - x0), ky = ch / (y1 - y0);
-  const inCrop = b => { const x = Math.max(0, Math.round((b.x - x0) * kx)), y = Math.max(0, Math.round((b.y - y0) * ky)); return { x, y, w: Math.min(cw - x, Math.round(b.w * kx)), h: Math.min(ch - y, Math.round(b.h * ky)) }; };
-  const a = bx[2], ex = TEACH.ex[a.e];
-  busy('Checking', 'Reading the score bug…', 0.3);
-  let fr;
-  try { fr = await window.native.scoreFrame(ex.path, ex.times[a.t], crop, [cw, ch]); }
-  catch (err) { busyEnd(); return toast("Couldn't read that frame: " + err.message, 6000); }
-  busyEnd();
-  const ab = inCrop(a), anchor = Match.makeAnchor(fr, cw, ab.x, ab.y, ab.w, ab.h);
-  if (!anchor) return toast('Box 3 is too plain. Box a part of the bug with words or a logo, like the RANKED strip.', 6000);
-  const prof = { crop, cw, ch, boxes: [inCrop(bx[0]), inCrop(bx[1])], anchors: [{ ...anchor, data: Array.from(anchor.data, v => Math.round(v * 1e5) / 1e5) }], v: Date.now() };
-  // How often is the bug on screen in this clip? (catches a box 3 on something that changes)
-  const seen = TEACH.ex[a.e].frames.length;
-  TEACH.profile = prof;
-  // show what it will watch
-  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; cv.id = 'sb-prev';
-  const g = cv.getContext('2d'), im = g.createImageData(cw, ch);
-  for (let i = 0; i < fr.length; i++) { im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = fr[i]; im.data[i * 4 + 3] = 255; }
-  g.putImageData(im, 0, 0); g.lineWidth = 2;
-  [...prof.boxes, ab].forEach((b, i) => { g.strokeStyle = i < 2 ? '#ffcf5a' : '#5ad1ff'; g.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2); });
-  $('#t-res').innerHTML = `<p class="ok"><b>Got it.</b></p><p class="muted">It will watch the two yellow numbers whenever the blue part is on screen. Click <b>Save</b>, then <b>Find clips</b>.</p>`;
-  $('#t-res').appendChild(cv);
-  $('#t-save').disabled = !seen;
+function sbDown(e) {
+  const at = ev => { const r = $('#t-cv').getBoundingClientRect(); return [clamp((ev.clientX - r.left) / r.width, 0, 1), clamp((ev.clientY - r.top) / r.height, 0, 1)]; };
+  if (!SB.path || SB.cur < 0) return;
+  const [x, y] = at(e);
+  if (SB.zoom) return sbPick(x, y);
+  SB.drag = { x0: x, y0: y, x1: x, y1: y };
+  onDrag(ev => { if (!SB.drag) return; [SB.drag.x1, SB.drag.y1] = at(ev); sbDraw(); }, () => {
+    const d = SB.drag; SB.drag = null; if (!d) return;
+    const w = Math.abs(d.x1 - d.x0), h = Math.abs(d.y1 - d.y0);
+    if (w < 0.02 || h < 0.015) { sbDraw(); return toast('Press and drag to draw one box around the whole score bug'); }
+    sbFind({ x: Math.min(d.x0, d.x1), y: Math.min(d.y0, d.y1), w, h });
+  });
 }
-function sbSaveTeach() {
-  if (!TEACH.profile) return;
-  const st = sbStore(); st.prof = TEACH.profile; sbSave(st);
+// The box becomes a sharp crop of the bug (with a little room around it), read at moments through the whole video to tell the scores from the other numbers.
+async function sbFind(b) {
+  const px = Math.max(0.006, b.w * 0.04), py = Math.max(0.01, b.h * 0.06), x = Math.max(0, b.x - px), y = Math.max(0, b.y - py);
+  const crop = { x, y, w: Math.min(1, b.x + b.w + px) - x, h: Math.min(1, b.y + b.h + py) - y };
+  const big = SB.big, tall = big && big.height > big.width, k = Math.min(1, 1200 / (crop.w * (tall ? 1080 : 1920)), 1200 / (crop.h * (tall ? 1920 : 1080)));
+  const even = v => clamp(Math.round(v / 2) * 2, 16, 1200), cw = even(crop.w * (tall ? 1080 : 1920) * k), ch = even(crop.h * (tall ? 1920 : 1080) * k);
+  const path = SB.path, cur = SB.cur, t = SB.thumbs[cur].t, step = Math.max(1, SB.thumbs.length / 24);
+  const ks = [...new Set([cur, ...Array.from({ length: Math.min(24, SB.thumbs.length) }, (_, i) => Math.floor(i * step))])].sort((p, q) => p - q);
+  busy('Finding the score', 'Reading the numbers in your score bug…', 0);
+  const got = new Map(); let bmp, done = 0;
+  try {
+    bmp = await jpgBitmap(await window.native.frameJpg(path, t, crop, cw * 2));
+    await pooled(ks, 3, async k => { try { got.set(k, await window.native.scoreFrame(path, SB.thumbs[k].t, crop, [cw, ch])); } catch (err) { if (k === cur) throw err; } busy(null, null, ++done / ks.length); });
+  } catch (err) { busyEnd(); sbDraw(); return toast("Couldn't read that moment: " + err.message, 6000); }
+  busyEnd(); if (SB.path !== path || SB.cur !== cur || $('#teach').hidden) return;
+  const now = got.get(cur), reads = bs => bs && bs.every(q => Match.readScore(now, cw, ch, q));
+  let boxes = Match.findScore(ks.filter(k => got.has(k)).map(k => got.get(k)), cw, ch).boxes;
+  if (!reads(boxes)) boxes = Match.findScore([now], cw, ch).boxes;   // the pair must be there in the picture you boxed
+  SB.zoom = { bmp, cw, ch, crop, frame: now }; SB.picks = reads(boxes) ? boxes : [];
+  sbShow(); sbRender();
+}
+// Found the wrong numbers? Clicking the right ones on the zoomed picture replaces them.
+function sbPick(fx, fy) {
+  const cv = $('#t-cv'), f = sbFit(), z = SB.zoom, x = (fx * cv.width - f.x) / f.k, y = (fy * cv.height - f.y) / f.k;
+  let best = null, bd = Infinity;
+  for (const n of Match.numbersIn(z.frame, z.cw, z.ch, Match.FIND_LEVELS, 8, z.ch * 0.8, 0.4)) { const d = Math.hypot(n.cx - x, n.cy - y); if (d < bd && d < n.h * 1.1) { bd = d; best = n; } }
+  if (!best) return toast("No number there. Click right on a team's score.");
+  if (SB.picks.length >= 2) SB.picks = [];
+  if (SB.picks.some(p => Math.hypot(p.cx - best.cx, p.cy - best.cy) < best.h * 0.5)) return;
+  SB.picks.push({ cx: best.cx, cy: best.cy, h: best.h, sign: best.sign });
+  if (SB.picks.length === 2) SB.picks.sort((a, b) => Math.abs(a.cy - b.cy) > Math.max(a.h, b.h) * 0.6 ? a.cy - b.cy : a.cx - b.cx);
+  sbShow(); sbDraw();
+}
+function sbShow() {
+  const z = SB.zoom, p = SB.picks, r = p.map(b => Match.readScore(z.frame, z.cw, z.ch, b));
+  SB.prof = p.length === 2 && r.every(Boolean) ? { crop: z.crop, cw: z.cw, ch: z.ch, boxes: p, v: Date.now() } : null;
+  $('#t-save').disabled = !SB.prof;
+  $('#t-res').innerHTML = SB.prof ? `<p class="ok" style="font-size:16px"><b>It reads the score as ${r[0].v} – ${r[1].v}.</b></p><p class="muted">Is that right? Click <b>Save</b>. If not, click the two correct score numbers on the picture.</p>`
+    : p.length === 1 ? '<p><b>Now click the other team\'s score.</b></p>'
+    : '<p class="bad"><b>Couldn\'t tell which numbers are the score.</b></p><p class="muted">Click both teams\' score numbers on the picture, or draw the box again on a clearer moment.</p>';
+}
+$('#t-sbclear').onclick = () => { sbClear(); sbRender(); };
+function sbSaveSetup() {
+  if (!SB.prof) return;
+  const st = sbStore(); st.prof = SB.prof; sbSave(st);
   for (const m of S.media) delete m._sb;
-  $('#teach').hidden = true; renderHRBox(); toast('Saved. Auto Clips now watches your score bug.', 4000);
+  $('#teach').hidden = true; renderHRBox();
+  const m = acMedia(); if (m) findScoring(m); else toast('Saved. Now choose your video.', 4000);
 }
 // Every score change becomes a clip; changes close together (a big inning) join into one.
 async function findScoring(m) {
   const st = sbStore();
-  if (!st.prof) { toast('First teach it your score bug: click Teach in step 2', 5000); return; }
+  if (!sbReady(st)) return openScoreTeach();
   if (!(window.native && window.native.scanScore)) { toast('Scoring plays needs the 22-clips desktop app', 5000); return; }
   const B = st.before ?? 20, A = st.after ?? 8;
   let r = m._sb && m._sb.v === st.prof.v ? m._sb : null;
   if (!r) {
-    busy('Finding scoring plays', 'Watching the score bug through the whole video…', 0);
+    busy('Finding scoring plays', 'Reading the score through the whole video…', 0);
     try { r = await window.native.scanScore(window.native.pathFor(m.file), st.prof, t => busy(null, null, t / m.duration)); r.v = st.prof.v; m._sb = r; }
     catch (e) { busyEnd(); if (e.message !== 'Cancelled') toast("Couldn't watch the score: " + e.message, 6000); return; }
     busyEnd();
@@ -5287,16 +5333,16 @@ async function findScoring(m) {
   for (const ev of r.events) {
     if (ev.kind === 'game') { game++; continue; }
     const s = Math.max(0, ev.t - B), e = Math.min(m.duration, ev.t + A), last = out[out.length - 1];
-    if (last && last.game === game && s <= last.e) { last.e = Math.max(last.e, e); last.n++; continue; }
-    out.push({ s, e, game, n: 1, at: ev.t });
+    if (last && last.game === game && s <= last.e) { last.e = Math.max(last.e, e); last.n++; last.to = ev.to; continue; }
+    out.push({ s, e, game, n: 1, at: ev.t, from: ev.from, to: ev.to });
   }
   const games = game;
   AC_.clips = out.map(c => ({ s: c.s, e: c.e, game: c.game, pct: games > 1 ? 'G' + c.game : '⚾', label: 'Scoring play', cls: 'hr', tag: 'score',
-    title: `${games > 1 ? `Game ${c.game} · ` : ''}${c.n > 1 ? `${c.n} score changes` : 'Score changes'} at ${fmt(c.at).replace(/\.\d$/, '')}`, text: '' }));
+    title: `${games > 1 ? `Game ${c.game} · ` : ''}${c.from.join('-')} to ${c.to.join('-')} at ${fmt(c.at).replace(/\.\d$/, '')}`, text: '' }));
   AC_.cur = -1;
   const k = AC_.clips.length, total = AC_.clips.reduce((t, c) => t + c.e - c.s, 0);
-  if (!r.shown) toast("The score bug wasn't found in this video. Click Teach again and box it on a frame from this video.", 8000);
-  else if (!k) toast('The score never changed in this video.', 6000);
+  if (!r.shown) toast("The score bug wasn't found in this video. Click Change the score bug and draw the box on a moment from this video.", 8000);
+  else if (!k) toast(`The score bug was on screen for ${fmt(r.shown / 3).replace(/\.\d$/, '')} and always read ${r.first.join('-')}. If that's wrong, click Change the score bug.`, 9000);
   else toast(`Found ${k} scoring play${k > 1 ? 's' : ''}${games > 1 ? ` in ${games} games` : ''}: ${fmt(total).replace(/\.\d$/, '')} instead of ${fmt(m.duration).replace(/\.\d$/, '')}`, 8000);
   renderACList(); drawACGraph();
   if (k) { acPreview(0, false); makeThumbs(m); }
