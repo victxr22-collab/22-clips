@@ -288,6 +288,13 @@ ipcMain.handle('speed-copy', async (e, file, from, to, k) => {
   });
   fs.renameSync(part, out); return fileInfo(out);
 });
+// Voiceover recordings. Kept with the user's videos, because projects point at these files.
+const VOICE_DIR = () => path.join(app.getPath('videos'), '22-clips Voiceovers');
+ipcMain.handle('voice-save', async (_e, name, data) => {
+  fs.mkdirSync(VOICE_DIR(), { recursive: true });
+  const out = uniquePath(VOICE_DIR(), safeName(path.basename(String(name), '.wav')) + '.wav');
+  await fs.promises.writeFile(out, Buffer.from(data)); return { name: path.basename(out), ...fileInfo(out) };
+});
 ipcMain.handle('convert-cancel', () => { if (converting) converting.kill(); });
 // ---------- export folder ----------
 // Exports go to Downloads\22-clips until the user picks a folder of their own; the choice is remembered.

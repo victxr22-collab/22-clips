@@ -79,6 +79,8 @@ contextBridge.exposeInMainWorld('native', {
     const h = (_e, sec) => onProgress && onProgress(sec); ipcRenderer.on('convert-progress', h);
     return ipcRenderer.invoke('speed-copy', path, from, to, k).finally(() => ipcRenderer.removeListener('convert-progress', h));
   },
+  // Saves a voiceover recording (WAV) and gives back the file.
+  voiceSave: (name, data) => ipcRenderer.invoke('voice-save', name, data),
   cancelConvert: () => ipcRenderer.invoke('convert-cancel'),
   // Small grayscale frames of a short clip (teaching the home run graphic).
   exampleFrames: path => ipcRenderer.invoke('example-frames', path),
