@@ -1,4 +1,6 @@
 node_modules/
 dist/
+tools/digits/fonts/
+tools/digits/*.bin
 *.zip
 build/bin/ffmpeg.exe

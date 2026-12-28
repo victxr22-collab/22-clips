@@ -83,6 +83,9 @@ contextBridge.exposeInMainWorld('native', {
   // Small grayscale frames of a short clip (teaching the home run graphic).
   exampleFrames: path => ipcRenderer.invoke('example-frames', path),
   framesAt: (path, start, seconds) => ipcRenderer.invoke('frames-at', path, start, seconds),
+  // Pictures from a video (a JPEG, whole or cropped), and how long it is.
+  frameJpg: (path, t, crop, width) => ipcRenderer.invoke('frame-jpg', path, t, crop, width),
+  videoLength: path => ipcRenderer.invoke('video-length', path),
   // The score bug: one cropped picture, and the score changes through a whole video.
   scoreFrame: (path, t, crop, size) => ipcRenderer.invoke('score-frame', path, t, crop, size),
   scanScore: (path, prof, onProgress) => {
