@@ -1531,10 +1531,11 @@ function setAspect(a) {
   if (typeof updVbar === 'function') updVbar();
 }
 // Landscape + vertical works on one video (so both versions are the same moment and length).
-const mainVideos = () => [...new Set(S.clips.map(c => mediaById(c.mediaId)).filter(m => m && m.type === 'video' && !m.brandId))];
+// A slow-motion or sped-up copy counts as the video it was made from.
+const mainVideos = () => [...new Set(S.clips.map(c => (c.sp && mediaById(c.sp.m)) || mediaById(c.mediaId)).filter(m => m && m.type === 'video' && !m.brandId))];
 function bothAllows(m) {
   if (!isBoth() || !m || m.type !== 'video' || m.brandId) return true;
-  const v = mainVideos(); if (!v.length || v.includes(m)) return true;
+  const v = mainVideos(); if (!v.length || v.includes(m) || S.clips.some(c => c.mediaId === m.id)) return true;
   toast('Landscape + vertical works on one video at a time. Switch Format to a single size to combine different videos.', 7000); return false;
 }
 // Vertical layouts built from parts of the video: 'stack' = facecam box + gameplay, 'cam' = facecam box full screen.
@@ -3754,9 +3755,11 @@ addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; $('#dropmask').style.display = 'none'; if (e.dataTransfer.files.length) importFiles([...e.dataTransfer.files]); });
 
+// A screen or window is open over the editor (Home, an export, Remove silences…): the keys must not change the edit behind it.
+const covered = () => ['welcome', 'overlay', 'silence', 'styles', 'cambox', 'teach', 'tplsave', 'ask'].some(id => !$('#' + id).hidden);
 addEventListener('keydown', e => {
   const tag = (e.target.tagName || '').toLowerCase();
-  if (tag === 'textarea' || (tag === 'input' && !['range', 'checkbox'].includes(e.target.type)) || S.exporting || !$('#busy').hidden) return;
+  if (tag === 'textarea' || (tag === 'input' && !['range', 'checkbox'].includes(e.target.type)) || S.exporting || !$('#busy').hidden || covered()) return;
   if (!$('#ac').hidden) { if (e.key === 'Escape') $('#ac').hidden = true; return; }
   const k = e.key, mod = e.ctrlKey || e.metaKey;
   if (mod && k.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
@@ -4723,7 +4726,7 @@ addEventListener('keydown', e => {
   const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'textarea' || (tag === 'input' && e.target.type === 'text')) return;
   const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
   if (mod && k === 'i') { e.preventDefault(); $('#file').click(); }
-  else if (mod && k === 'e') { e.preventDefault(); if (!S.exporting) $('#btn-export').click(); }
+  else if (mod && k === 'e') { e.preventDefault(); if (!S.exporting && !covered()) $('#btn-export').click(); }
   else if (!mod && !e.altKey && ['1', '2', '3', '4'].includes(e.key) && $('#ac').hidden && $('#overlay').hidden) showPTab(['media', 'brand', 'sounds', 'trans'][+e.key - 1]);
 });
 

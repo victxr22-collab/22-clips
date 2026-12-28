@@ -34,7 +34,7 @@ input[type=range]{width:100%;height:36px;accent-color:var(--accent)}
 #home{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(24px + var(--st)) 24px calc(24px + var(--sb));text-align:center;overflow:auto}
 #home img{width:84px;height:84px;border-radius:20px}
 #home h1{margin:0;font-size:28px;letter-spacing:.01em}#home h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-#home .big{width:min(340px,100%);font-size:18px;padding:16px;border-radius:16px}
+#home .big{flex-shrink:0;width:min(340px,100%);font-size:18px;padding:16px;border-radius:16px}
 #home .tip{max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left}
 #home .tip b{color:#fff}
 
@@ -658,7 +658,7 @@ $('#file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (f) openNew(f);
 };
 async function openNew(f) {
-  await openFile(f, null);
+  if (!await openFile(f, null)) return;   // can't be played: keep the clip that was saved before
   idbPut('file', { blob: f, name: f.name, type: f.type }).catch(() => {});
 }
 $('#twitch').onclick = () => { ensureAudio(); TwitchUI.open(openNew); };
@@ -670,7 +670,7 @@ async function openFile(f, st) {
   V.src = vUrl; TV.src = vUrl;
   try {
     await new Promise((res, rej) => { V.onloadedmetadata = res; V.onerror = () => rej(new Error('bad')); setTimeout(() => rej(new Error('slow')), 20000); });
-  } catch (e) { toast("This phone can't play that video. Try an MP4 or a video from Photos.", 6000); return; }
+  } catch (e) { S.file = null; toast("This phone can't play that video. Try an MP4 or a video from Photos.", 6000); return false; }
   S.dur = V.duration; S.in = 0; S.out = S.dur; S.t = 0;
   const same = st && st.name === S.name && Math.abs((st.dur || 0) - S.dur) < 0.5;
   if (same) {
@@ -690,6 +690,7 @@ async function openFile(f, st) {
   V.currentTime = S.t;
   showTab(curTab); updVoiceUI(); updCapUI(); updLayUI(); updTitleUI(); fitZoom(); buildFilm(); mark(); resetHist();
   if (S.dur > 15 * 60) toast('Long video! The phone version is best for clips under a few minutes.', 6000);
+  return true;
 }
 $('#back').onclick = () => { pause(); saveState(); $('#ed').hidden = true; $('#home').hidden = false; showResume(); };
 
@@ -721,7 +722,7 @@ function goHist(from, to) {
   to.push(histNow); histNow = from.pop(); const o = JSON.parse(histNow), ver = Date.now();
   Object.assign(S, o); if (S.words) S.words.ver = ver; groupsKey = ''; cutFrom = null;
   setFmt(S.fmt); updCapUI(); updMusicUI(); updVoiceUI(); updTitleUI(); if (curTab === 'cap') paintCapTiles();
-  layTrim(); seek(clamp(S.t, S.in, S.out)); saveLook(); clearTimeout(histT); histT = 0; updUndo();
+  updCutUI(); layTrim(); seek(clamp(S.t, S.in, S.out)); saveLook(); clearTimeout(histT); histT = 0; updUndo();
 }
 const undo = () => goHist(hist, redoL), redo = () => goHist(redoL, hist);
 function updUndo() { $('#undo').disabled = !hist.length; $('#redo').disabled = !redoL.length; }
@@ -1221,11 +1222,17 @@ $('#cap-redo').onclick = makeCaptions;
 /* ---------------- music track ---------------- */
 let muUrl = null;
 async function setMusic(blob, name) {
+  const was = S.music;
   if (muUrl) URL.revokeObjectURL(muUrl);
   muUrl = URL.createObjectURL(blob); MU.src = muUrl;
   try {
     await new Promise((res, rej) => { MU.onloadedmetadata = res; MU.onerror = () => rej(new Error('bad')); setTimeout(() => rej(new Error('slow')), 15000); });
-  } catch (e) { S.music = null; MU.removeAttribute('src'); toast("This phone can't play that song. Try an MP3 or M4A file.", 6000); return false; }
+  } catch (e) {
+    toast("This phone can't play that song. Try an MP3 or M4A file.", 6000);
+    if (was) { URL.revokeObjectURL(muUrl); muUrl = URL.createObjectURL(was.blob); MU.src = muUrl; }   // the song you had stays
+    else MU.removeAttribute('src');
+    return false;
+  }
   S.music = { name: String(name || 'Song').replace(/\.[^.]+$/, ''), dur: MU.duration || 1, blob };
   if (S.mStart >= S.music.dur) S.mStart = 0;
   updMusicUI(); mark(); return true;
@@ -1247,8 +1254,9 @@ function updMusicUI() {
 $('#mu-add').onclick = $('#mu-change').onclick = () => { ensureAudio(); $('#mu-file').click(); };
 $('#mu-file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  S.mStart = 0;
+  if (S.playing) pause();
   if (await setMusic(f, f.name)) {
+    S.mStart = 0; updMusicUI();
     idbPut('music', { blob: f, name: f.name, type: f.type }).catch(() => {}); saveState();
     if (!S.playing) { seek(S.in); play(); }   // hear it straight away
   }
