@@ -94,7 +94,7 @@ textarea{font:inherit;font-size:16px;color:var(--text);background:var(--panel2);
 .capstyles canvas{width:100%;aspect-ratio:16/9;border-radius:8px;display:block}
 .phr{display:flex;gap:8px;align-items:center;margin-bottom:6px}
 .phr small{color:var(--mute);font-variant-numeric:tabular-nums;width:44px;flex:none}
-#tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--panel);padding-bottom:var(--sb)}
+#tabs{display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid var(--line);background:var(--panel);padding-bottom:var(--sb)}
 #tabs button{border:0;border-radius:0;background:none;padding:8px 0 10px;min-height:56px;font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px}
 #tabs button b{font-size:20px;line-height:1.1;font-weight:400}
 #tabs button.on{color:#fff;box-shadow:inset 0 3px 0 var(--accent)}
@@ -115,6 +115,18 @@ textarea{font:inherit;font-size:16px;color:var(--text);background:var(--panel2);
 .xpick i{flex:none;display:block;border:2px solid currentColor;border-radius:3px}
 #mu-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 #mu-del{min-height:36px;padding:6px 10px;flex:none}
+/* voiceover */
+.vob{position:absolute;top:75px;height:6px;border-radius:3px;background:var(--pink);pointer-events:none}
+.vot{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.vot span{flex:1}.vot button{min-height:38px;padding:6px 12px}
+#vorec{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end}
+#vo-count{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:110px;font-weight:800;line-height:1;text-shadow:0 4px 30px #000}
+.vobar{display:flex;align-items:center;gap:10px;padding:14px 14px calc(14px + var(--sb));background:var(--panel);border-top:1px solid var(--line2)}
+.vobar .dot{width:12px;height:12px;border-radius:50%;background:var(--red);animation:vodot 1.1s infinite;flex:none}
+@keyframes vodot{50%{opacity:.25}}
+#vo-tc{font-variant-numeric:tabular-nums;min-width:54px}
+.vobar .lv{flex:1;height:8px;border-radius:4px;background:var(--panel3);overflow:hidden}
+.vobar .lv i{display:block;height:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#35c46f 0 70%,#ffcf5a 85%,var(--red))}
 /* full-screen preview */
 body.full #ed{grid-template-rows:0 minmax(0,1fr) 0 0 0 0;padding:0}
 body.full header,body.full #tbar,body.full #tl,body.full #panel,body.full #tabs{overflow:hidden;visibility:hidden}
@@ -185,6 +197,7 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
       <div class="dim" id="dimL"></div><div class="dim" id="dimR"></div>
       <div id="sel"></div>
       <div id="cuts"></div>
+      <div id="vobars"></div>
       <div class="hd" id="hL"></div><div class="hd" id="hR"></div>
     </div></div>
     <div id="ph"></div>
@@ -230,6 +243,19 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
       <input type="range" id="cl-vol" min="0" max="1.5" step="0.05">
       <input type="file" id="mu-file" accept="audio/*,.mp3,.m4a,.wav,.aac,.aif,.aiff" hidden>
     </div>
+    <div id="p-voice" hidden>
+      <div class="row"><button class="primary" id="vo-go">● Record my voice</button></div>
+      <p class="muted" id="vo-tip" style="margin:0 0 6px"></p>
+      <div id="vo-list"></div>
+      <div id="vo-set" hidden>
+        <div class="lbl"><span>Voice volume</span><span id="vo-vol-o"></span></div>
+        <input type="range" id="vo-vol" min="0" max="2" step="0.05">
+        <div class="lbl"><span>Clip and music while you talk</span><span id="vo-lowv-o"></span></div>
+        <input type="range" id="vo-lowv" min="0" max="1" step="0.05">
+      </div>
+      <div class="sw"><span>Clean up background noise</span><input type="checkbox" id="vo-clean"></div>
+      <div class="sw"><span>Hear the clip while I record<br><small class="muted">Wear headphones, or it ends up in your recording.</small></span><input type="checkbox" id="vo-hear"></div>
+    </div>
     <div id="p-text" hidden>
       <textarea id="ti-text" maxlength="120" placeholder="Title, like: WALK-OFF HOMER IN GAME 7" aria-label="Title text"></textarea>
       <div class="seg" id="ti-pos"><button data-v="top">Top</button><button data-v="middle">Middle</button><button data-v="bottom">Bottom</button></div>
@@ -272,6 +298,7 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
   <nav id="tabs">
     <button data-tab="trim" class="on"><b>✂︎</b>Trim</button>
     <button data-tab="music"><b>🎵</b>Music</button>
+    <button data-tab="voice"><b>🎙</b>Voice</button>
     <button data-tab="text"><b>Aa</b>Text</button>
     <button data-tab="layout"><b>▤</b>Layout</button>
     <button data-tab="cap"><b>💬</b>Captions</button>
@@ -294,6 +321,11 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
   </div>
   <div class="row" style="margin-top:12px"><button id="cam-cancel">Cancel</button><button class="primary" id="cam-ok">Done</button></div>
 </div></div>
+
+<div id="vorec" hidden>
+  <div id="vo-count"></div>
+  <div class="vobar"><i class="dot"></i><b id="vo-tc"></b><span class="lv"><i id="vo-lv"></i></span><button id="vo-no">Discard</button><button class="primary" id="vo-stop">■ Stop</button></div>
+</div>
 
 <div class="sheet" id="busy" hidden><div class="win">
   <h2 id="b-title">Working…</h2>
@@ -319,6 +351,7 @@ video.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-eve
 
 <script src="twitch.js"></script>
 <script src="twitch-ui.js"></script>
+<script src="voice.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -368,6 +401,8 @@ const S = {
   music: null,   // { name, dur } of the song under the clip
   cuts: [],      // parts taken out of the middle: [[from, to], ...] in seconds of the clip, in order
   title: { text: '', pos: 'top', look: 'box', size: 74, color: '#ffffff', secs: 0 },   // words on the picture (secs: 0 = the whole video)
+  voices: [],    // voiceovers: { id, t: second of the clip it starts at, dur, r: [[from, to], ...] when you talk in it }; the sound itself is in VB
+  vVol: 1, vLow: 0.3,   // how loud your voice is, and how loud the clip and music stay while you talk
   mStart: 0, mVol: 0.8, mFade: true, cVol: 1,   // where in the song it starts, its volume, fades, and the clip's own volume
 };
 try { const sv = JSON.parse(localStorage.getItem('22clips-m-look') || 'null'); if (sv) { if (sv.cap) Object.assign(S.cap, sv.cap); if (sv.mode) S.mode = sv.mode; if (sv.cam) S.cam = sv.cam; if (FORMATS[sv.fmt]) S.fmt = sv.fmt; } } catch (e) {}
@@ -383,6 +418,7 @@ function keepSegs() {
 }
 const outLen = () => { const L = keepSegs(), e = L[L.length - 1]; return e.o + e.b - e.a; };
 function outT(t) { let o = 0; for (const s of keepSegs()) { if (t <= s.a) return s.o; o = s.o + Math.min(t, s.b) - s.a; if (t < s.b) break; } return o; }   // clip time -> time in the finished video
+function srcT(o) { let t = S.in; for (const s of keepSegs()) { if (o < s.o) break; t = s.a + Math.min(o - s.o, s.b - s.a); } return t; }   // and back
 const cutAt = t => S.cuts.find(([a, b]) => t >= a - 0.005 && t < b - 0.005);
 
 const V = $('#v'), TV = $('#tv'), cv = $('#pv'), ctx = cv.getContext('2d');
@@ -397,8 +433,9 @@ const layMode = () => S.mode === 'stack' && !isTall(S.fmt) ? 'cover' : S.mode;
 // clip sound -> clipGain -\
 //                          mix -> outGain -> speaker
 // music      -> musicGain -/   \-> recDest (what the export records)
+// voiceovers -> voiceGain /
 const MU = $('#mu');
-let AC = null, outGain = null, recDest = null, clipGain = null, musicGain = null;
+let AC = null, outGain = null, recDest = null, clipGain = null, musicGain = null, voiceGain = null;
 function ensureAudio() {
   if (AC) return;
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
@@ -407,6 +444,7 @@ function ensureAudio() {
     const mix = AC.createGain();
     clipGain = AC.createGain(); AC.createMediaElementSource(V).connect(clipGain); clipGain.connect(mix);
     musicGain = AC.createGain(); musicGain.gain.value = 0; AC.createMediaElementSource(MU).connect(musicGain); musicGain.connect(mix);
+    voiceGain = AC.createGain(); voiceGain.connect(mix);
     outGain = AC.createGain(); mix.connect(outGain); outGain.connect(AC.destination);
     if (AC.createMediaStreamDestination) { recDest = AC.createMediaStreamDestination(); mix.connect(recDest); }
   } catch (e) { console.warn(e); }
@@ -420,15 +458,44 @@ function musicVolAt(t) {
 const musicVolOut = (o, T) => S.mVol * (S.mFade ? Math.min(1, Math.max(0, o) / 0.6, Math.max(0, T - o) / 1.5) : 1);
 // Keeps the song playing in step with the clip.
 function syncMusic() {
+  const low = S.voices.length ? voiceLow(outT(S.t)) : 1;
+  if (clipGain) clipGain.gain.value = S.cVol * low;
   if (!S.music) { if (!MU.paused) MU.pause(); return; }
-  const v = musicVolAt(S.t);
+  const v = musicVolAt(S.t) * low;
   if (musicGain) musicGain.gain.value = v; else MU.volume = clamp(v, 0, 1);
-  if (clipGain) clipGain.gain.value = S.cVol;
   if (S.playing && !V.paused) {
     const want = musicAt(S.t);
     if (MU.paused) { MU.currentTime = want; MU.play().catch(() => {}); }
     else if (Math.abs(MU.currentTime - want) > 0.25 && Math.abs(MU.currentTime - want) < S.music.dur - 0.25 && !MU.seeking) MU.currentTime = want;
   } else if (!MU.paused) MU.pause();
+}
+
+/* ---------------- voiceovers: where they are, and playing them in step with the clip ---------------- */
+const VB = new Map();   // take id -> { blob, buf } (buf: decoded, for playing)
+// Where a take starts in the finished video. It stays on the picture it was recorded over: when that part is trimmed off
+// the front, the take starts that much earlier (below 0) and only its later part is heard.
+const voStart = v => v.t < S.in ? v.t - S.in : outT(v.t);
+// How loud the clip and the music are at second o of the finished video: quieter while you talk, with soft edges.
+function voiceLow(o) {
+  if (S.vLow >= 1 || !(S.vVol > 0)) return 1;
+  let amt = 0;
+  for (const v of S.voices) { const t = o - voStart(v); if (t < -0.2 || t > v.dur + 0.6) continue; for (const [a, b] of v.r) amt = Math.max(amt, Math.min(1, (t - a + 0.15) / 0.15, (b + 0.5 - t) / 0.5)); }
+  return 1 - (1 - S.vLow) * amt;
+}
+const voNow = new Map();   // take id -> { src, at } of what is playing (at: when second 0 of the take was, on the sound clock)
+function voQuiet() { for (const n of voNow.values()) try { n.src.stop(); } catch (e) {} voNow.clear(); }
+function syncVoice() {
+  if (!AC || !voiceGain) return;
+  if (!S.playing || V.paused || VR.st) { if (voNow.size) voQuiet(); return; }
+  voiceGain.gain.value = S.vVol; if (V.seeking) return;
+  const o = outT(S.t);
+  for (const v of S.voices) {
+    const b = VB.get(v.id), t = o - voStart(v), n = voNow.get(v.id), on = t >= 0 && t < v.dur - 0.02;
+    if (n && on && Math.abs(AC.currentTime - n.at - t) < 0.12) continue;
+    if (n) { try { n.src.stop(); } catch (e) {} voNow.delete(v.id); }
+    if (!on || !b || !b.buf || AC.state !== 'running') continue;
+    const src = AC.createBufferSource(); src.buffer = b.buf; src.connect(voiceGain); src.start(0, t); voNow.set(v.id, { src, at: AC.currentTime - t });
+  }
 }
 
 /* ---------------- drawing (same look as the desktop editor) ---------------- */
@@ -599,7 +666,7 @@ let vUrl = null;
 async function openFile(f, st) {
   if (vUrl) URL.revokeObjectURL(vUrl);
   vUrl = URL.createObjectURL(f);
-  S.file = f; S.name = (f.name || 'clip').replace(/\.[^.]+$/, ''); S.words = null; S.pan = S.panY = 0.5; S.expName = ''; groupsKey = ''; S.cuts = []; S.title = { ...S.title, text: '' }; S.srcFps = null; cutFrom = null;
+  S.file = f; S.name = (f.name || 'clip').replace(/\.[^.]+$/, ''); S.words = null; S.pan = S.panY = 0.5; S.expName = ''; groupsKey = ''; S.cuts = []; S.title = { ...S.title, text: '' }; S.srcFps = null; cutFrom = null; S.voices = []; voQuiet();
   V.src = vUrl; TV.src = vUrl;
   try {
     await new Promise((res, rej) => { V.onloadedmetadata = res; V.onerror = () => rej(new Error('bad')); setTimeout(() => rej(new Error('slow')), 20000); });
@@ -611,15 +678,17 @@ async function openFile(f, st) {
     if (Array.isArray(st.cuts)) S.cuts = st.cuts;
     if (st.title) S.title = { ...S.title, ...st.title };
     if (st.words) { S.words = st.words; S.words.ver = 1; }
+    if (Array.isArray(st.voices)) { S.voices = st.voices; S.vVol = st.vVol ?? 1; S.vLow = st.vLow ?? 0.3; }
     if (st.music) Object.assign(S, { mStart: st.music.mStart || 0, mVol: st.music.mVol ?? 0.8, mFade: st.music.mFade ?? true, cVol: st.music.cVol ?? 1 });
   }
   // A new clip starts in its own shape: a landscape clip stays landscape, a vertical one vertical.
   if (same && FORMATS[st.fmt]) setFmt(st.fmt);
   else if (!same && V.videoWidth) setFmt(V.videoWidth / V.videoHeight > 1.15 ? '16:9' : V.videoWidth / V.videoHeight < 0.87 ? '9:16' : '1:1');
   if (!S.music) await loadSavedMusic();
+  await loadVoices();
   $('#home').hidden = true; $('#ed').hidden = false; showExportName();
   V.currentTime = S.t;
-  showTab(curTab); updCapUI(); updLayUI(); updTitleUI(); fitZoom(); buildFilm(); mark(); resetHist();
+  showTab(curTab); updVoiceUI(); updCapUI(); updLayUI(); updTitleUI(); fitZoom(); buildFilm(); mark(); resetHist();
   if (S.dur > 15 * 60) toast('Long video! The phone version is best for clips under a few minutes.', 6000);
 }
 $('#back').onclick = () => { pause(); saveState(); $('#ed').hidden = true; $('#home').hidden = false; showResume(); };
@@ -634,12 +703,12 @@ let saveT = 0;
 function saveState() {
   if (!S.file) return; noteHist(); clearTimeout(saveT);
   saveT = setTimeout(() => idbPut('state', { name: S.name, expName: S.expName || '', dur: S.dur, in: S.in, out: S.out, cuts: S.cuts, title: S.title, pan: S.pan, panY: S.panY, fmt: S.fmt,
-    music: { mStart: S.mStart, mVol: S.mVol, mFade: S.mFade, cVol: S.cVol }, words: S.words ? S.words.map(w => ({ w: w.w, s: w.s, e: w.e })) : null }).catch(() => {}), 400);
+    music: { mStart: S.mStart, mVol: S.mVol, mFade: S.mFade, cVol: S.cVol }, voices: S.voices, vVol: S.vVol, vLow: S.vLow, words: S.words ? S.words.map(w => ({ w: w.w, s: w.s, e: w.e })) : null }).catch(() => {}), 400);
 }
 /* undo / redo: every change ends in saveState, which notes what the edit looked like */
 let hist = [], redoL = [], histNow = '', histT = 0;
 const histSnap = () => JSON.stringify({ in: S.in, out: S.out, cuts: S.cuts, title: S.title, pan: S.pan, panY: S.panY, fmt: S.fmt, mode: S.mode, cam: S.cam, cap: S.cap, words: S.words,
-  mStart: S.mStart, mVol: S.mVol, mFade: S.mFade, cVol: S.cVol });
+  mStart: S.mStart, mVol: S.mVol, mFade: S.mFade, cVol: S.cVol, voices: S.voices, vVol: S.vVol, vLow: S.vLow });
 function resetHist() { clearTimeout(histT); histT = 0; hist = []; redoL = []; histNow = histSnap(); updUndo(); }
 function noteHist() { if (histNow) { clearTimeout(histT); histT = setTimeout(commitHist, 350); } }   // one step for a whole slider drag
 function commitHist() {
@@ -651,7 +720,7 @@ function goHist(from, to) {
   if (S.playing) pause();
   to.push(histNow); histNow = from.pop(); const o = JSON.parse(histNow), ver = Date.now();
   Object.assign(S, o); if (S.words) S.words.ver = ver; groupsKey = ''; cutFrom = null;
-  setFmt(S.fmt); updCapUI(); updMusicUI(); updTitleUI(); if (curTab === 'cap') paintCapTiles();
+  setFmt(S.fmt); updCapUI(); updMusicUI(); updVoiceUI(); updTitleUI(); if (curTab === 'cap') paintCapTiles();
   layTrim(); seek(clamp(S.t, S.in, S.out)); saveLook(); clearTimeout(histT); histT = 0; updUndo();
 }
 const undo = () => goHist(hist, redoL), redo = () => goHist(redoL, hist);
@@ -667,7 +736,7 @@ async function showResume() {
 showResume();
 if (isIOS && !standalone) $('#installtip').hidden = false;
 addEventListener('pagehide', saveState);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { saveState(); if (S.playing && !S.exporting) pause(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { saveState(); if (VR.st === 'count') cancelVoice(); if (S.playing && !S.exporting) pause(); } });
 
 /* ---------------- playback ---------------- */
 function play() {
@@ -675,7 +744,7 @@ function play() {
   if (S.t >= S.out - 0.05 || S.t < S.in) { S.t = S.in; V.currentTime = S.in; }
   S.playing = true; V.play().catch(() => { S.playing = false; updPlay(); }); updPlay();
 }
-function pause() { S.playing = false; V.pause(); MU.pause(); updPlay(); mark(); }
+function pause() { if (VR.st === 'rec') return stopVoice(); S.playing = false; V.pause(); MU.pause(); voQuiet(); updPlay(); mark(); }
 const togglePlay = () => S.playing ? pause() : play();
 function updPlay() { $('#play').textContent = S.playing ? '❚❚' : '▶'; $('#bigplay').style.opacity = S.playing || S.exporting ? 0 : 1; }
 $('#play').onclick = togglePlay;
@@ -691,7 +760,7 @@ V.addEventListener('loadeddata', mark);
 V.addEventListener('ended', () => { if (!S.playing) return; S.t = S.out; if (S.exporting) finishExport(); else pause(); });
 function loop() {
   if (S.playing && !V.seeking) {
-    S.t = V.currentTime;
+    S.t = V.currentTime; if (VR.st === 'rec') tickVoice();
     const cut = S.t < S.out && cutAt(S.t);
     if (cut && cut[1] < S.out - 0.02) {   // jump over a part that was cut out (the recorder waits meanwhile)
       if (S.exporting && rec && rec.state === 'recording') { rec.pause(); V.addEventListener('seeked', () => { if (rec && rec.state === 'paused') rec.resume(); }, { once: true }); }
@@ -700,7 +769,7 @@ function loop() {
     dirty = true;
   }
   if (FE) return requestAnimationFrame(loop);   // a fast export is using the drawing code
-  syncMusic();
+  syncMusic(); syncVoice();
   if (dirty) {
     dirty = false; render(ctx, cv.width, cv.height);
     const o = outT(S.t), T = outLen(), done = clamp(o / Math.max(0.1, T), 0, 1) * 100 + '%';
@@ -749,7 +818,13 @@ function layTrim() {
   $('#dimR').style.left = xo + 'px'; $('#dimR').style.width = Math.max(0, padX + S.dur * pps - xo) + 'px';
   $('#sel').style.left = xi + 'px'; $('#sel').style.width = (xo - xi) + 'px';
   $('#hL').style.left = xi + 'px'; $('#hR').style.left = xo + 'px';
-  layCuts(); updLen();
+  layCuts(); layVoices(); updLen();
+}
+// Pink bars under the strip show where your voice is.
+function layVoices() {
+  const L = S.voices.map(v => { const o = voStart(v); return [srcT(Math.max(0, o)), srcT(o + v.dur), o + v.dur > 0 && o < outLen()]; });
+  if (VR.st === 'rec') L.push([VR.t, S.t, true]);
+  $('#vobars').innerHTML = L.map(([a, b, on]) => on ? `<div class="vob" style="left:${padX + a * pps}px;width:${Math.max(3, (b - a) * pps)}px"></div>` : '').join('');
 }
 // Cut-out parts are striped red on the strip; tap one to bring it back.
 let cutFrom = null;   // where a cut starts, while choosing its end
@@ -762,7 +837,7 @@ function updCutUI() {
   const on = cutFrom != null;
   $('#cut-go').textContent = on ? '✂ Cut up to here' : '✂ Cut a part out'; $('#cut-go').classList.toggle('primary', on); $('#cut-no').hidden = !on;
   $('#trim-tip').textContent = on ? 'Swipe the strip to where the part ends, then tap Cut up to here.' : S.cuts.length ? 'Tap a red part on the strip to bring it back.' : 'Swipe the strip to move through the clip. Drag the yellow handles, or use the buttons, to cut the start and end.';
-  layCuts(); updLen(); mark();
+  layCuts(); layVoices(); updLen(); mark();
 }
 function followStrip() {
   const want = S.t * pps;
@@ -866,8 +941,8 @@ let curTab = 'trim';
 function showTab(t) {
   curTab = t;
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === t);
-  for (const k of ['trim', 'music', 'text', 'layout', 'cap']) $('#p-' + k).hidden = t !== k;
-  if (t === 'music') updMusicUI();
+  for (const k of ['trim', 'music', 'voice', 'text', 'layout', 'cap']) $('#p-' + k).hidden = t !== k;
+  if (t === 'music') updMusicUI(); if (t === 'voice') updVoiceUI();
   if (t === 'cap') paintCapTiles();
   if (t === 'trim') updCutUI(); else if (cutFrom != null) { cutFrom = null; layCuts(); mark(); }
 }
@@ -1194,6 +1269,94 @@ for (const [id, k] of [['mu-vol', 'mVol'], ['mu-start', 'mStart'], ['cl-vol', 'c
 // Moving "Song starts at" plays the clip from its start, so you hear where the song comes in.
 $('#mu-start').addEventListener('change', () => { if (!S.playing) { seek(S.in); play(); } });
 
+/* ---------------- recording a voiceover ---------------- */
+const VR = { st: '', mic: null, t: 0, p0: 0, wait: 0, run: 0, old: null, clean: true, hear: false };   // st: '', 'count', 'rec', 'save'
+try { const v = JSON.parse(localStorage.getItem('22clips-m-vo') || '{}'); VR.clean = v.clean !== false; VR.hear = v.hear === true; } catch (e) {}
+const voSeek = t => { seek(t); strip.scrollLeft = S.t * pps; };   // the strip goes along right away, or its old place would pull the clip back
+async function loadVoices() {   // the takes of this edit, from where they are kept on the phone; the others are thrown away
+  let kept = {}; try { kept = (await idbGet('voice')) || {}; } catch (e) {}
+  VB.clear(); const was = S.voices.length;
+  for (const v of S.voices) if (kept[v.id]) VB.set(v.id, { blob: kept[v.id] });
+  S.voices = S.voices.filter(v => VB.has(v.id));
+  if (was > S.voices.length) toast('A voiceover could not be brought back. Please record it again.', 6000);
+  ensureAudio(); await Promise.all([...VB.values()].map(decodeTake));
+  if (Object.keys(kept).length) keepVoices();
+}
+const keepVoices = () => idbPut('voice', Object.fromEntries([...VB].map(([k, v]) => [k, v.blob]))).catch(() => toast("Your phone is out of space, so this voiceover won't be kept if you close 22-clips. Export soon.", 7000));
+async function decodeTake(b) { try { b.buf = await decodeAll(await b.blob.arrayBuffer(), AC ? AC.sampleRate : 48000); } catch (e) { console.warn(e); } }
+function updVoiceUI() {
+  const n = S.voices.length;
+  $('#vo-go').textContent = n ? '● Record more' : '● Record my voice'; $('#vo-set').hidden = !n;
+  $('#vo-tip').textContent = n ? 'Pink bars under the strip show where your voice is.' : 'Swipe the strip to where you want to start talking, then tap Record. It counts down from 3, and your clip plays while you talk.';
+  $('#vo-list').innerHTML = [...S.voices].sort((a, b) => a.t - b.t).map(v => `<div class="vot"><span>🎙 ${fmt(Math.max(0, voStart(v)))} <small class="muted">${v.dur.toFixed(1)} s</small></span><button data-vo="play" data-id="${v.id}" aria-label="Listen">▶</button><button data-vo="again" data-id="${v.id}">↺ Again</button><button data-vo="del" data-id="${v.id}" aria-label="Delete">✕</button></div>`).join('');
+  $('#vo-vol').value = S.vVol; $('#vo-vol-o').textContent = Math.round(S.vVol * 100) + '%';
+  $('#vo-lowv').value = S.vLow; $('#vo-lowv-o').textContent = Math.round(S.vLow * 100) + '%';
+  $('#vo-clean').checked = VR.clean; $('#vo-hear').checked = VR.hear; layVoices();
+}
+$('#vo-vol').oninput = e => { S.vVol = +e.target.value; updVoiceUI(); saveState(); };
+$('#vo-lowv').oninput = e => { S.vLow = +e.target.value; updVoiceUI(); saveState(); };
+for (const k of ['clean', 'hear']) $('#vo-' + k).onchange = e => { VR[k] = e.target.checked; try { localStorage.setItem('22clips-m-vo', JSON.stringify({ clean: VR.clean, hear: VR.hear })); } catch (er) {} };
+$('#vo-list').onclick = e => {
+  const b = e.target.closest('[data-vo]'), v = b && S.voices.find(x => x.id === b.dataset.id); if (!v) return;
+  if (S.playing) pause();
+  if (b.dataset.vo === 'play') { voSeek(clamp(v.t, S.in, S.out - 0.1)); play(); }
+  else if (b.dataset.vo === 'again') { voSeek(clamp(v.t, S.in, S.out - 0.1)); recordVoice(v); }
+  else { S.voices = S.voices.filter(x => x !== v); updVoiceUI(); saveState(); toast('Deleted. Tap ↶ to bring it back.'); }
+};
+$('#vo-go').onclick = () => recordVoice(null);
+const voMeter = v => { $('#vo-lv').style.transform = `scaleX(${v > 0.001 ? clamp(1 + 20 * Math.log10(v) / 50, 0, 1) : 0})`; };
+// old: the take to replace, once the new one is saved.
+async function recordVoice(old) {
+  if (!S.file || VR.st || S.exporting) return;
+  if (S.playing) pause(); ensureAudio(); if (AC) AC.resume().catch(() => {});
+  if (S.t >= S.out - 0.2 || S.t < S.in) voSeek(S.in); else if (cutAt(S.t)) voSeek(cutAt(S.t)[1]);
+  if (S.t >= S.out - 0.2) voSeek(S.in);
+  VR.st = 'count'; VR.old = old; const n = ++VR.run;
+  V.play().catch(() => {}); V.pause();   // iPhones only let a video play later on if a tap started it once
+  $('#vorec').hidden = false; $('#vo-count').textContent = ''; $('#vo-tc').textContent = 'Mic…'; $('#vo-stop').hidden = true; voMeter(0);
+  let mic;
+  try { mic = await Voice.open({ clean: VR.clean, onLevel: voMeter, onLost: () => VR.st === 'rec' ? stopVoice() : cancelVoice() }); }
+  catch (e) {
+    if (n === VR.run) { voDone(); toast(Voice.why(e, isIOS ? 'Open Settings › Apps › Safari › Microphone and choose Allow, then try again.' : 'Allow the microphone for this site in your browser settings, then try again.'), 8000); }
+    return;
+  }
+  if (n !== VR.run) return mic.close();
+  VR.mic = mic; $('#vo-tc').textContent = 'Ready…';
+  for (const k of [3, 2, 1]) { $('#vo-count').textContent = k; await sleep(800); if (n !== VR.run) return; }
+  $('#vo-count').textContent = ''; $('#vo-stop').hidden = false;
+  if (AC && AC.state !== 'running') AC.resume().catch(() => {});
+  if (outGain) outGain.gain.value = VR.hear ? 1 : 0;
+  try { await V.play(); } catch (e) { cancelVoice(); return toast("The clip couldn't play. Please try again."); }
+  if (n !== VR.run) return V.pause();
+  VR.t = S.t = V.currentTime; VR.o = outT(S.t); VR.st = 'rec'; mic.start(); VR.p0 = performance.now(); S.playing = true; updPlay();
+}
+// The clock never waits while you talk: when the video gets behind (it has to jump over a cut), it plays a bit faster to catch up.
+function tickVoice() {
+  const sec = (performance.now() - VR.p0) / 1000, late = VR.o + sec - outT(S.t), r = Math.abs(late) > 0.04 ? clamp(1 + late * 2, 0.6, 2) : 1;
+  if (V.playbackRate !== r) V.playbackRate = r;
+  $('#vo-tc').textContent = fmt(sec); layVoices();
+}
+function voDone() {
+  VR.st = ''; VR.run++; if (VR.mic) VR.mic.close(); VR.mic = null;
+  S.playing = false; V.pause(); MU.pause(); V.playbackRate = 1; if (outGain) outGain.gain.value = 1;
+  $('#vorec').hidden = true; updPlay(); updVoiceUI(); mark();
+}
+function cancelVoice() { if (VR.st !== 'count' && VR.st !== 'rec') return; const t = VR.st === 'rec' ? VR.t : S.t; voDone(); voSeek(t); }
+async function stopVoice() {
+  if (VR.st !== 'rec') return;
+  VR.st = 'save'; S.playing = false; V.pause(); $('#vo-tc').textContent = 'Saving…'; const file = S.file, old = VR.old;
+  try {
+    const take = await VR.mic.stop(), dur = Math.min(take.pcm.length / take.rate, outLen() - VR.o);
+    if (file !== S.file) return;
+    if (dur < 0.3) return toast('That was too short to keep.');
+    const v = { id: Date.now().toString(36), t: VR.t, dur, r: Voice.talk(take) }, b = { blob: Voice.wav(take) };
+    await decodeTake(b); VB.set(v.id, b);
+    S.voices = [...S.voices.filter(x => x !== old), v]; keepVoices(); saveState();
+    toast(Voice.peak(take) < 0.01 ? "Nothing was heard. Is the microphone covered or muted?" : '✓ Saved. Tap ▶ to hear it with your clip.', 5000);
+  } finally { voDone(); voSeek(VR.t); }
+}
+$('#vo-stop').onclick = stopVoice; $('#vo-no').onclick = cancelVoice;
+
 /* ---------------- fast export: decodes, draws and encodes the video directly, as quickly as the phone can ---------------- */
 // Used when the phone's browser can do it (iOS 16.4 and newer). Every shape is made in the same pass. If anything goes wrong,
 // runExport falls back to playing the clip and recording it.
@@ -1257,12 +1420,14 @@ async function fastExport(fmts, onProgress) {
   for (const c of ['avc', ...(isIOS ? [] : ['vp9'])]) { let ok = true; for (const f of fmts) ok = ok && await M.canEncodeVideo(c, { width: FORMATS[f][0], height: FORMATS[f][1], bitrate }); if (ok) { codec = c; break; } }
   if (!codec) throw new Error("can't encode video");
   // sound: one common sample rate, so the clip's own sound is never resampled when it doesn't have to be
-  const sound = !!at || !!S.music; let rate = 48000, whole = null, track = null, song = null;
+  const sound = !!at || !!S.music || S.voices.length > 0; let rate = 48000, whole = null, track = null, song = null;
   if (at) {
     if ((at.sampleRate === 44100 || at.sampleRate === 48000) && await at.canDecode()) { track = at; rate = at.sampleRate; }
     else whole = await soundAlone(M, at, segs[0].a - 0.2, segs[segs.length - 1].b + 0.2);
   }
   if (S.music) song = await decodeAll(await S.music.blob.arrayBuffer(), rate);
+  const takes = [];   // your voice: { at: first sample in the result, d }
+  for (const v of S.voices) { const b = VB.get(v.id); if (b) takes.push({ at: Math.round(voStart(v) * rate), d: (await decodeAll(await b.blob.arrayBuffer(), rate)).getChannelData(0) }); }
   if (sound && !(await M.canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: rate, bitrate: 160000 }))) (await import('./vendor/aac-encoder.min.mjs')).registerAacEncoder();
   stopped();
   const outs = [];
@@ -1295,11 +1460,13 @@ async function fastExport(fmts, onProgress) {
       const open = () => { len = Math.min(rate, N - w0); L = new Float32Array(len); R = new Float32Array(len); };
       const flush = async () => {
         stopped();
+        if (takes.length) { let q = 1; for (let i = 0; i < len; i++) { if (i % 64 === 0) q = voiceLow((w0 + i) / rate); L[i] *= q; R[i] *= q; } }
         if (song) {
           const n = song.length, sl = song.getChannelData(0), sr = song.numberOfChannels > 1 ? song.getChannelData(1) : sl, start = Math.round(S.mStart * rate);
           let vol = 0;
-          for (let i = 0; i < len; i++) { if (i % 64 === 0) vol = musicVolOut((w0 + i) / rate, T); const j = (start + w0 + i) % n; L[i] += sl[j] * vol; R[i] += sr[j] * vol; }
+          for (let i = 0; i < len; i++) { if (i % 64 === 0) vol = musicVolOut((w0 + i) / rate, T) * (takes.length ? voiceLow((w0 + i) / rate) : 1); const j = (start + w0 + i) % n; L[i] += sl[j] * vol; R[i] += sr[j] * vol; }
         }
+        for (const { at, d } of takes) for (let i = Math.max(0, at - w0), n = Math.min(len, at + d.length - w0); i < n; i++) { const x = d[w0 + i - at] * S.vVol; L[i] += x; R[i] += x; }
         for (let i = 0; i < len; i++) { L[i] = Math.max(-1, Math.min(1, L[i])); R[i] = Math.max(-1, Math.min(1, R[i])); }
         const b = ctxA.createBuffer(2, len, rate); b.getChannelData(0).set(L); b.getChannelData(1).set(R);
         for (const o of outs) await o.a.add(b);
@@ -1418,7 +1585,7 @@ async function recordOnce(f, mime) {
   });
 }
 function endExport() {
-  S.exporting = false; S.playing = false; V.pause(); MU.pause(); updPlay();
+  S.exporting = false; S.playing = false; V.pause(); MU.pause(); voQuiet(); updPlay();
   if (outGain) outGain.gain.value = 1;
   if (expKeep) { setFmt(expKeep); expKeep = null; } else sizeCanvas();
   if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }

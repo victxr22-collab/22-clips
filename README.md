@@ -12,6 +12,7 @@
 - **Smooth preview:** scrub and play through long, high-res recordings frame by frame. The desktop app makes a small preview copy in the background (exports still use your original).
 - **Timeline:** zoom in and out (**Ctrl + scroll**, **=** and **−**, or **Fit**), and drag the bar above the timeline to make it taller or shorter.
 - **Text and music:** titles, background music, fades, volume per clip.
+- **🎙 Voiceover:** record your voice while the edit plays (PC and phone). It lands on its own track, and the video's sound goes down by itself while you talk.
 - **Brand kit:** save your logo, vertical frames, intro, outro and sounds once. Click **Use** to drop them into any edit (logos and frames cover the whole video), or let Auto Clips add them to every clip.
 - **Twitch VODs and long streams:** open multi-hour VODs (.mp4 or .ts) and find clips in them without running out of memory.
 - **My Twitch clips:** log in with Twitch once, then pick a clip from your own channel and edit it (desktop and phone). Clips are kept in Videos › 22-clips Twitch clips on the PC.
@@ -50,7 +51,7 @@
 ![Auto Clips finds the best moments in a long video](docs/auto-clips.png)
 
 ## 📱 Phone version (iPhone)
-Finish your clips on your phone: trim, cut parts out of the middle, add a music track, put a title on the picture, save landscape, vertical or both at once, plus captions, video shape (9:16, 4:5, 3:4, 1:1, 16:9, 4:3, 21:9) and layout (Zoomed in, Full frame, Facecam on top, Camera only), with undo, a full-screen preview and a timeline you swipe with your thumb.
+Finish your clips on your phone: trim, cut parts out of the middle, add a music track, record your voice over it, put a title on the picture, save landscape, vertical or both at once, plus captions, video shape (9:16, 4:5, 3:4, 1:1, 16:9, 4:3, 21:9) and layout (Zoomed in, Full frame, Facecam on top, Camera only), with undo, a full-screen preview and a timeline you swipe with your thumb.
 1. On your iPhone, open **https://victxr22-collab.github.io/22-clips/mobile.html** in Safari.
 2. Tap **Share**, then **Add to Home Screen**. 22-clips now opens like an app, full screen.
 3. Tap **Open a clip** and pick a video from Photos or Files. When you're done, tap the name at the top to rename it if you like, then tap **Export**, then **Save video** to put it in Photos or post it straight to TikTok, YouTube or Instagram.
@@ -71,7 +72,8 @@ The first time you use captions or Auto Clips, it downloads the free AI models (
 1. On the Home screen, click **New edit** (or one of your series templates) and choose your recording.
 2. Move the red playhead to a mistake and press **S** to split. Click the bad part and press **Delete**.
 3. Click **Captions** for automatic captions, or **Auto Clips** to make Shorts.
-4. Click the name at the top of the screen to name your video, then click **Export** (Ctrl+E).
+4. To talk over your video, move the playhead to where you want to start and click **🎙 Voiceover** (R). Recordings are kept in **Videos\22-clips Voiceovers**.
+5. Click the name at the top of the screen to name your video, then click **Export** (Ctrl+E).
 
 ---
 
@@ -80,6 +82,7 @@ The first time you use captions or Auto Clips, it downloads the free AI models (
 | --- | --- |
 | `app/index.html` | The whole editor (HTML/CSS/JS, no dependencies). Also works opened directly in Chrome or Edge. |
 | `app/vendor/` | Libraries for the phone version's fast export ([Mediabunny](https://github.com/Vanilagy/mediabunny), MPL-2.0) |
+| `app/voice.js` | Microphone recording for voiceovers, used by the desktop editor and the phone version |
 | `main.js` | Desktop window (Electron): exports folder, close warning, menu, reading audio with FFmpeg |
 | `preload.js` | Lets the editor ask the desktop app to read audio from big files |
 | `updater.js` | Checks GitHub Releases for a newer version |
