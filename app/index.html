@@ -5349,15 +5349,19 @@ function renderScoreBox(el) {
       <label class="f"><span>Start the clip</span><select data-sbt="before">${opt(SB_B, B)}</select></label>
       <label class="f"><span>Keep going</span><select data-sbt="after">${opt(SB_A, A)}</select></label></div>
     <div class="muted" style="font-size:12.5px;margin-top:2px">before / after the score changes. The score bug often updates a few seconds after the run crosses, so 20 s before catches the whole play.</div>
-    <div><button data-hr="sbteach"${sbReady(st) ? '' : ' class="primary"'}>${sbReady(st) ? 'Change the score bug' : 'Show it my score bug'}</button></div>`;
+    <div><button data-hr="sbteach"${sbReady(st) ? '' : ' class="primary"'}>${sbReady(st) ? 'Change the score bug' : 'Show it my score bug'}</button></div>
+    ${sbReady(st) ? `<div class="muted" style="font-size:12.5px;margin-top:8px">${st.prof.alt ? '<b style="color:#7be0a0">✓ Other side set up</b>: it watches both spots.' : 'Does your score bug move to the other side of the screen? (MVP 2005 does for left- and right-handed batters.)'}</div>
+    <div>${st.prof.alt ? '<button data-hr="sbalt">Change the other side</button><button data-hr="sbaltdel" title="Only watch the main spot">✕</button>' : '<button data-hr="sbalt">＋ Show it the other side</button>'}</div>` : ''}`;
 }
 // Setting up the score bug: pictures from the whole video, one box around the bug, and it finds the two scores inside.
 const SB = { path: null, name: '', thumbs: [], cur: -1, big: null, drag: null, zoom: null, picks: [], prof: null, job: 0 };
-async function openScoreTeach() {
+async function openScoreTeach(alt = false) {
   if (!(window.native && window.native.scoreFrame)) return toast('Scoring plays needs the 22-clips desktop app', 5000);
+  SB.alt = alt;
   if (TEACH.kind !== 'score') { TEACH.ex = []; TEACH.boxes = []; TEACH.profile = null; TEACH.game = null; }
   teachKind('score');
-  $('#t-title').textContent = '📈 Show it your score bug';
+  $('#t-title').textContent = alt ? '📈 Show it the score bug on the other side' : '📈 Show it your score bug';
+  if (alt) toast('Click a moment below where the score bug is on the other side, then draw one box around it.', 6000);
   $('#t-n').textContent = ''; $('#t-tabs').innerHTML = '';
   $('#teach').hidden = false;
   const m = acMedia(), path = m && m.file ? window.native.pathFor(m.file) : null;
@@ -5476,7 +5480,10 @@ function sbShow() {
 $('#t-sbclear').onclick = () => { sbClear(); sbRender(); };
 function sbSaveSetup() {
   if (!SB.prof) return;
-  const st = sbStore(); st.prof = SB.prof; sbSave(st);
+  const st = sbStore(), old = st.prof && st.prof.alt;
+  if (SB.alt && sbReady(st)) st.prof = { ...st.prof, alt: { crop: SB.prof.crop, cw: SB.prof.cw, ch: SB.prof.ch, boxes: SB.prof.boxes }, v: Date.now() };
+  else st.prof = { ...SB.prof, ...(old ? { alt: old } : {}) };
+  sbSave(st); SB.alt = false;
   for (const m of S.media) delete m._sb;
   $('#teach').hidden = true; renderHRBox();
   const m = acMedia(); if (m) findScoring(m); else toast('Saved. Now choose your video.', 4000);
@@ -5548,6 +5555,8 @@ $('#ac-cond').onclick = async () => {
 $('#ac-hrbox').addEventListener('click', e => {
   const act = e.target.dataset.hr; if (!act) return;
   if (act === 'sbteach') return openScoreTeach();
+  if (act === 'sbalt') return openScoreTeach(true);
+  if (act === 'sbaltdel') { const st = sbStore(); if (st.prof) { delete st.prof.alt; st.prof.v = Date.now(); sbSave(st); } for (const m of S.media) delete m._sb; return renderHRBox(); }
   const st = hrStore(), g = st.games.find(x => x.id === st.sel);
   const edit = (name, moment) => { $('#hr-rename').hidden = false; $('#hr-name').value = name; $('#hr-moment').value = moment; $('#hr-name').focus(); $('#hr-name').select(); };
   if (act === 'add') {
