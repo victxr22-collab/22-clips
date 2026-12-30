@@ -167,11 +167,33 @@ ipcMain.handle('score-frame', async (_e, file, t, crop, size) => {
 });
 // Watches the score numbers through a whole video. Returns the moments the score changed, and new games.
 ipcMain.handle('scan-score', async (e, file, prof) => {
-  if (typeof file !== 'string' || !fs.existsSync(file) || !prof || !cropOk(prof.crop) || !sizeOk([prof.cw, prof.ch])) throw new Error('Bad request');
-  if (!Array.isArray(prof.boxes) || prof.boxes.length !== 2 || !prof.boxes.every(b => b && [b.cx, b.cy, b.h].every(Number.isFinite) && b.h >= 5 && b.h <= prof.ch)) throw new Error('Set up the score bug again');
-  const p = { cw: prof.cw, ch: prof.ch, boxes: prof.boxes.map(b => ({ cx: b.cx, cy: b.cy, h: b.h, sign: b.sign < 0 ? -1 : 1 })) };
-  const tr = Match.scoreTracker(p);
-  await grayFrames(file, { fps: 3, crop: prof.crop, size: [prof.cw, prof.ch] }, (f, i, t) => tr.step(f, t), t => e.sender.send('scan-progress', t));
+  if (typeof file !== 'string' || !fs.existsSync(file) || !prof) throw new Error('Bad request');
+  // the main spot, plus the other side when the bug moves (left / right-handed batters)
+  const list = [prof, ...(prof.alt ? [prof.alt] : [])];
+  for (const q of list) {
+    if (!cropOk(q.crop) || !sizeOk([q.cw, q.ch])) throw new Error('Bad request');
+    if (!Array.isArray(q.boxes) || q.boxes.length !== 2 || !q.boxes.every(b => b && [b.cx, b.cy, b.h].every(Number.isFinite) && b.h >= 5 && b.h <= q.ch)) throw new Error('Set up the score bug again');
+  }
+  const spots = list.map(q => ({ crop: q.crop, cw: q.cw, ch: q.ch, boxes: q.boxes.map(b => ({ cx: b.cx, cy: b.cy, h: b.h, sign: b.sign < 0 ? -1 : 1 })) }));
+  const tr = Match.scoreTracker({ spots });
+  if (spots.length === 1) {
+    const q = spots[0];
+    await grayFrames(file, { fps: 3, crop: q.crop, size: [q.cw, q.ch] }, (f, i, t) => tr.step(f, t), t => e.sender.send('scan-progress', t));
+  } else {
+    // one pass over the part of the picture that holds both spots, then each spot is cut out of it
+    const x0 = Math.min(...spots.map(q => q.crop.x)), y0 = Math.min(...spots.map(q => q.crop.y));
+    const x1 = Math.max(...spots.map(q => q.crop.x + q.crop.w)), y1 = Math.max(...spots.map(q => q.crop.y + q.crop.h));
+    const u = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    let kx = Math.max(...spots.map(q => q.cw / q.crop.w)), ky = Math.max(...spots.map(q => q.ch / q.crop.h));
+    const cap = Math.min(1, 2400 / (u.w * kx), 1200 / (u.h * ky)); kx *= cap; ky *= cap;
+    const even = v => Math.max(16, Math.round(v / 2) * 2), W = even(u.w * kx), H = even(u.h * ky);
+    const cut = (f, q) => {
+      const out = new Uint8Array(q.cw * q.ch), ox = (q.crop.x - u.x) / u.w * W, oy = (q.crop.y - u.y) / u.h * H, sx = q.crop.w / u.w * W / q.cw, sy = q.crop.h / u.h * H / q.ch;
+      for (let y = 0; y < q.ch; y++) { const r = Math.min(H - 1, Math.floor(oy + (y + 0.5) * sy)) * W; for (let x = 0; x < q.cw; x++) out[y * q.cw + x] = f[r + Math.min(W - 1, Math.floor(ox + (x + 0.5) * sx))]; }
+      return out;
+    };
+    await grayFrames(file, { fps: 3, crop: u, size: [W, H] }, (f, i, t) => tr.step(spots.map(q => cut(f, q)), t), t => e.sender.send('scan-progress', t));
+  }
   return { events: tr.finish(), ...tr.stats() };
 });
 // Scores every sampled frame of a whole video against a learned graphic. Uses the smooth-preview

@@ -169,11 +169,19 @@
   }
   // Reads both numbers in every picture, then finds the most sensible story of the game through all of it:
   // scores hold for a while, go up one team at a time, and go back to 0-0 for a new game. A misread or a banner can't break it.
+  // prof.spots: places the bug can be (MVP 2005 moves it to the other side for left- and right-handed batters).
+  // step gets one picture per spot; the first spot where both numbers read wins.
   function scoreTracker(prof) {
-    const bins = [], seen = []; let shown = 0, hidden = 0;
-    function step(frame, t) {
-      const r = prof.boxes.map(b => readScore(frame, prof.cw, prof.ch, b));
-      if (r.some(x => !x)) { hidden++; return; }
+    const spots = prof.spots || [prof], bins = [], seen = []; let shown = 0, hidden = 0;
+    function step(frames, t) {
+      if (!Array.isArray(frames)) frames = [frames];
+      let r = null;
+      for (let j = 0; j < spots.length && !r; j++) {
+        const sp = spots[j], fr = frames[j]; if (!fr) continue;
+        const q = sp.boxes.map(b => readScore(fr, sp.cw, sp.ch, b));
+        if (q.every(Boolean)) r = q;
+      }
+      if (!r) { hidden++; return; }
       shown++; seen.push([t, r[0].v, r[1].v]);
       const s = Math.floor(t); let bin = bins[bins.length - 1];
       if (!bin || bin.s !== s) bins.push(bin = { s, t0: t, n: 0, e: [new Float32Array(MAXS), new Float32Array(MAXS)] });
